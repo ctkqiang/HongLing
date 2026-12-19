@@ -1,0 +1,544 @@
+# frozen_string_literal: true
+
+module HunTian
+  module Correlation
+    # 把规范化结果转换为统一的实体-关系图。
+    #
+    # 设计原则：
+    # * 只有 FOUND 结果会生成或扩展实体；GATED_MANUAL 只是人工入口，不能污染已确认图谱；
+    # * 节点类型严格限定为 Username、Profile、Domain、Subdomain、IP、ASN、Repo、Org；
+    #   边类型限定为 HAS_PROFILE、RESOLVES_TO、HOSTED_IN、MENTIONS、RELATED_TO，具体语义放在 label；
+    # * 同一跨平台用户名形成以 Username 为中心的 HAS_PROFILE 星形结构，档案的博客、公司、
+    #   Twitter、公开邮箱与 Gravatar 关联账号会进一步连接到 Domain、Org、Username 或其它 Profile，
+    #   形成“私家侦探式”的线索串联，而不是互不相关的扫描结果列表。
+    class GraphBuilder
+      SOCIAL_PLATFORMS_WITH_WEBSITE = %w[github gitlab github_org].freeze
+
+      def initialize(seed:, results:)
+        @seed = seed
+        @results = results
+      end
+
+      def build
+        @graph = Models::Graph.new
+        add_seed_nodes
+        @results.each do |result|
+          next unless result.found?
+
+          add_result(result)
+        end
+        @graph
+      end
+
+      private
+
+      def add_seed_nodes
+        @seed_username_id = @seed.username ? ensure_username!(@seed.username, seed_label: @seed.username) : nil
+        @seed_domain = seed_domain_name
+        @seed_domain_id = @seed_domain ? ensure_domain!(@seed_domain, seed: true) : nil
+        @seed_org_id = @seed.org ? ensure_org!(@seed.org, seed: true) : nil
+        if @seed.asn
+          @seed_asn_id = ensure_asn!(@seed.asn, label: @seed.asn)
+        end
+      end
+
+      # 由免费邮箱推导出的域名（例如 gmail.com）不建立种子 Domain 节点，避免把邮件服务商误当成调查对象资产。
+      def seed_domain_name
+        return nil if @seed.domain.nil?
+        return nil if @seed.domain_derived? && @seed.free_mail_domain?
+
+        @seed.domain
+      end
+
+      def add_result(result)
+        case result.kind.to_s
+        when "profile", "org_profile" then add_profile(result)
+        when "repo" then add_repo(result)
+        when "subdomain" then add_subdomain(result)
+        when "dns_record" then add_dns_record(result)
+        when "domain_whois" then add_whois(result)
+        when "archive" then add_archive(result)
+        when "ip_network" then add_ip_network(result)
+        when "ip_asn" then add_ip_asn(result)
+        when "asn" then add_asn(result)
+        when "breach", "email_format", "manual", "discovery", "other"
+          # 声明式收集器可能直接产出带 profile_url 的用户名发现，这里仍然按档案连接。
+          add_profile(result) if result.target_type == "username" && !result.profile_url.to_s.empty? && !result.platform.to_s.empty?
+        end
+      end
+
+      def add_profile(result)
+        url = result.profile_url.to_s.empty? ? result.url.to_s : result.profile_url.to_s
+        return if url.empty?
+
+        platform = result.platform.to_s.empty? ? result.source.to_s : result.platform.to_s
+        platform = platform.downcase
+        return if platform.empty?
+
+        pid = "profile:#{platform}:#{Services::Canonicalizer.normalize_profile_url(url)}"
+        @graph.add_node(
+          id: pid, type: "Profile", label: result.title.to_s.empty? ? url : result.title,
+          attributes: {
+            "platform" => platform, "url" => url, "kind" => result.kind, "source" => result.source,
+            "category" => result.category, "confidence" => result.confidence
+          }.merge(result.kind == "org_profile" ? { "owner_type" => "org" } : {})
+        )
+
+        case result.target_type
+        when "username"
+          uid = ensure_username!(result.target_value)
+          @graph.add_edge(
+            src: uid, dst: pid, type: "HAS_PROFILE", label: profile_edge_label(result, platform),
+            confidence: result.confidence, evidence: { "source" => result.source, "category" => result.category, "platform" => platform }
+          )
+        when "org"
+          oid = ensure_org!(result.target_value)
+          if oid
+            @graph.add_edge(
+              src: oid, dst: pid, type: "HAS_PROFILE", label: "organisation_profile",
+              confidence: result.confidence, evidence: { "source" => result.source, "platform" => platform }
+            )
+          end
+        end
+
+        link_profile_evidence(result, pid, platform, url)
+      end
+
+      # 社交清单里的常规档案使用空 label；Gravatar 账号反查等特殊来源保留稳定标签便于差异与 TUI 分组。
+      def profile_edge_label(result, platform)
+        return "gravatar_linked_handle" if result.source.to_s == "gravatar" && platform == "gravatar"
+
+        ""
+      end
+
+      def link_profile_evidence(result, pid, platform, profile_url)
+        evidence = result.evidence || {}
+        platform_host = Services::Canonicalizer.host_of(profile_url)
+
+        blog = (evidence["blog"] || evidence["website"]).to_s.strip
+        unless blog.empty?
+          normalized_blog = blog.include?("://") ? blog : "https://#{blog}"
+          host = Services::Canonicalizer.domain(normalized_blog)
+          if host && host != platform_host && host != "github.com"
+            did = ensure_domain!(host)
+            if @seed_domain && host == @seed_domain
+              @graph.add_edge(src: pid, dst: did, type: "MENTIONS", label: "profile_website", confidence: 0.9, evidence: { "blog" => blog, "source" => result.source })
+            elsif @seed_domain && host.end_with?(".#{@seed_domain}")
+              @graph.add_edge(src: pid, dst: did, type: "MENTIONS", label: "profile_website", confidence: 0.85, evidence: { "blog" => blog, "source" => result.source })
+            else
+              @graph.add_edge(src: pid, dst: did, type: "RELATED_TO", label: "profile_website", confidence: 0.6, evidence: { "blog" => blog, "source" => result.source })
+            end
+          end
+        end
+
+        company = evidence["company"].to_s.strip.sub(/\A@/, "")
+        unless company.empty?
+          oid = ensure_org!(company)
+          if oid
+            confidence = @seed.org && org_key(@seed.org) == org_key(company) ? 0.85 : 0.65
+            @graph.add_edge(src: pid, dst: oid, type: "RELATED_TO", label: "affiliated_org", confidence: confidence, evidence: { "company" => company, "source" => result.source })
+          end
+        end
+
+        twitter = evidence["twitter_username"].to_s.strip.sub(/\A@/, "")
+        unless twitter.empty?
+          if @seed.username && twitter.casecmp(@seed.username).zero?
+            @graph.add_edge(src: pid, dst: @seed_username_id, type: "RELATED_TO", label: "same_handle_as_seed", confidence: 0.8, evidence: { "handle" => twitter, "source" => result.source })
+          else
+            tw_id = ensure_plain_username!(twitter)
+            @graph.add_edge(src: pid, dst: tw_id, type: "RELATED_TO", label: "twitter_username", confidence: 0.75, evidence: { "handle" => twitter, "source" => result.source })
+          end
+        end
+
+        email = Services::Canonicalizer.email(evidence["email"])
+        if email
+          host = email.split("@", 2).last
+          did = ensure_domain!(host)
+          if @seed.email && email == @seed.email
+            @graph.add_edge(src: pid, dst: did, type: "MENTIONS", label: "seed_email_matches", confidence: 0.95, evidence: { "email" => email, "source" => result.source })
+          else
+            @graph.add_edge(src: pid, dst: did, type: "MENTIONS", label: "public_email", confidence: 0.7, evidence: { "email" => email, "source" => result.source })
+          end
+        end
+
+        link_gravatar_accounts(pid, pid, evidence, result) if platform == "gravatar" && evidence["accounts"].is_a?(Array)
+
+        # GitLab 等档案若在证据里带有真实公开邮箱，同样建立 MENTIONS 边。
+        public_email = Services::Canonicalizer.email(evidence["public_email"])
+        if public_email && email.nil?
+          did = ensure_domain!(public_email.split("@", 2).last)
+          @graph.add_edge(src: pid, dst: did, type: "MENTIONS", label: "public_email", confidence: 0.7, evidence: { "email" => public_email, "source" => result.source })
+        end
+      end
+
+      def link_gravatar_accounts(gravatar_pid, _unused, evidence, result)
+        evidence["accounts"].each do |account|
+          next unless account.is_a?(Hash)
+
+          account_url = account["url"].to_s
+          next unless account_url.match?(%r{\Ahttps?://}i)
+
+          platform = account["shortname"].to_s.downcase
+          platform = "linked" if platform.empty?
+          aid = "profile:#{platform}:#{Services::Canonicalizer.normalize_profile_url(account_url)}"
+          username = account["username"].to_s
+          verified = account["verified"] == true
+          @graph.add_node(
+            id: aid, type: "Profile", label: platform == "linked" ? account_url : "#{platform}: #{username}",
+            attributes: { "platform" => platform, "url" => account_url, "linked_from" => "gravatar", "verified" => verified }
+          )
+          @graph.add_edge(
+            src: gravatar_pid, dst: aid, type: "RELATED_TO", label: "linked_account",
+            confidence: verified ? 0.85 : 0.7, evidence: { "shortname" => platform, "username" => username, "source" => "gravatar" }
+          )
+
+          if @seed.username && !username.empty? && username.casecmp(@seed.username).zero?
+            @graph.add_edge(
+              src: @seed_username_id, dst: aid, type: "HAS_PROFILE", label: "gravatar_linked_handle",
+              confidence: verified ? 0.82 : 0.7, evidence: { "source" => "gravatar", "matched_handle" => username }
+            )
+          end
+
+          domain = Services::Canonicalizer.domain(account["domain"])
+          next unless domain && @seed_domain
+
+          if domain == @seed_domain
+            did = ensure_domain!(domain)
+            @graph.add_edge(src: gravatar_pid, dst: did, type: "MENTIONS", label: "gravatar_account_domain", confidence: 0.75, evidence: { "shortname" => platform, "source" => "gravatar" })
+          elsif domain.end_with?(".#{@seed_domain}")
+            did = ensure_domain!(domain)
+            @graph.add_edge(src: gravatar_pid, dst: did, type: "MENTIONS", label: "gravatar_account_domain", confidence: 0.7, evidence: { "shortname" => platform, "source" => "gravatar" })
+          end
+        end
+      end
+
+      def add_repo(result)
+        url = result.profile_url.to_s.empty? ? result.url.to_s : result.profile_url.to_s
+        return if url.empty?
+
+        platform = result.platform.to_s.empty? ? result.source.to_s : result.platform.to_s
+        rid = "repo:#{platform.downcase}:#{Services::Canonicalizer.normalize_profile_url(url)}"
+        evidence = result.evidence || {}
+        @graph.add_node(
+          id: rid, type: "Repo", label: result.title.to_s.empty? ? url : result.title,
+          attributes: {
+            "platform" => platform.downcase, "url" => url, "language" => evidence["language"],
+            "stars" => evidence["stargazers_count"] || evidence["star_count"], "source" => result.source
+          }.compact
+        )
+
+        owner_id = if result.target_type == "username"
+                     ensure_username!(result.target_value)
+                   elsif result.target_type == "org"
+                     ensure_org!(result.target_value)
+                   end
+        if owner_id
+          @graph.add_edge(
+            src: owner_id, dst: rid, type: "RELATED_TO", label: "owns_repo",
+            confidence: [result.confidence, 0.9].min, evidence: { "source" => result.source, "platform" => platform.downcase }
+          )
+        end
+
+        homepage = evidence["homepage"].to_s.strip
+        unless homepage.empty?
+          normalized = homepage.include?("://") ? homepage : "https://#{homepage}"
+          host = Services::Canonicalizer.domain(normalized)
+          if host && host != platform_host(platform, url)
+            did = ensure_domain!(host)
+            if @seed_domain && (host == @seed_domain || host.end_with?(".#{@seed_domain}"))
+              @graph.add_edge(src: rid, dst: did, type: "MENTIONS", label: "homepage", confidence: 0.8, evidence: { "homepage" => homepage, "source" => result.source })
+            else
+              @graph.add_edge(src: rid, dst: did, type: "RELATED_TO", label: "homepage", confidence: 0.6, evidence: { "homepage" => homepage, "source" => result.source })
+            end
+          end
+        end
+
+        text = [evidence["description"], *Array(evidence["topics"])].compact.join(" ").downcase
+        return if text.empty?
+
+        if @seed_domain && text.include?(@seed_domain)
+          did = ensure_domain!(@seed_domain)
+          @graph.add_edge(src: rid, dst: did, type: "MENTIONS", label: "repo_description", confidence: 0.7, evidence: { "source" => result.source })
+        end
+        if @seed.username && @seed.username.length >= 3 && text.include?(@seed.username.downcase)
+          @graph.add_edge(src: rid, dst: @seed_username_id, type: "MENTIONS", label: "repo_description", confidence: 0.7, evidence: { "source" => result.source })
+        end
+      end
+
+      def add_subdomain(result)
+        host = (result.evidence["host"] || result.target_value).to_s.downcase
+        return if host.empty?
+
+        sid = ensure_subdomain!(host)
+        if @seed_domain_id
+          label = result.source.to_s == "crt.sh" ? "certificate_transparency" : "passive_dns"
+          @graph.add_edge(src: @seed_domain_id, dst: sid, type: "RELATED_TO", label: label, confidence: 0.85, evidence: { "source" => result.source })
+        end
+        ip = result.evidence["ip"].to_s
+        return if ip.empty? || !Services::Canonicalizer.ip?(ip)
+
+        iid = ensure_ip!(ip)
+        @graph.add_edge(src: sid, dst: iid, type: "RESOLVES_TO", label: "passive_dns", confidence: 0.8, evidence: { "provider" => result.evidence["provider"], "source" => result.source })
+      end
+
+      def add_dns_record(result)
+        evidence = result.evidence || {}
+        type = evidence["record_type"].to_s.upcase
+        case type
+        when "A", "AAAA"
+          ip = (evidence["ip"] || evidence["value"]).to_s
+          return unless Services::Canonicalizer.ip?(ip)
+
+          host = (evidence["host"] || result.target_value).to_s.downcase
+          source_id = nil
+          if @seed_domain && host == @seed_domain
+            source_id = @seed_domain_id
+          elsif @seed_domain && host.end_with?(".#{@seed_domain}")
+            sid = ensure_subdomain!(host)
+            @graph.add_edge(src: @seed_domain_id, dst: sid, type: "RELATED_TO", label: "discovered_subdomain", confidence: 0.85, evidence: { "source" => result.source })
+            source_id = sid
+          elsif !host.empty?
+            source_id = ensure_domain!(host)
+          end
+          return unless source_id
+
+          iid = ensure_ip!(ip)
+          @graph.add_edge(
+            src: source_id, dst: iid, type: "RESOLVES_TO", label: type, confidence: 0.95,
+            evidence: { "source" => result.source, "resolution" => (result.source == "dns_resolve" ? "discovered_subdomain" : "seed_domain") }
+          )
+        when "NS"
+          ns = (evidence["nameserver"] || evidence["value"]).to_s
+          return if ns.empty? || @seed_domain_id.nil?
+
+          nid = ensure_domain!(ns)
+          @graph.add_edge(src: @seed_domain_id, dst: nid, type: "RELATED_TO", label: "nameserver", confidence: 0.9, evidence: { "source" => result.source })
+        when "CNAME"
+          target = (evidence["cname"] || evidence["value"]).to_s
+          return if target.empty? || @seed_domain_id.nil?
+
+          tid = ensure_domain!(target)
+          @graph.add_edge(src: @seed_domain_id, dst: tid, type: "RELATED_TO", label: "cname", confidence: 0.85, evidence: { "source" => result.source })
+        when "SOA"
+          mname = (evidence["mname"] || evidence["value"]).to_s
+          return if mname.empty? || @seed_domain_id.nil?
+
+          mid = ensure_domain!(mname)
+          @graph.add_edge(src: @seed_domain_id, dst: mid, type: "RELATED_TO", label: "soa_mname", confidence: 0.7, evidence: { "source" => result.source })
+        when "MX"
+          mx = (evidence["mx_host"] || evidence["value"]).to_s
+          return if mx.empty? || @seed_domain_id.nil?
+
+          mxid = ensure_domain!(mx)
+          @graph.add_edge(src: @seed_domain_id, dst: mxid, type: "RELATED_TO", label: "mx", confidence: 0.9, evidence: { "preference" => evidence["preference"], "source" => result.source })
+          provider = evidence["provider"].to_s
+          # 未识别的邮件服务商在证据里会退化成 MX 主机名本身（含点号），这种情况只保留 MX 边，不虚构 Org 节点。
+          if !provider.empty? && provider != mx && provider != @seed_domain && !provider.include?(".")
+            oid = ensure_org!(provider)
+            @graph.add_edge(src: @seed_domain_id, dst: oid, type: "RELATED_TO", label: "mail_provider", confidence: 0.85, evidence: { "provider" => provider, "source" => result.source }) if oid
+          end
+        when "SPF"
+          return if @seed_domain_id.nil?
+
+          Array(evidence["includes"]).each do |domain|
+            did = ensure_domain!(domain.to_s)
+            @graph.add_edge(src: @seed_domain_id, dst: did, type: "RELATED_TO", label: "spf_include", confidence: 0.85, evidence: { "source" => result.source })
+          end
+          provider = evidence["provider"].to_s
+          if !provider.empty?
+            oid = ensure_org!(provider)
+            @graph.add_edge(src: @seed_domain_id, dst: oid, type: "RELATED_TO", label: "spf_provider", confidence: 0.8, evidence: { "provider" => provider, "source" => result.source }) if oid
+          end
+        when "DMARC"
+          node = @graph.node(@seed_domain_id || "")
+          if node
+            node.attributes["dmarc_policy"] = evidence["policy"]
+            node.attributes["dmarc_record"] = evidence["record"]
+          end
+        end
+      end
+
+      def add_whois(result)
+        did = @seed_domain_id || ensure_domain!(result.target_value)
+        node = @graph.node(did)
+        if node
+          evidence = result.evidence || {}
+          node.attributes["handle"] = evidence["handle"] if evidence["handle"]
+          node.attributes["statuses"] = evidence["statuses"] if evidence["statuses"]
+          node.attributes["events"] = evidence["events"] if evidence["events"]
+          node.attributes["registrar"] = evidence["registrar"] if evidence["registrar"]
+          Array(evidence["nameservers"]).each do |ns|
+            nid = ensure_domain!(ns.to_s)
+            @graph.add_edge(src: did, dst: nid, type: "RELATED_TO", label: "nameserver", confidence: 0.9, evidence: { "source" => result.source })
+          end
+          registrar = evidence["registrar"].to_s
+          if !registrar.empty?
+            oid = ensure_org!(registrar)
+            @graph.add_edge(src: did, dst: oid, type: "RELATED_TO", label: "registrar", confidence: 0.85, evidence: { "source" => result.source }) if oid
+          end
+        else
+          Array((result.evidence || {})["nameservers"]).each do |ns|
+            nid = ensure_domain!(ns.to_s)
+            @graph.add_edge(src: did, dst: nid, type: "RELATED_TO", label: "nameserver", confidence: 0.9, evidence: { "source" => result.source })
+          end
+        end
+      end
+
+      def add_archive(result)
+        did = @seed_domain_id || ensure_domain!(result.target_value)
+        node = @graph.node(did)
+        return unless node
+
+        node.attributes["archives_count"] = node.attributes["archives_count"].to_i + 1
+        node.attributes["latest_archive_url"] = result.url if result.url && !result.url.empty?
+        archived_at = result.evidence["archived_at"]
+        node.attributes["latest_archive_at"] = archived_at if archived_at && (node.attributes["latest_archive_at"].nil? || archived_at.to_s > node.attributes["latest_archive_at"].to_s)
+      end
+
+      def add_ip_network(result)
+        evidence = result.evidence || {}
+        ip = (evidence["ip"] || result.target_value).to_s
+        return unless Services::Canonicalizer.ip?(ip)
+
+        iid = ensure_ip!(ip)
+        node = @graph.node(iid)
+        if node
+          %w[network_name cidr country registrant start_address end_address handle].each do |key|
+            node.attributes[key] = evidence[key] if evidence[key] && node.attributes[key].nil?
+          end
+        end
+        registrant = evidence["registrant"].to_s
+        return if registrant.empty?
+
+        oid = ensure_org!(registrant)
+        @graph.add_edge(src: iid, dst: oid, type: "RELATED_TO", label: "network_registrant", confidence: 0.75, evidence: { "source" => result.source }) if oid
+      end
+
+      def add_ip_asn(result)
+        evidence = result.evidence || {}
+        ip = (result.target_value.to_s.empty? ? evidence["ip"] : result.target_value).to_s
+        return unless Services::Canonicalizer.ip?(ip)
+
+        iid = ensure_ip!(ip)
+        node = @graph.node(iid)
+        if node
+          node.attributes["hosting_tags"] = Array(evidence["hosting_tags"]).uniq unless Array(evidence["hosting_tags"]).empty?
+          node.attributes["country"] = evidence["country"] if evidence["country"]
+          node.attributes["city"] = evidence["city"] if evidence["city"]
+          node.attributes["asn"] = evidence["asn"] if evidence["asn"]
+          node.attributes["hostname"] = evidence["hostname"] if evidence["hostname"]
+        end
+
+        asn = evidence["asn"].to_s
+        org = (evidence["org"] || evidence["isp"]).to_s
+        if !asn.empty?
+          aid = ensure_asn!(asn, label: asn, org: org, country: evidence["country_code"])
+          @graph.add_edge(
+            src: iid, dst: aid, type: "HOSTED_IN", label: "announced_by", confidence: result.confidence,
+            evidence: { "source" => result.source, "provider" => evidence["provider"] }
+          )
+          if !org.empty?
+            oid = ensure_org!(org)
+            @graph.add_edge(src: aid, dst: oid, type: "RELATED_TO", label: "operated_by", confidence: 0.75, evidence: { "source" => result.source }) if oid
+          end
+        elsif !org.empty?
+          oid = ensure_org!(org)
+          @graph.add_edge(src: iid, dst: oid, type: "HOSTED_IN", label: "hosted_by", confidence: 0.7, evidence: { "source" => result.source }) if oid
+        end
+      end
+
+      def add_asn(result)
+        evidence = result.evidence || {}
+        asn = (evidence["asn"] || result.target_value).to_s.upcase
+        return if asn.empty?
+
+        name = evidence["name"].to_s
+        aid = ensure_asn!(asn, label: [asn, name].reject(&:empty?).join(" "), org: evidence["org"], country: evidence["country"])
+        node = @graph.node(aid)
+        if node
+          node.attributes["prefix_count"] = evidence["prefix_count"] if evidence["prefix_count"]
+          node.attributes["handle"] = evidence["handle"] if evidence["handle"]
+          node.attributes["hosting_tags"] = Array(evidence["hosting_tags"]).uniq unless Array(evidence["hosting_tags"]).empty?
+        end
+        org = (evidence["org"] || name).to_s
+        return if org.empty?
+
+        oid = ensure_org!(org)
+        @graph.add_edge(src: aid, dst: oid, type: "RELATED_TO", label: "registered_org", confidence: 0.85, evidence: { "source" => result.source }) if oid
+      end
+
+      def ensure_username!(handle, seed_label: nil)
+        text = handle.to_s.strip
+        id = "username:#{text.downcase}"
+        label = seed_label || (@seed.username && text.casecmp(@seed.username).zero? ? @seed.username : text)
+        @graph.add_node(id: id, type: "Username", label: label, attributes: (@seed.username && text.casecmp(@seed.username).zero? ? { "seed" => true } : {}))
+        if @seed_username_id && id != @seed_username_id
+          @graph.add_edge(src: @seed_username_id, dst: id, type: "RELATED_TO", label: "handle_variant", confidence: 0.8, evidence: { "handle" => text })
+        end
+        id
+      end
+
+      # 仅创建独立 Username 节点，不自动建立 handle_variant 边；用于 Twitter 等“另有其名”的线索。
+      def ensure_plain_username!(handle)
+        text = handle.to_s.strip
+        id = "username:#{text.downcase}"
+        @graph.add_node(id: id, type: "Username", label: text, attributes: {})
+        id
+      end
+
+      def ensure_domain!(host, seed: false)
+        normalized = Services::Canonicalizer.domain(host) || host.to_s.downcase.strip
+        id = "domain:#{normalized}"
+        attributes = seed ? { "seed" => true } : {}
+        @graph.add_node(id: id, type: "Domain", label: normalized, attributes: attributes)
+        id
+      end
+
+      def ensure_subdomain!(host)
+        normalized = host.to_s.downcase.sub(/\.\z/, "")
+        id = "subdomain:#{normalized}"
+        @graph.add_node(id: id, type: "Subdomain", label: normalized, attributes: {})
+        id
+      end
+
+      def ensure_ip!(ip)
+        text = ip.to_s.strip
+        id = "ip:#{text}"
+        @graph.add_node(id: id, type: "IP", label: text, attributes: { "ip" => text })
+        id
+      end
+
+      def ensure_asn!(asn, label: nil, org: nil, country: nil)
+        text = Services::Canonicalizer.asn(asn) || asn.to_s.upcase
+        id = "asn:#{text}"
+        attributes = { "asn" => text }
+        attributes["org"] = org if org && !org.to_s.empty?
+        attributes["country"] = country if country && !country.to_s.empty?
+        attributes["seed"] = true if @seed.asn && text == @seed.asn
+        @graph.add_node(id: id, type: "ASN", label: label.to_s.empty? ? text : label, attributes: attributes)
+        id
+      end
+
+      def ensure_org!(name, seed: false)
+        cleaned = name.to_s.strip.gsub(/\s+/, " ").sub(/\A@/, "")
+        return nil if cleaned.empty?
+
+        key = org_key(cleaned)
+        id = "org:#{key}"
+        is_seed = seed || (@seed.org && key == org_key(@seed.org))
+        label = is_seed ? @seed.org : cleaned
+        @graph.add_node(id: id, type: "Org", label: label, attributes: (is_seed ? { "seed" => true } : {}))
+        id
+      end
+
+      def org_key(text)
+        text.to_s.downcase.gsub(/\s+/, " ").strip
+      end
+
+      def platform_host(platform, profile_url)
+        host = Services::Canonicalizer.host_of(profile_url)
+        host
+      end
+    end
+  end
+end

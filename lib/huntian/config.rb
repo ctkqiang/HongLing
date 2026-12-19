@@ -312,26 +312,6 @@ module HunTian
       value.empty? ? nil : value
     end
 
-    def validate!
-      errors = []
-      errors << "language must be zh, en, or null" unless language.nil? || %w[zh en].include?(language.to_s)
-      %w[concurrency per_host_rps timeout open_timeout retries cache_ttl max_body_bytes backoff_base backoff_max].each do |key|
-        value = network[key]
-        errors << "network.#{key} must be numeric" unless value.is_a?(Numeric)
-      end
-      %w[max_ct_subdomains max_subdomain_resolves max_passive_dns max_ips max_archive_urls max_repos].each do |key|
-        value = scan[key]
-        errors << "scan.#{key} must be a non-negative integer" unless value.is_a?(Integer) && value >= 0
-      end
-      %w[cn_social global_social include_nsfw].each do |key|
-        errors << "scan.#{key} must be boolean" unless [true, false].include?(scan[key])
-      end
-      %w[allow_domains deny_domains allow_usernames deny_usernames allow_asns deny_asns excluded_saas_domains].each do |key|
-        errors << "scope.#{key} must be an array" unless scope[key].is_a?(Array)
-      end
-      raise ConfigError, errors.join("; ") unless errors.empty?
-    end
-
     private
 
     def read_file

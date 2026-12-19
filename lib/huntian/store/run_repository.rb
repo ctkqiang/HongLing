@@ -62,7 +62,8 @@ module HunTian
 
       # 找到同一身份（相同规范化种子）下最近一次已经收尾的运行，用于“与上次对比”。
       def previous_for(identity_key, exclude_id: nil, before: nil)
-        sql = +"SELECT * FROM runs WHERE identity_key = ? AND finished_at IS NOT NULL"
+        # 只把正常完成或被取消（含部分结果）的运行当作对比基准；崩溃失败的运行通常没有可用结果。
+        sql = +"SELECT * FROM runs WHERE identity_key = ? AND finished_at IS NOT NULL AND status IN ('completed', 'cancelled')"
         binds = [identity_key]
         if exclude_id
           sql << " AND id != ?"

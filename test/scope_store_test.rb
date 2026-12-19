@@ -59,14 +59,20 @@ class ResultAndGraphTest < Minitest::Test
     }.merge(overrides))
   end
 
-  def test_fingerprint_is_stable_and_tracks_status_and_slot
+  def test_fingerprint_is_stable_across_status_changes_and_tracks_slot
     first = build_result
     second = build_result(profile_url: "https://github.com/blue/?utm_source=test", confidence: 0.5)
     assert_equal first.fingerprint, second.fingerprint
-    changed = build_result(status: "NOT_FOUND")
-    refute_equal first.fingerprint, changed.fingerprint
+    upgraded = build_result(status: "GATED_MANUAL", confidence: 0.3)
+    assert_equal first.fingerprint, upgraded.fingerprint
+    negative = build_result(status: "NOT_FOUND", profile_url: "")
+    refute_equal first.fingerprint, negative.fingerprint
+    negative_again = build_result(status: "NOT_FOUND", profile_url: "https://github.com/blue?x=random")
+    assert_equal negative.fingerprint, negative_again.fingerprint
     other = build_result(platform: "gitee", profile_url: "https://gitee.com/blue")
     refute_equal first.fingerprint, other.fingerprint
+    slotted = build_result(slug: "repo:one")
+    refute_equal first.fingerprint, slotted.fingerprint
     assert_equal first.fingerprint, first.dup_for_storage(run_id: "run_x", first_seen: Time.now.utc, last_seen: Time.now.utc).fingerprint
   end
 

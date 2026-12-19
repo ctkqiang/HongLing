@@ -58,6 +58,10 @@ require_relative "huntian/collectors/email_metadata/email_dns"
 require_relative "huntian/collectors/email_metadata/email_format"
 require_relative "huntian/collectors/email_metadata/breach_check"
 require_relative "huntian/collectors/email_metadata/gravatar"
+require_relative "huntian/pipeline/diff"
+require_relative "huntian/correlation/graph_builder"
+require_relative "huntian/correlation/analyzer"
+require_relative "huntian/pipeline/engine"
 
 module HunTian
   # 便捷入口，CLI 与测试都可以直接调用；真正的命令分发在 Application::Main 中实现。

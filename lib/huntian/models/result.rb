@@ -90,16 +90,16 @@ module HunTian
         ]
       end
 
-      # 指纹决定“同一条观测”的身份：来源、分类、平台、目标、状态与稳定槽位相同即视为同一条记录。
-      # 对 FOUND/GATED_MANUAL 使用 slug 或规范化后的档案链接作为槽位；否定结果不含链接，避免随机参数造成抖动。
+      # 指纹决定“同一条观测”的身份：来源、分类、平台、目标与稳定槽位相同即视为同一条记录。
+      # 状态不参与指纹，这样 GATED_MANUAL 升级为 FOUND 时仍沿用同一个观测的 first_seen，
+      # 差异对比也能把两次状态关联起来；否定结果没有档案链接，槽位为空，不会被随机查询参数扰动。
       def compute_fingerprint
         slot = @slug
         if slot.empty? && (@status == "FOUND" || @status == "GATED_MANUAL")
           slot = Services::Canonicalizer.normalize_profile_url(@profile_url)
         end
         payload = [
-          @source, @category, @platform.to_s.downcase, @target_type, @target_value.downcase,
-          @status, slot
+          @source, @category, @platform.to_s.downcase, @target_type, @target_value.downcase, slot
         ]
         Digest::SHA256.hexdigest(JSON.generate(payload))
       end

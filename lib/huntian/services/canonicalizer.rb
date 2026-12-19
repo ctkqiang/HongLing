@@ -81,7 +81,11 @@ module HunTian
       def username(value)
         text = value.to_s.strip.sub(/\A@/, "")
         return nil if text.empty? || text.length > 80
-        return nil if text.match?(/[\s\/\\?#%[:cntrl:]]/)
+
+        # Sherlock 允许用 {?} 表示分隔符占位（会展开成 _、-、.），它虽然是问号但不是路径/查询注入，
+        # 校验时先替换成普通字符，再拒绝任何其他空白、路径分隔符或裸问号。
+        candidate = text.gsub("{?}", "_")
+        return nil if candidate.match?(%r{[\s/\\?#%]}) || candidate.match?(/[[:cntrl:]]/)
 
         text
       end
@@ -173,7 +177,9 @@ module HunTian
         return text unless uri.is_a?(URI::HTTP)
 
         uri.scheme = uri.scheme.downcase
-        uri.host = uri.host.downcase
+        # 去掉开头的 www.，让 sherlock 清单里的 www.github.com/blue 与 API 返回的 github.com/blue
+        # 指向同一个 Profile 节点，避免跨来源重复建档。
+        uri.host = uri.host.downcase.sub(/\Awww\./, "")
         uri.fragment = nil
         if uri.query
           kept = uri.query.split("&").reject { |pair| pair.start_with?("utm_") }
