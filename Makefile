@@ -1,4 +1,4 @@
-# HunTian（混天绫）开发入口。每个目标都会先打印要执行的完整命令，方便直接复制到终端运行。
+# HongLing（红绫）开发入口。每个目标都会先打印要执行的完整命令，方便直接复制到终端运行。
 
 .DEFAULT_GOAL := help
 SHELL := /bin/bash
@@ -7,9 +7,9 @@ SHELL := /bin/bash
 RUBY   ?= ruby
 BUNDLE ?= bundle
 GEM    ?= gem
-GEMSPEC := huntian.gemspec
+GEMSPEC := hongling.gemspec
 ARGS   ?= --help
-RUN    := $(BUNDLE) exec $(RUBY) -Ilib exe/huntian
+RUN    := $(BUNDLE) exec $(RUBY) -Ilib exe/hongling
 
 COLOR := $(shell [ -t 2 ] && [ -z "$${NO_COLOR:-}" ] && printf 'yes')
 ifneq ($(COLOR),)
@@ -41,7 +41,7 @@ printf '%b\n' '    $(C_DIM)$$ $(C_CYAN)$(1)$(C_OFF)'; $(1)
 endef
 
 help: ## 显示本帮助（默认目标）。
-	@printf '%b\n' '$(C_BOLD)$(C_CYAN)make — HunTian 混天绫$(C_OFF) $(C_DIM)· 被动式 OSINT 调查与关联终端 (Ruby)$(C_OFF)'
+	@printf '%b\n' '$(C_BOLD)$(C_CYAN)make — HongLing 红绫$(C_OFF) $(C_DIM)· 被动式 OSINT 调查与关联终端 (Ruby)$(C_OFF)'
 	@printf '%b\n' '$(C_DIM)────────────────────────────────────────────────────────────$(C_OFF)'
 	@grep -E '^[A-Za-z0-9_-]+:.*## ' $(MAKEFILE_LIST) | while IFS= read -r line; do \
 	  printf '  $(C_CYAN)%-16s$(C_OFF) %s\n' "$${line%%:*}" "$${line#*## }"; \
@@ -64,18 +64,18 @@ test-file: ## 运行单个测试文件：make test-file FILE=test/cli_test.rb
 	@$(call exec,$(BUNDLE) exec $(RUBY) -Ilib -Itest $(FILE))
 
 run: ## 从源码运行 CLI：make run ARGS="scan --username blue --help"
-	@$(call banner,从源码运行 huntian $(ARGS))
+	@$(call banner,从源码运行 hongling $(ARGS))
 	@$(call exec,$(RUN) $(ARGS))
 
 scan: ## 运行一次离线示例扫描：make scan ARGS="--username blue ..."
-	@$(call banner,运行 huntian scan $(ARGS))
+	@$(call banner,运行 hongling scan $(ARGS))
 	@$(call exec,$(RUN) $(ARGS))
 
 tui: ## 启动全屏 TUI 控制台（需要真实终端）。
 	@$(call banner,启动全屏 TUI)
 	@$(call exec,$(RUN) tui)
 
-build: ## 构建 gem：huntian-<version>.gem。
+build: ## 构建 gem：hongling-<version>.gem。
 	@$(call banner,构建 gem)
 	@$(call exec,$(GEM) build $(GEMSPEC))
 

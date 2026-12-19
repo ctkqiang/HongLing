@@ -14,7 +14,7 @@
 - SQLite 溯源工作区：运行、结果、跨运行观测（first_seen/last_seen）、实体关系图、原始 HTTP 响应缓存。
 - 实体-关系关联引擎：8 种节点、5 种关系边、身份聚类与高置信度跨实体线索（个人网站、公司、Twitter、公开邮箱、Gravatar 关联账号、仓库首页与描述等）。
 - 运行差异对比：全新发现、`GATED_MANUAL → FOUND` 升级、降级或消失。
-- 报告导出：JSON（`huntian.report.v1`）、CSV、双语 Markdown 简报、终端分组摘要。
+- 报告导出：JSON（`hongling.report.v1`）、CSV、双语 Markdown 简报、终端分组摘要。
 - 双语 CLI：`init`、`scan`、`tui`、`sites`、`catalog`、`history`、`graph`、`collectors`、`config`、`db`、`doctor`；首次交互运行询问中文/English 并持久化，后续界面自动沿用。
 - 全屏 TUI：扫描表单、实时进度与发现流、结果筛选与详情、高置信度关联图谱、历史运行加载与导出、OSINT Framework 目录浏览、设置页与语言即时切换；非 TTY 自动退化为行式控制台。
 - 行动安全：按主机令牌桶限速、指数退避与 Retry-After、HTTP/HTTPS/SOCKS5 代理、响应正文截断、离线模式只读缓存、范围守卫允许/拒绝列表与默认排除的第三方 SaaS 根域。

@@ -4,7 +4,7 @@ require "test_helper"
 
 class HostingClassifierTest < Minitest::Test
   def test_classifies_cloud_hosting_cdn_telecom_education_government_research_and_china
-    classifier = HunTian::Services::HostingClassifier
+    classifier = HongLing::Services::HostingClassifier
     assert_includes classifier.tags(org: "Google LLC"), "cloud"
     assert_includes classifier.tags(org: "Hetzner Online GmbH"), "hosting"
     assert_includes classifier.tags(org: "Cloudflare, Inc.", domain: "cloudflare.com"), "cdn"
@@ -19,7 +19,7 @@ end
 
 class IpInfraTest < Minitest::Test
   def setup
-    @collector = HunTian::Collectors::IpInfra::IpInfra.new
+    @collector = HongLing::Collectors::IpInfra::IpInfra.new
   end
 
   def ip_rdap_body
@@ -70,7 +70,7 @@ class IpInfraTest < Minitest::Test
   def test_rdap_falls_back_to_arin_and_ipwhois_falls_back_to_ipinfo
     http = FakeHttp.new do |_m, url, _b|
       case url
-      when %r{rdap\.org/ip/1\.1\.1\.1} then raise HunTian::HttpError.new("timeout", url: url, attempts: 3)
+      when %r{rdap\.org/ip/1\.1\.1\.1} then raise HongLing::HttpError.new("timeout", url: url, attempts: 3)
       when %r{rdap\.arin\.net/registry/ip/1\.1\.1\.1}
         http_response(status: 200, url: url, body: JSON.generate("handle" => "NET-1-1-1-0", "name" => "APNIC-LABS", "startAddress" => "1.1.1.0", "endAddress" => "1.1.1.255", "country" => "AU", "cidr0_cidrs" => [{ "v4prefix" => "1.1.1.0", "length" => 24 }]))
       when %r{ipwho\.is/1\.1\.1\.1} then http_response(status: 429, url: url, body: "{}")

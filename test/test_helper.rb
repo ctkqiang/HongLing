@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 $LOAD_PATH.unshift File.expand_path("../lib", __dir__)
-require "huntian"
+require "hongling"
 require "json"
 require "minitest/autorun"
 require "stringio"
@@ -14,7 +14,7 @@ class FakeHttp
   attr_reader :requests
 
   def initialize(&resolver)
-    @resolver = resolver || ->(_method, _url, _body, _headers) { HunTianTestHelpers.http_response(status: 404, url: "https://example.test/") }
+    @resolver = resolver || ->(_method, _url, _body, _headers) { HongLingTestHelpers.http_response(status: 404, url: "https://example.test/") }
     @requests = []
     @mutex = Mutex.new
   end
@@ -76,7 +76,7 @@ class FakeDns
 
   def resolve_ips(name)
     (a(name) + aaaa(name)).uniq
-  rescue HunTian::DnsError
+  rescue HongLing::DnsError
     []
   end
 
@@ -91,12 +91,12 @@ class FakeDns
   end
 end
 
-module HunTianTestHelpers
+module HongLingTestHelpers
   def http_response(status:, body: "", headers: {}, url: "https://example.test/", final_url: nil, method: "GET",
                     from_cache: false, stale: false, attempts: 1, truncated: false, redirects: [])
     normalized = (headers || {}).transform_keys { |key| key.to_s.downcase }
     normalized["content-type"] ||= "text/html; charset=utf-8"
-    HunTian::Services::HttpClient::Response.new(
+    HongLing::Services::HttpClient::Response.new(
       method: method, url: url, status: status, headers: normalized, body: body, final_url: final_url || url,
       from_cache: from_cache, stale: stale, fetched_at: Time.now.utc, duration_ms: 12, attempts: attempts,
       cache_key: "test-cache-key", body_sha256: Digest::SHA256.hexdigest(body.to_s), truncated: truncated,
@@ -105,8 +105,8 @@ module HunTianTestHelpers
   end
 
   def build_env(http:, config: nil, locale: "en", dns: nil, env: {})
-    cfg = config || build_config(Dir.mktmpdir("huntian-env"), data: { "scope" => { "excluded_saas_domains" => [] } })
-    HunTian::Collectors::Env.new(config: cfg, http: http, dns: dns, locale: locale, env: env)
+    cfg = config || build_config(Dir.mktmpdir("hongling-env"), data: { "scope" => { "excluded_saas_domains" => [] } })
+    HongLing::Collectors::Env.new(config: cfg, http: http, dns: dns, locale: locale, env: env)
   end
 
   def result_from(collector, target, http:, **env_options)
@@ -116,7 +116,7 @@ module HunTianTestHelpers
   end
 
   # 每个测试拥有独立的配置目录和数据目录，避免读写真实用户主目录。
-  def with_tmpdir(prefix = "huntian-test")
+  def with_tmpdir(prefix = "hongling-test")
     Dir.mktmpdir(prefix) do |dir|
       yield dir
     end
@@ -124,11 +124,11 @@ module HunTianTestHelpers
 
   def build_config(dir, data: {}, env: {})
     path = File.join(dir, "config.yaml")
-    HunTian::Config.new(path: path, data: data, env: env)
+    HongLing::Config.new(path: path, data: data, env: env)
   end
 
   def with_workspace(config)
-    workspace = HunTian::Store::Workspace.new(config).open
+    workspace = HongLing::Store::Workspace.new(config).open
     yield workspace
   ensure
     workspace&.close
@@ -138,11 +138,11 @@ module HunTianTestHelpers
     stdout = StringIO.new
     stderr = StringIO.new
     input = StringIO.new(stdin)
-    status = HunTian::Application::Main.new(argv, stdin: input, stdout: stdout, stderr: stderr, env: env, tty: tty).call
+    status = HongLing::Application::Main.new(argv, stdin: input, stdout: stdout, stderr: stderr, env: env, tty: tty).call
     [status, stdout.string, stderr.string]
   end
 end
 
 class Minitest::Test
-  include HunTianTestHelpers
+  include HongLingTestHelpers
 end

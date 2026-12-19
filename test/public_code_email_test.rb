@@ -4,7 +4,7 @@ require "test_helper"
 
 class GithubCollectorTest < Minitest::Test
   def setup
-    @github = HunTian::Collectors::PublicCode::Github.new
+    @github = HongLing::Collectors::PublicCode::Github.new
     @profile = {
       "login" => "blue", "html_url" => "https://github.com/blue", "name" => "Blue User", "company" => "@acme",
       "blog" => "https://example.com/blog", "location" => "Earth", "email" => "blue@example.com",
@@ -88,7 +88,7 @@ end
 
 class GitlabGiteeRegistryCollectorsTest < Minitest::Test
   def test_gitlab_profile_projects_and_negative_states
-    gitlab = HunTian::Collectors::PublicCode::Gitlab.new
+    gitlab = HongLing::Collectors::PublicCode::Gitlab.new
     user = { "id" => 49491, "username" => "Blue", "name" => "BlueHugo", "state" => "active", "web_url" => "https://gitlab.com/Blue", "bot" => false }
     projects = [{ "id" => 9, "name" => "proj", "name_with_namespace" => "Blue / Proj", "path_with_namespace" => "blue/proj", "web_url" => "https://gitlab.com/blue/proj", "star_count" => 3, "language" => "Ruby", "visibility" => "public" }]
     http = FakeHttp.new do |_m, url, _b|
@@ -126,7 +126,7 @@ class GitlabGiteeRegistryCollectorsTest < Minitest::Test
   end
 
   def test_gitee_repos_collector
-    collector = HunTian::Collectors::PublicCode::GiteeRepos.new
+    collector = HongLing::Collectors::PublicCode::GiteeRepos.new
     repos = [{ "full_name" => "wizzer/demo", "human_name" => "Wizzer / Demo", "name" => "demo", "html_url" => "https://gitee.com/wizzer/demo", "language" => "Ruby", "stargazers_count" => 4, "forks_count" => 1, "description" => "demo" }]
     http = FakeHttp.new do |_m, url, _b|
       if url.end_with?("/users/wizzer")
@@ -157,7 +157,7 @@ class GitlabGiteeRegistryCollectorsTest < Minitest::Test
   end
 
   def test_npm_crates_dockerhub_and_github_org
-    npm = HunTian::Collectors::PublicCode::Npm.new
+    npm = HongLing::Collectors::PublicCode::Npm.new
     npm_http = FakeHttp.new do |_m, url, _b|
       if url.include?("maintainer%3Asindresorhus")
         http_response(status: 200, url: url, body: JSON.generate(total: 100, objects: [{ package: { name: "ansi-styles" }, downloads: { monthly: 1000 } }, { package: { name: "chalk" }, downloads: { monthly: 500 } }]))
@@ -178,7 +178,7 @@ class GitlabGiteeRegistryCollectorsTest < Minitest::Test
     assert_equal "GATED_MANUAL", result_from(npm, { type: "username", value: "limited" }, http: npm_http).first.status
     assert_equal "ERROR", result_from(npm, { type: "username", value: "broken" }, http: npm_http).first.status
 
-    crates = HunTian::Collectors::PublicCode::CratesIo.new
+    crates = HongLing::Collectors::PublicCode::CratesIo.new
     crates_http = FakeHttp.new do |_m, url, _b|
       case url
       when %r{/users/dtolnay} then http_response(status: 200, url: url, body: JSON.generate(user: { login: "dtolnay", name: "David Tolnay", url: "https://github.com/dtolnay", github_username_matches: true }))
@@ -194,7 +194,7 @@ class GitlabGiteeRegistryCollectorsTest < Minitest::Test
     assert_equal "NOT_FOUND", result_from(crates, { type: "username", value: "nobody" }, http: crates_http).first.status
     assert_equal "GATED_MANUAL", result_from(crates, { type: "username", value: "limited" }, http: crates_http).first.status
 
-    docker = HunTian::Collectors::PublicCode::DockerHub.new
+    docker = HongLing::Collectors::PublicCode::DockerHub.new
     docker_http = FakeHttp.new do |_m, url, _b|
       case url
       when %r{/v2/users/blue/} then http_response(status: 200, url: url, body: JSON.generate(username: "blue", full_name: "Blue", company: "Acme", date_joined: "2014-07-09T22:21:16Z"))
@@ -208,7 +208,7 @@ class GitlabGiteeRegistryCollectorsTest < Minitest::Test
     assert_equal "NOT_FOUND", result_from(docker, { type: "username", value: "nobody" }, http: docker_http).first.status
     assert_equal "GATED_MANUAL", result_from(docker, { type: "username", value: "limited" }, http: docker_http).first.status
 
-    org = HunTian::Collectors::PublicCode::GithubOrg.new
+    org = HongLing::Collectors::PublicCode::GithubOrg.new
     org_http = FakeHttp.new do |_m, url, _b|
       if url.include?("/orgs/acme")
         http_response(status: 200, url: url, body: JSON.generate(login: "acme", html_url: "https://github.com/acme", name: "Acme Inc", blog: "https://acme.example.com", twitter_username: "acme", public_repos: 9))
@@ -234,7 +234,7 @@ class EmailCollectorsTest < Minitest::Test
       ["example.com", :txt] => ["v=spf1 include:_spf.google.com include:mailgun.org ~all", "google-site-verification=abc123"],
       ["_dmarc.example.com", :txt] => ["v=DMARC1; p=reject; sp=quarantine; pct=100; rua=mailto:dmarc@example.com; adkim=s"]
     })
-    collector = HunTian::Collectors::EmailMetadata::EmailDns.new
+    collector = HongLing::Collectors::EmailMetadata::EmailDns.new
     results = result_from(collector, { type: "domain", value: "example.com" }, http: FakeHttp.new, dns: dns)
     mx = results.find { |r| r.slug == "mx:1:aspmx.l.google.com" }
     assert_equal "FOUND", mx.status
@@ -257,12 +257,12 @@ class EmailCollectorsTest < Minitest::Test
   end
 
   def test_email_dns_missing_records_and_errors
-    collector = HunTian::Collectors::EmailMetadata::EmailDns.new
+    collector = HongLing::Collectors::EmailMetadata::EmailDns.new
     empty = result_from(collector, { type: "domain", value: "example.com" }, http: FakeHttp.new, dns: FakeDns.new)
     assert_equal %w[dmarc mx spf], empty.map(&:slug).sort
     assert empty.all? { |r| r.status == "NOT_FOUND" }
 
-    broken = FakeDns.new({ ["example.com", :txt] => ["v=spf1 -all"] }, { "example.com:mx" => HunTian::DnsError.new("timeout"), "_dmarc.example.com:txt" => HunTian::DnsError.new("timeout") })
+    broken = FakeDns.new({ ["example.com", :txt] => ["v=spf1 -all"] }, { "example.com:mx" => HongLing::DnsError.new("timeout"), "_dmarc.example.com:txt" => HongLing::DnsError.new("timeout") })
     results = result_from(collector, { type: "domain", value: "example.com" }, http: FakeHttp.new, dns: broken)
     assert results.select(&:error?).any? { |r| r.slug == "error:mx" }
     assert results.select(&:error?).any? { |r| r.slug == "error:dmarc" }
@@ -270,7 +270,7 @@ class EmailCollectorsTest < Minitest::Test
   end
 
   def test_email_format_is_manual_only_and_detects_observed_pattern
-    collector = HunTian::Collectors::EmailMetadata::EmailFormat.new
+    collector = HongLing::Collectors::EmailMetadata::EmailFormat.new
     http = FakeHttp.new { |_m, _url, _b| raise "email_format must not make HTTP requests" }
     result = result_from(collector, { type: "email", value: "john.doe@example.com" }, http: http).first
     assert_equal "GATED_MANUAL", result.status
@@ -290,7 +290,7 @@ class EmailCollectorsTest < Minitest::Test
   end
 
   def test_breach_check_without_key_and_with_hibp_key
-    collector = HunTian::Collectors::EmailMetadata::BreachCheck.new
+    collector = HongLing::Collectors::EmailMetadata::BreachCheck.new
     no_key = result_from(collector, { type: "email", value: "analyst@example.com" }, http: FakeHttp.new, env: {}).first
     assert_equal "GATED_MANUAL", no_key.status
     assert_equal "no_api_key", no_key.evidence["gate_reason"]
@@ -321,7 +321,7 @@ class EmailCollectorsTest < Minitest::Test
   end
 
   def test_gravatar_found_not_found_gated_and_errors
-    collector = HunTian::Collectors::EmailMetadata::Gravatar.new
+    collector = HongLing::Collectors::EmailMetadata::Gravatar.new
     profile_body = JSON.generate("entry" => [{
       "hash" => "abc", "profileUrl" => "https://gravatar.com/blue", "displayName" => "Blue", "preferredUsername" => "blue",
       "aboutMe" => "OSINT", "currentLocation" => "Earth",

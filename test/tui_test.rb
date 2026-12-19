@@ -4,28 +4,28 @@ require "test_helper"
 
 module TuiDemoHelpers
   def demo_outcome(lang: "en", run_id: "run_20261220T010000Z_abc123")
-    seed = HunTian::Models::Seed.new(username: "blue", domain: "example.com")
+    seed = HongLing::Models::Seed.new(username: "blue", domain: "example.com")
     results = [
-      HunTian::Models::Result.new(
+      HongLing::Models::Result.new(
         status: "FOUND", kind: "profile", source: "sherlock", category: "username", platform: "GitHub",
         target_type: "username", target_value: "blue", title: "blue", profile_url: "https://github.com/blue",
         confidence: 0.9, raw_meta: { "http_status" => 200, "method" => "HEAD", "cache_hit" => false },
         evidence: { "login" => "blue", "name" => "Blue Investigator", "company" => "@Acme Corp", "blog" => "https://example.com/blog", "followers" => 128 },
         first_seen: Time.utc(2026, 12, 20, 1, 0, 10), last_seen: Time.utc(2026, 12, 20, 1, 0, 12)
       ),
-      HunTian::Models::Result.new(
+      HongLing::Models::Result.new(
         status: "FOUND", kind: "profile", source: "cn_social", category: "username", subcategory: "cn_social", platform: "gitee",
         target_type: "username", target_value: "blue", title: "Gitee 码云", profile_url: "https://gitee.com/blue", confidence: 0.95,
         evidence: { "login" => "blue", "name" => "Blue", "public_repos" => 6 }, raw_meta: { "http_status" => 200 },
         first_seen: Time.utc(2026, 12, 20, 1, 0, 10), last_seen: Time.utc(2026, 12, 20, 1, 0, 12)
       ),
-      HunTian::Models::Result.new(
+      HongLing::Models::Result.new(
         status: "FOUND", kind: "profile", source: "cn_social", category: "username", subcategory: "cn_social", platform: "bilibili",
         target_type: "username", target_value: "blue", title: "Bilibili 哔哩哔哩", profile_url: "https://space.bilibili.com/42", confidence: 0.9,
         evidence: { "mid" => "42", "name" => "blue", "fans" => 5 }, raw_meta: { "http_status" => 200 },
         first_seen: Time.utc(2026, 12, 20, 1, 0, 10), last_seen: Time.utc(2026, 12, 20, 1, 0, 12)
       ),
-      HunTian::Models::Result.new(
+      HongLing::Models::Result.new(
         status: "GATED_MANUAL", kind: "manual", source: "cn_social", category: "username", subcategory: "cn_social", platform: "weibo",
         target_type: "username", target_value: "blue", title: "Weibo 微博", profile_url: "https://weibo.com/n/blue", confidence: 0.3,
         evidence: { "gate_reason" => "weibo_visitor_wall", "http_status" => 200, "note" => "Weibo redirected the anonymous request to Sina Visitor System" },
@@ -37,59 +37,59 @@ module TuiDemoHelpers
         raw_meta: { "http_status" => 200, "final_url" => "https://passport.weibo.com/visitor/visitor", "probe_performed" => true },
         first_seen: Time.utc(2026, 12, 20, 1, 0, 10), last_seen: Time.utc(2026, 12, 20, 1, 0, 12)
       ),
-      HunTian::Models::Result.new(
+      HongLing::Models::Result.new(
         status: "GATED_MANUAL", kind: "manual", source: "cn_social", category: "username", subcategory: "cn_social", platform: "xiaohongshu",
         target_type: "username", target_value: "blue", title: "Xiaohongshu 小红书", profile_url: "https://www.xiaohongshu.com/search_result?keyword=blue", confidence: 0.3,
         evidence: { "gate_reason" => "xiaohongshu_login_or_antibot_wall" }, dorks: [{ "engine" => "baidu", "label" => "百度", "url" => "https://www.baidu.com/s?wd=site%3Axiaohongshu.com+blue" }],
         raw_meta: { "http_status" => 200 }, first_seen: Time.utc(2026, 12, 20, 1, 0, 10), last_seen: Time.utc(2026, 12, 20, 1, 0, 12)
       ),
-      HunTian::Models::Result.new(
+      HongLing::Models::Result.new(
         status: "NOT_FOUND", kind: "profile", source: "sherlock", category: "username", platform: "GitLab",
         target_type: "username", target_value: "blue", title: "GitLab", confidence: 0.0, evidence: { "http_status" => 404 },
         raw_meta: { "http_status" => 200 }, first_seen: Time.utc(2026, 12, 20, 1, 0, 10), last_seen: Time.utc(2026, 12, 20, 1, 0, 12)
       ),
-      HunTian::Models::Result.new(
+      HongLing::Models::Result.new(
         status: "ERROR", kind: "other", source: "github_api", category: "public_code", platform: "github",
         target_type: "username", target_value: "blue", title: "GitHub error", confidence: 0.0,
         evidence: { "error" => "upstream timeout after 3 attempts" }, first_seen: Time.utc(2026, 12, 20, 1, 0, 10), last_seen: Time.utc(2026, 12, 20, 1, 0, 12)
       )
     ]
-    run = HunTian::Models::Run.new(
+    run = HongLing::Models::Run.new(
       id: run_id, started_at: Time.utc(2026, 12, 20, 1, 0, 0), finished_at: Time.utc(2026, 12, 20, 1, 0, 12),
       status: "completed", locale: lang, seed: seed, categories: %w[username domain_dns], previous_run_id: "run_prev",
       summary: { "total" => 7, "found" => 3, "gated_manual" => 2, "not_found" => 1, "error" => 1, "skipped" => 0, "new_findings" => 2 }
     )
     previous = [
-      HunTian::Models::Result.new(status: "GATED_MANUAL", kind: "profile", source: "sherlock", category: "username", platform: "GitHub", target_type: "username", target_value: "blue", title: "GitHub", profile_url: "https://github.com/blue", confidence: 0.3),
-      HunTian::Models::Result.new(status: "FOUND", kind: "profile", source: "sherlock", category: "username", platform: "Vanished", target_type: "username", target_value: "blue", title: "Vanished", profile_url: "https://vanished.test/blue", confidence: 0.9)
+      HongLing::Models::Result.new(status: "GATED_MANUAL", kind: "profile", source: "sherlock", category: "username", platform: "GitHub", target_type: "username", target_value: "blue", title: "GitHub", profile_url: "https://github.com/blue", confidence: 0.3),
+      HongLing::Models::Result.new(status: "FOUND", kind: "profile", source: "sherlock", category: "username", platform: "Vanished", target_type: "username", target_value: "blue", title: "Vanished", profile_url: "https://vanished.test/blue", confidence: 0.9)
     ]
-    diff = HunTian::Pipeline::Diff.between(previous, results, previous_run_id: "run_prev")
+    diff = HongLing::Pipeline::Diff.between(previous, results, previous_run_id: "run_prev")
     run.summary["new_findings"] = diff.new_count
-    graph = HunTian::Correlation::GraphBuilder.new(seed: seed, results: results).build
-    correlations = HunTian::Correlation::Analyzer.summarize(graph)
-    HunTian::Pipeline::Outcome.new(run: run, results: results, graph: graph, diff: diff, correlations: correlations, previous_run: nil, categories: run.categories, reports: {})
+    graph = HongLing::Correlation::GraphBuilder.new(seed: seed, results: results).build
+    correlations = HongLing::Correlation::Analyzer.summarize(graph)
+    HongLing::Pipeline::Outcome.new(run: run, results: results, graph: graph, diff: diff, correlations: correlations, previous_run: nil, categories: run.categories, reports: {})
   end
 
   def new_model(dir, lang: "en", cols: 112, rows: 34)
     config = build_config(dir)
-    workspace = HunTian::Store::Workspace.new(config).open
-    model = HunTian::TUI::Model.new(config: config, workspace: workspace, lang: lang, env: {}, cols: cols, rows: rows)
+    workspace = HongLing::Store::Workspace.new(config).open
+    model = HongLing::TUI::Model.new(config: config, workspace: workspace, lang: lang, env: {}, cols: cols, rows: rows)
     [model, workspace, config]
   end
 
   def render_frame(model, cols: model.cols, rows: model.rows)
-    HunTian::TUI::Renderer.new(model, cols: cols, rows: rows, color: true).render
+    HongLing::TUI::Renderer.new(model, cols: cols, rows: rows, color: true).render
   end
 
   def strip_ansi(text)
-    HunTian::UI::Theme.strip_ansi(text)
+    HongLing::UI::Theme.strip_ansi(text)
   end
 
   def assert_frame_geometry(frame, cols, rows)
     raw_lines = frame.split("\r\n", -1)
     assert_equal rows, raw_lines.length, "frame should have exactly #{rows} lines"
     raw_lines.each_with_index do |line, index|
-      width = HunTian::UI::Theme.display_width(line)
+      width = HongLing::UI::Theme.display_width(line)
       assert_equal cols, width, "line #{index} width mismatch:\n#{strip_ansi(line)}"
     end
   end
@@ -104,7 +104,7 @@ class TuiRendererTest < Minitest::Test
       frame = render_frame(model)
       assert_frame_geometry(frame, 112, 34)
       plain = strip_ansi(frame)
-      %w[HUNTIAN Scan Results Graph Runs Catalog Settings PASSIVE\ ONLY].each { |text| assert_includes plain, text }
+      %w[HONGLING Scan Results Graph Runs Catalog Settings PASSIVE\ ONLY].each { |text| assert_includes plain, text }
       assert_includes plain, "New passive investigation"
       assert_includes plain, "Username / handle"
       assert_includes plain, "China platform module"
@@ -114,7 +114,7 @@ class TuiRendererTest < Minitest::Test
       assert_includes plain, "OSINT Framework tools"
       assert_includes plain, "1170"
       assert_includes plain, "481"
-      assert_includes plain, "混天绫"
+      assert_includes plain, "红绫"
 
       zh_model, = new_model(File.join(dir, "zh"), lang: "zh")
       zh_plain = strip_ansi(render_frame(zh_model))
@@ -172,10 +172,10 @@ class TuiRendererTest < Minitest::Test
       assert_includes plain, "http_status"
 
       model.handle_key("f")
-      assert_equal "FOUND", HunTian::TUI::Model::STATUS_FILTERS[model.filter_index]
+      assert_equal "FOUND", HongLing::TUI::Model::STATUS_FILTERS[model.filter_index]
       assert_equal 3, model.filtered_results.length
       model.handle_key("f")
-      assert_equal "GATED_MANUAL", HunTian::TUI::Model::STATUS_FILTERS[model.filter_index]
+      assert_equal "GATED_MANUAL", HongLing::TUI::Model::STATUS_FILTERS[model.filter_index]
       assert_equal 2, model.filtered_results.length
       model.handle_key("\e[B")
       assert_equal 1, model.result_cursor
@@ -198,7 +198,7 @@ class TuiRendererTest < Minitest::Test
       ws.runs.create(outcome.run)
       outcome.run.summary = outcome.counts
       ws.finalize_run(run: outcome.run, results: outcome.results, graph: outcome.graph)
-      ws.finalize_run(run: model.outcome.run, results: [], graph: HunTian::Models::Graph.new) if false
+      ws.finalize_run(run: model.outcome.run, results: [], graph: HongLing::Models::Graph.new) if false
       model.adopt_outcome(outcome)
       model.refresh_runs!
 
@@ -226,7 +226,7 @@ class TuiRendererTest < Minitest::Test
       model.handle_key("4")
       model.handle_key("e")
       assert_includes model.flash[:text], ".md"
-      assert File.file?(File.join(config.reports_dir, "huntian-#{outcome.run.id}.md"))
+      assert File.file?(File.join(config.reports_dir, "hongling-#{outcome.run.id}.md"))
 
       model.handle_key("5")
       assert_equal :catalog, model.tab
@@ -264,7 +264,7 @@ class TuiRendererTest < Minitest::Test
       model.handle_key("\r")
       assert_nil model.settings_editing
       assert_equal "socks5://127.0.0.1:1080", config.proxy
-      reloaded = HunTian::Config.new(path: config.path, env: {})
+      reloaded = HongLing::Config.new(path: config.path, env: {})
       assert_equal "socks5://127.0.0.1:1080", reloaded.proxy
       assert_equal "zh", reloaded.language
 

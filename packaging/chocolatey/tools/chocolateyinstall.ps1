@@ -1,7 +1,7 @@
-# HunTian（混天绫）Chocolatey 安装脚本：先确保 Ruby 可用，再通过 RubyGems 安装 huntian 并创建垫片。
+# HongLing（红绫）Chocolatey 安装脚本：先确保 Ruby 可用，再通过 RubyGems 安装 hongling 并创建垫片。
 $ErrorActionPreference = 'Stop'
 
-$packageName = 'huntian'
+$packageName = 'hongling'
 $version = '0.1.0'
 
 $gem = Get-Command gem -ErrorAction SilentlyContinue
@@ -25,12 +25,12 @@ if ($gem -is [System.Management.Automation.CommandInfo]) {
 if ($LASTEXITCODE -ne 0) { throw "gem install $packageName failed with exit code $LASTEXITCODE" }
 
 $gemDir = (& gem environment gemdir).Trim()
-$exe = Join-Path $gemDir "bin\huntian.bat"
+$exe = Join-Path $gemDir "bin\hongling.bat"
 if (-not (Test-Path $exe)) {
-  $exe = Join-Path $gemDir 'bin\huntian'
+  $exe = Join-Path $gemDir 'bin\hongling'
 }
 if (-not (Test-Path $exe)) {
-  throw "Installed gem but could not locate the huntian executable under $gemDir\bin"
+  throw "Installed gem but could not locate the hongling executable under $gemDir\bin"
 }
-Install-BinFile -Name 'huntian' -Path $exe
-Write-Host 'HunTian (混天绫) installed. Run `huntian init` to choose 中文 or English, then `huntian tui`.' -ForegroundColor Green
+Install-BinFile -Name 'hongling' -Path $exe
+Write-Host 'HongLing (红绫) installed. Run `hongling init` to choose 中文 or English, then `hongling tui`.' -ForegroundColor Green

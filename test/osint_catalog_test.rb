@@ -4,7 +4,7 @@ require "test_helper"
 
 class OsintCatalogTest < Minitest::Test
   def setup
-    @catalog = HunTian::Collectors::OsintFramework::Catalog.load_default
+    @catalog = HongLing::Collectors::OsintFramework::Catalog.load_default
   end
 
   def test_embedded_snapshot_counts_metadata_and_categories
@@ -58,7 +58,7 @@ class OsintCatalogTest < Minitest::Test
           ]
         }
       ))
-      catalog = HunTian::Collectors::OsintFramework::Catalog.load_file(path)
+      catalog = HongLing::Collectors::OsintFramework::Catalog.load_file(path)
       assert_equal 1, catalog.stats[:categories]
       category = catalog.find_category("Cat")
       assert_equal 3, category.count
@@ -69,8 +69,8 @@ class OsintCatalogTest < Minitest::Test
 
       bad = File.join(dir, "bad.json")
       File.write(bad, "{nope")
-      assert_raises(HunTian::ManifestError) { HunTian::Collectors::OsintFramework::Catalog.load_file(bad) }
-      assert_raises(HunTian::ManifestError) { HunTian::Collectors::OsintFramework::Catalog.load_file(File.join(dir, "missing.json")) }
+      assert_raises(HongLing::ManifestError) { HongLing::Collectors::OsintFramework::Catalog.load_file(bad) }
+      assert_raises(HongLing::ManifestError) { HongLing::Collectors::OsintFramework::Catalog.load_file(File.join(dir, "missing.json")) }
     end
   end
 end
@@ -81,7 +81,7 @@ class DomainCollectorsTest < Minitest::Test
   end
 
   def test_rdap_found_not_found_gated_error_and_parse_failure
-    rdap = HunTian::Collectors::DomainDns::Rdap.new
+    rdap = HongLing::Collectors::DomainDns::Rdap.new
     payload = {
       "ldhName" => "EXAMPLE.COM", "handle" => "2336799_DOMAIN_COM-VRSN", "status" => %w[active clientTransferProhibited],
       "events" => [{ "eventAction" => "registration", "eventDate" => "1995-08-14T04:00:00Z" }, { "eventAction" => "expiration", "eventDate" => "2027-08-13T04:00:00Z" }],
@@ -128,7 +128,7 @@ class DomainCollectorsTest < Minitest::Test
       ["example.com", :soa] => { "mname" => "elliott.ns.cloudflare.com", "rname" => "dns.cloudflare.com", "serial" => 1, "refresh" => 2, "retry" => 3, "expire" => 4, "minimum" => 5 },
       ["example.com", :caa] => [{ "flags" => 0, "tag" => "issue", "value" => "letsencrypt.org" }]
     })
-    collector = HunTian::Collectors::DomainDns::DnsRecords.new
+    collector = HongLing::Collectors::DomainDns::DnsRecords.new
     results = result_from(collector, target, http: FakeHttp.new, dns: dns)
     assert_equal 2 + 1 + 2 + 1 + 1, results.size
     assert results.all? { |result| result.status == "FOUND" && result.kind == "dns_record" }
@@ -141,11 +141,11 @@ class DomainCollectorsTest < Minitest::Test
   end
 
   def test_dns_records_empty_and_partial_errors
-    collector = HunTian::Collectors::DomainDns::DnsRecords.new
+    collector = HongLing::Collectors::DomainDns::DnsRecords.new
     empty = result_from(collector, target, http: FakeHttp.new, dns: FakeDns.new)
     assert_equal ["NOT_FOUND"], empty.map(&:status)
 
-    broken = FakeDns.new({ ["example.com", :a] => ["1.2.3.4"] }, { "example.com:ns" => HunTian::DnsError.new("resolver down") })
+    broken = FakeDns.new({ ["example.com", :a] => ["1.2.3.4"] }, { "example.com:ns" => HongLing::DnsError.new("resolver down") })
     results = result_from(collector, target, http: FakeHttp.new, dns: broken)
     assert_equal %w[ERROR FOUND], results.map(&:status).sort
     error = results.find(&:error?)
@@ -159,9 +159,9 @@ class DomainCollectorsTest < Minitest::Test
       { "common_name" => "api.example.com", "name_value" => "api.example.com\nother.test\nbad host.example.com", "issuer_name" => "CA Two", "not_before" => "2026-03-01T00:00:00", "not_after" => "2027-03-01T00:00:00" },
       { "common_name" => "example.com", "name_value" => "example.com", "issuer_name" => "CA One" }
     ]
-    config = build_config(Dir.mktmpdir("huntian-crt"), data: { "scan" => { "max_ct_subdomains" => 1 }, "scope" => { "excluded_saas_domains" => [] } })
+    config = build_config(Dir.mktmpdir("hongling-crt"), data: { "scan" => { "max_ct_subdomains" => 1 }, "scope" => { "excluded_saas_domains" => [] } })
     http = FakeHttp.new { |_m, url, _b| http_response(status: 200, url: url, headers: { "content-type" => "application/json" }, body: JSON.generate(certs)) }
-    collector = HunTian::Collectors::DomainDns::CrtSh.new
+    collector = HongLing::Collectors::DomainDns::CrtSh.new
     results = result_from(collector, target, http: http, config: config)
     assert_equal 1, results.size
     result = results.first
@@ -174,14 +174,14 @@ class DomainCollectorsTest < Minitest::Test
     assert_equal 2, result.raw_meta["subdomains_total"]
     assert result.raw_meta["subdomains_truncated"]
 
-    full_config = build_config(Dir.mktmpdir("huntian-crt2"), data: { "scope" => { "excluded_saas_domains" => [] } })
+    full_config = build_config(Dir.mktmpdir("hongling-crt2"), data: { "scope" => { "excluded_saas_domains" => [] } })
     all = result_from(collector, target, http: FakeHttp.new { |_m, url, _b| http_response(status: 200, url: url, body: JSON.generate(certs)) }, config: full_config)
     assert_equal %w[api.example.com www.example.com], all.map(&:target_value)
     assert_equal "https://api.example.com", all.first.url
   end
 
   def test_crt_sh_negative_gated_and_error_states
-    collector = HunTian::Collectors::DomainDns::CrtSh.new
+    collector = HongLing::Collectors::DomainDns::CrtSh.new
     empty = FakeHttp.new { |_m, url, _b| http_response(status: 200, url: url, body: "[]") }
     assert_equal "NOT_FOUND", result_from(collector, target, http: empty).first.status
     root_only = FakeHttp.new { |_m, url, _b| http_response(status: 200, url: url, body: JSON.generate([{ "common_name" => "example.com", "name_value" => "example.com" }])) }
@@ -197,7 +197,7 @@ class DomainCollectorsTest < Minitest::Test
   end
 
   def test_hostsearch_found_quota_not_found_and_errors
-    collector = HunTian::Collectors::DomainDns::HostSearch.new
+    collector = HongLing::Collectors::DomainDns::HostSearch.new
     body = "www.example.com,104.20.23.154\napi.example.com,172.66.1.1\nexample.com,1.1.1.1\nnotexample.com,2.2.2.2\napi.example.com,172.66.1.1\n"
     found = result_from(collector, target, http: FakeHttp.new { |_m, url, _b| http_response(status: 200, url: url, body: body) })
     assert_equal 2, found.size
@@ -215,7 +215,7 @@ class DomainCollectorsTest < Minitest::Test
   end
 
   def test_otx_requires_key_and_uses_key_header_when_present
-    collector = HunTian::Collectors::DomainDns::OtxPassiveDns.new
+    collector = HongLing::Collectors::DomainDns::OtxPassiveDns.new
     no_key = result_from(collector, target, http: FakeHttp.new, env: {})
     gated = no_key.first
     assert_equal "GATED_MANUAL", gated.status
@@ -244,7 +244,7 @@ end
 
 class WaybackTest < Minitest::Test
   def setup
-    @wayback = HunTian::Collectors::Archives::Wayback.new
+    @wayback = HongLing::Collectors::Archives::Wayback.new
   end
 
   def test_cdx_rows_with_and_without_header_emit_snapshots

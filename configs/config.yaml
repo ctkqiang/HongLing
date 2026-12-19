@@ -1,15 +1,15 @@
-# HunTian（混天绫）示例配置。
-# 复制到 ~/.config/huntian/config.yaml（Windows 为 %APPDATA%\huntian\config.yaml），
-# 或通过 `huntian config set <key> <value>` / TUI 设置页修改。中文与英文界面共用同一份配置。
+# HongLing（红绫）示例配置。
+# 复制到 ~/.config/hongling/config.yaml（Windows 为 %APPDATA%\hongling\config.yaml），
+# 或通过 `hongling config set <key> <value>` / TUI 设置页修改。中文与英文界面共用同一份配置。
 #
-# language 支持 zh / en；留空时首次交互运行会询问并保存选择，非交互运行从 HUNTIAN_LANG / LANG 推断。
+# language 支持 zh / en；留空时首次交互运行会询问并保存选择，非交互运行从 HONGLING_LANG / LANG 推断。
 language: zh
 
-# 留空表示使用配置文件所在目录下的 data/ 目录；也可用 HUNTIAN_DATA_DIR 或 --data-dir 覆盖。
-data_dir: ~/.config/huntian/data
+# 留空表示使用配置文件所在目录下的 data/ 目录；也可用 HONGLING_DATA_DIR 或 --data-dir 覆盖。
+data_dir: ~/.config/hongling/data
 
 # 声明式收集器目录（YAML/JSON，新增文件无需重新编译）。
-collectors_dir: ~/.config/huntian/collectors
+collectors_dir: ~/.config/hongling/collectors
 
 # 可选：自定义 Sherlock 兼容站点清单；留空使用 gem 内置的 data/sites.json（481 个站点）。
 sites_file:
@@ -27,7 +27,7 @@ network:
   offline: false             # true 时只读本地缓存，不打开任何套接字
   refresh: false             # true 时忽略未过期缓存重新请求
   proxy:                     # 可选：http://、https://、socks5://、socks5h://，凭据不会写入报告
-  user_agent: "HunTian/0.1.0 (passive OSINT; +https://github.com/ctkqiang/HongLing)"
+  user_agent: "HongLing/0.1.0 (passive OSINT; +https://github.com/ctkqiang/HongLing)"
   dns_servers: []            # 留空使用系统 DNS；也可填写 ["1.1.1.1", "8.8.8.8"]
 
 scan:

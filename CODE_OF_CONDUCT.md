@@ -1,6 +1,6 @@
 # 行为准则
 
-HunTian（混天绫）沿用 [Ruby 社区行为准则](https://www.ruby-lang.org/en/conduct) 的基本约定：
+HongLing（红绫）沿用 [Ruby 社区行为准则](https://www.ruby-lang.org/en/conduct) 的基本约定：
 
 - 参与者应尊重不同观点与经验背景，使用友善、专业的语言。
 - 不接受人身攻击、侮辱、骚扰、歧视或泄露他人隐私信息。

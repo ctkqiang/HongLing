@@ -1,8 +1,8 @@
-# HunTian（混天绫）Chocolatey 卸载脚本：移除垫片并卸载 gem。
+# HongLing（红绫）Chocolatey 卸载脚本：移除垫片并卸载 gem。
 $ErrorActionPreference = 'Continue'
 
-Uninstall-BinFile -Name 'huntian'
+Uninstall-BinFile -Name 'hongling'
 $gem = Get-Command gem -ErrorAction SilentlyContinue
 if ($gem) {
-  & $gem.Source uninstall huntian -x -a -n --no-document 2>$null
+  & $gem.Source uninstall hongling -x -a -n --no-document 2>$null
 }

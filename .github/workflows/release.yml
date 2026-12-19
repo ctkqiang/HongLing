@@ -33,9 +33,9 @@ jobs:
       - name: Build gem
         id: gem
         run: |
-          gem build huntian.gemspec
-          echo "file=$(ls huntian-*.gem | head -1)" >> "$GITHUB_OUTPUT"
-          echo "version=$(ruby -Ilib -e 'require "huntian/version"; print HunTian::VERSION')" >> "$GITHUB_OUTPUT"
+          gem build hongling.gemspec
+          echo "file=$(ls hongling-*.gem | head -1)" >> "$GITHUB_OUTPUT"
+          echo "version=$(ruby -Ilib -e 'require "hongling/version"; print HongLing::VERSION')" >> "$GITHUB_OUTPUT"
       - name: Build Debian package
         run: |
           sudo apt-get update
@@ -59,11 +59,11 @@ jobs:
         run: |
           URL="https://github.com/${GITHUB_REPOSITORY}/archive/refs/tags/v${VERSION}.tar.gz"
           SHA="$(curl -fsSL "$URL" | shasum -a 256 | awk '{print $1}')"
-          sed -i -E "s|url \".*archive/refs/tags/v[^\"]+\"|url \"${URL}\"|" Formula/huntian.rb
-          sed -i -E "s|sha256 \"[a-f0-9]{64}\"|sha256 \"${SHA}\"|" Formula/huntian.rb
+          sed -i -E "s|url \".*archive/refs/tags/v[^\"]+\"|url \"${URL}\"|" Formula/hongling.rb
+          sed -i -E "s|sha256 \"[a-f0-9]{64}\"|sha256 \"${SHA}\"|" Formula/hongling.rb
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add Formula/huntian.rb
+          git add Formula/hongling.rb
           if ! git diff --cached --quiet; then
             git commit -m "chore(release): refresh Homebrew formula for v${VERSION}"
             git push origin HEAD:main

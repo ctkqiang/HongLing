@@ -4,7 +4,7 @@ require "test_helper"
 
 class CliBasicsTest < Minitest::Test
   def env_for(dir)
-    { "HUNTIAN_CONFIG" => File.join(dir, "config.yaml"), "HUNTIAN_DATA_DIR" => File.join(dir, "data") }
+    { "HONGLING_CONFIG" => File.join(dir, "config.yaml"), "HONGLING_DATA_DIR" => File.join(dir, "data") }
   end
 
   def test_version_help_chinese_help_and_subcommand_help
@@ -12,18 +12,18 @@ class CliBasicsTest < Minitest::Test
       env = env_for(dir)
       status, out, = capture_cli(["--version"], env: env)
       assert_equal 0, status
-      assert_includes out, HunTian::VERSION
+      assert_includes out, HongLing::VERSION
 
       status, out, = capture_cli(["--lang", "en", "--no-color", "--help"], env: env)
       assert_equal 0, status
-      assert_includes out, "Usage: huntian [global options]"
+      assert_includes out, "Usage: hongling [global options]"
       assert_includes out, "scan"
       assert_includes out, "tui"
       assert_includes out, "PASSIVE ONLY"
 
       status, out, = capture_cli(["--lang", "zh", "--no-color", "--help"], env: env)
       assert_equal 0, status
-      assert_includes out, "用法：huntian"
+      assert_includes out, "用法：hongling"
       assert_includes out, "命令"
       assert_includes out, "被动"
 
@@ -60,20 +60,20 @@ class CliBasicsTest < Minitest::Test
       env = env_for(dir)
       out = StringIO.new
       err = StringIO.new
-      status = HunTian::Application::Main.new(["--no-color"], stdin: StringIO.new("9\n1\n"), stdout: out, stderr: err, env: env, tty: true).call
+      status = HongLing::Application::Main.new(["--no-color"], stdin: StringIO.new("9\n1\n"), stdout: out, stderr: err, env: env, tty: true).call
       assert_equal 0, status, err.string
       assert_includes out.string, "首次运行设置 / First-run setup"
       assert_includes out.string, "Please enter 1 or 2"
       assert_includes out.string, "语言偏好已保存"
-      assert_includes out.string, "用法：huntian"
-      saved = YAML.safe_load(File.read(env["HUNTIAN_CONFIG"]))
+      assert_includes out.string, "用法：hongling"
+      saved = YAML.safe_load(File.read(env["HONGLING_CONFIG"]))
       assert_equal "zh", saved["language"]
-      assert_equal 0o600, File.stat(env["HUNTIAN_CONFIG"]).mode & 0o777
+      assert_equal 0o600, File.stat(env["HONGLING_CONFIG"]).mode & 0o777
 
       out2 = StringIO.new
-      status2 = HunTian::Application::Main.new(["--no-color", "version"], stdin: StringIO.new(""), stdout: out2, stderr: err, env: env, tty: true).call
+      status2 = HongLing::Application::Main.new(["--no-color", "version"], stdin: StringIO.new(""), stdout: out2, stderr: err, env: env, tty: true).call
       assert_equal 0, status2
-      assert_includes out2.string, "huntian #{HunTian::VERSION}"
+      assert_includes out2.string, "hongling #{HongLing::VERSION}"
       refute_includes out2.string, "首次运行设置"
     end
   end
@@ -88,7 +88,7 @@ class CliBasicsTest < Minitest::Test
       status, out, = capture_cli(["init", "--lang", "en"], env: env)
       assert_equal 0, status, out
       assert_includes out, "Setup complete"
-      assert_equal "en", YAML.safe_load(File.read(env["HUNTIAN_CONFIG"]))["language"]
+      assert_equal "en", YAML.safe_load(File.read(env["HONGLING_CONFIG"]))["language"]
 
       # 已初始化后，非交互运行 init 只展示当前配置。
       status, out, = capture_cli(["init"], env: env)
@@ -97,7 +97,7 @@ class CliBasicsTest < Minitest::Test
 
       status, out, = capture_cli(["init", "--lang", "中文"], env: env)
       assert_equal 0, status
-      assert_equal "zh", YAML.safe_load(File.read(env["HUNTIAN_CONFIG"]))["language"]
+      assert_equal "zh", YAML.safe_load(File.read(env["HONGLING_CONFIG"]))["language"]
     end
   end
 
@@ -120,7 +120,7 @@ class CliBasicsTest < Minitest::Test
       assert_equal 0, status
 
       status, out, = capture_cli(["config", "path"], env: env)
-      assert_equal env["HUNTIAN_CONFIG"], out.strip
+      assert_equal env["HONGLING_CONFIG"], out.strip
 
       status, _out, err = capture_cli(["config", "set", "no.such.key", "1"], env: env)
       assert_equal 2, status
@@ -135,7 +135,7 @@ end
 
 class CliCommandsTest < Minitest::Test
   def env_for(dir)
-    { "HUNTIAN_CONFIG" => File.join(dir, "config.yaml"), "HUNTIAN_DATA_DIR" => File.join(dir, "data") }
+    { "HONGLING_CONFIG" => File.join(dir, "config.yaml"), "HONGLING_DATA_DIR" => File.join(dir, "data") }
   end
 
   def test_sites_catalog_collectors_and_doctor_json
@@ -205,7 +205,7 @@ class CliCommandsTest < Minitest::Test
       env = env_for(dir)
       status, out, = capture_cli(["db", "path"], env: env)
       assert_equal 0, status
-      assert_equal File.join(dir, "data", "huntian.sqlite3"), out.strip
+      assert_equal File.join(dir, "data", "hongling.sqlite3"), out.strip
 
       status, out, = capture_cli(["--lang", "en", "--no-color", "db", "stats"], env: env)
       assert_equal 0, status
@@ -259,16 +259,16 @@ end
 class CliOfflineScanTest < Minitest::Test
   def test_offline_scan_reports_history_graph_and_interactive_fallback
     with_tmpdir do |dir|
-      env = { "HUNTIAN_CONFIG" => File.join(dir, "config.yaml"), "HUNTIAN_DATA_DIR" => File.join(dir, "data") }
-      config = HunTian::Config.new(path: env["HUNTIAN_CONFIG"], env: env)
+      env = { "HONGLING_CONFIG" => File.join(dir, "config.yaml"), "HONGLING_DATA_DIR" => File.join(dir, "data") }
+      config = HongLing::Config.new(path: env["HONGLING_CONFIG"], env: env)
       with_workspace(config) do |ws|
         url = "https://www.github.com/alice"
         headers = {
-          "User-Agent" => HunTian::Collectors::Social::SiteCollector::BROWSER_USER_AGENT,
+          "User-Agent" => HongLing::Collectors::Social::SiteCollector::BROWSER_USER_AGENT,
           "Accept" => "*/*",
-          "Accept-Language" => HunTian::Collectors::Social::SiteCollector::BROWSER_HEADERS["Accept-Language"]
+          "Accept-Language" => HongLing::Collectors::Social::SiteCollector::BROWSER_HEADERS["Accept-Language"]
         }
-        key = HunTian::Services::HttpClient.cache_key(method: "HEAD", url: url, headers: headers)
+        key = HongLing::Services::HttpClient.cache_key(method: "HEAD", url: url, headers: headers)
         now = Time.now.utc
         ws.cache.put(cache_key: key, method: "HEAD", url: url, status: 200, final_url: url, headers: { "content-type" => "text/html" }, body: "", body_sha256: Digest::SHA256.hexdigest(""), fetched_at: now, expires_at: now + 3600)
       end
@@ -279,12 +279,12 @@ class CliOfflineScanTest < Minitest::Test
       ]
       status, out, err = capture_cli(args, env: env)
       assert_equal 0, status, "stdout:\n#{out}\nstderr:\n#{err}"
-      assert_includes out, "HUNTIAN PASSIVE SCAN"
+      assert_includes out, "HONGLING PASSIVE SCAN"
       assert_includes out, "FOUND (1)"
       assert_includes out, "GitHub"
       assert_includes out, "Reports"
 
-      files = Dir.glob(File.join(out_dir, "huntian-*.json"))
+      files = Dir.glob(File.join(out_dir, "hongling-*.json"))
       assert_equal 1, files.length
       payload = JSON.parse(File.read(files.first))
       run_id = payload["run"]["id"]
@@ -294,16 +294,16 @@ class CliOfflineScanTest < Minitest::Test
       assert_equal "alice", payload["results"].first["target_value"]
       assert_equal 1, payload["correlations"]["identity_clusters"].first["profile_count"]
       md = File.read(files.first.sub(/\.json\z/, ".md"))
-      assert_includes md, "# HunTian Investigation Brief"
+      assert_includes md, "# HongLing Investigation Brief"
       assert_includes md, "https://www.github.com/alice"
-      assert_equal 1, Dir.glob(File.join(out_dir, "huntian-*.csv")).length
+      assert_equal 1, Dir.glob(File.join(out_dir, "hongling-*.csv")).length
 
       status, out, = capture_cli(["--lang", "en", "--no-color", "history"], env: env)
       assert_equal 0, status
       assert_includes out, run_id
       status, out, = capture_cli(["--lang", "en", "--no-color", "history", "show", run_id], env: env)
       assert_equal 0, status
-      assert_includes out, "HUNTIAN PASSIVE SCAN"
+      assert_includes out, "HONGLING PASSIVE SCAN"
       assert_includes out, "FOUND (1)"
       status, out, = capture_cli(["--lang", "en", "--no-color", "history", "diff", run_id], env: env)
       assert_equal 0, status
@@ -315,7 +315,7 @@ class CliOfflineScanTest < Minitest::Test
       assert_includes out, "HAS_PROFILE"
       status, out, = capture_cli(["--lang", "en", "--no-color", "graph", run_id, "--format", "dot"], env: env)
       assert_equal 0, status
-      assert_includes out, "digraph huntian"
+      assert_includes out, "digraph hongling"
       assert_includes out, "username:alice"
       status, out, = capture_cli(["--lang", "en", "--no-color", "graph", run_id, "--format", "json"], env: env)
       assert_equal 0, status
@@ -327,7 +327,7 @@ class CliOfflineScanTest < Minitest::Test
       assert_equal 0, status
       assert_equal run_id, JSON.parse(out).first["id"]
 
-      status, out, err = capture_cli(["--no-color", "tui", "--plain"], stdin: "0\n", env: env.merge("HUNTIAN_LANG" => "en"))
+      status, out, err = capture_cli(["--no-color", "tui", "--plain"], stdin: "0\n", env: env.merge("HONGLING_LANG" => "en"))
       assert_equal 0, status, err
       assert_includes out, "INTERACTIVE CONSOLE"
       assert_includes out, "Goodbye"

@@ -1,4 +1,4 @@
-# HunTian 混天绫
+# HongLing 红绫
 
 [![License](https://img.shields.io/badge/license-MIT-FF3B5C)](LICENSE.txt)
 [![Ruby](https://img.shields.io/badge/ruby-3.2%2B-CC342D)](https://www.ruby-lang.org/)
@@ -8,11 +8,11 @@
 
 [中文](README.md) | **English**
 
-> **HunTian (混天绫)** is a strictly passive, pure-Ruby OSINT investigation and link-analysis pipeline. It combines the **OSINT Framework** category model, a **Sherlock-compatible** manifest of **481 global sites**, **10 dedicated Chinese platform handlers**, SQLite provenance and raw-response caching, an entity-edge correlation graph, run-to-run diffing, and a bilingual English/Chinese full-screen terminal console into one private-investigator-style workflow.
+> **HongLing (红绫)** is a strictly passive, pure-Ruby OSINT investigation and link-analysis pipeline. It combines the **OSINT Framework** category model, a **Sherlock-compatible** manifest of **481 global sites**, **10 dedicated Chinese platform handlers**, SQLite provenance and raw-response caching, an entity-edge correlation graph, run-to-run diffing, and a bilingual English/Chinese full-screen terminal console into one private-investigator-style workflow.
 
-Unlike a username scanner that only answers “where does this handle exist?”, HunTian connects the **websites, companies, emails, Twitter handles, linked Gravatar accounts, repositories, domains, DNS records, IPs, ASNs, mail providers and archived snapshots** behind each finding into a single graph, then tells you on the next run **what is new, what was upgraded from manual verification to confirmed, and what disappeared**.
+Unlike a username scanner that only answers “where does this handle exist?”, HongLing connects the **websites, companies, emails, Twitter handles, linked Gravatar accounts, repositories, domains, DNS records, IPs, ASNs, mail providers and archived snapshots** behind each finding into a single graph, then tells you on the next run **what is new, what was upgraded from manual verification to confirmed, and what disappeared**.
 
-![HunTian TUI results view (English)](docs/assets/results-en.png)
+![HongLing TUI results view (English)](docs/assets/results-en.png)
 
 ---
 
@@ -43,7 +43,7 @@ Unlike a username scanner that only answers “where does this handle exist?”,
 
 ## Why not another Sherlock
 
-| Capability | Sherlock | HunTian |
+| Capability | Sherlock | HongLing |
 | --- | --- | --- |
 | Username enumeration | Global site rules | 481 global sites + 10 dedicated Chinese platform handlers |
 | Intelligence categories | Username only | Six OSINT Framework stages: username, domain_dns, ip_infra, archives, public_code, email_metadata |
@@ -53,9 +53,9 @@ Unlike a username scanner that only answers “where does this handle exist?”,
 | Correlation | None | Entity-edge graph (8 node types, 5 edge types), identity clusters, high-confidence cross-entity links |
 | Repeated runs | Stateless | Every run has a `run_id` and is diffed against the previous run for the same identity |
 | Interface | CLI | Bilingual CLI + pure-Ruby full-screen TUI (tty-reader/tty-screen) + line-console fallback |
-| Reports | CSV/TXT etc. | JSON (`huntian.report.v1`), CSV, bilingual Markdown brief, grouped terminal summary |
+| Reports | CSV/TXT etc. | JSON (`hongling.report.v1`), CSV, bilingual Markdown brief, grouped terminal summary |
 
-> **Strictly passive**: HunTian only accesses public pages, public APIs, public DNS, Certificate Transparency logs and web archives. It never automates logins, stores or replays cookies, uses stolen credentials, solves CAPTCHAs, calls signed private endpoints, or scrapes private WeChat accounts.
+> **Strictly passive**: HongLing only accesses public pages, public APIs, public DNS, Certificate Transparency logs and web archives. It never automates logins, stores or replays cookies, uses stolen credentials, solves CAPTCHAs, calls signed private endpoints, or scrapes private WeChat accounts.
 
 ---
 
@@ -65,7 +65,7 @@ Unlike a username scanner that only answers “where does this handle exist?”,
 - **Concurrency and reliability**: fixed worker pool, `Thread::Queue` job queue, per-host token-bucket rate limits, exponential backoff with `Retry-After`, HTTP/HTTPS/SOCKS5 proxies, cooperative `Ctrl+C` cancellation that still saves partial results.
 - **Response cache and offline mode**: `http_cache` stores full bodies and headers; `--offline` opens zero sockets and only reads cached entries (expired entries may be served with `stale_cache`); `--refresh` bypasses fresh cache entries.
 - **Scope guard**: allow/deny lists for domains, usernames and ASNs, a default excluded-SaaS root list (`github.io`, `amazonaws.com`, …), URL scheme checks and embedded-credential refusal — all enforced before any request.
-- **Bundled OSINT Framework catalog**: 33 top-level categories and 1,170 tools (2026-12-20 snapshot). `huntian catalog` browses/searches it offline; Markdown reports recommend next tools per enabled category.
+- **Bundled OSINT Framework catalog**: 33 top-level categories and 1,170 tools (2026-12-20 snapshot). `hongling catalog` browses/searches it offline; Markdown reports recommend next tools per enabled category.
 - **Sherlock compatibility**: `data/sites.json` keeps upstream fields and semantics: `status_code`, `message`, `response_url`, POST JSON payloads, `regexCheck`, `isNSFW` and `{?}` delimiter expansion.
 - **Declarative extension**: drop a YAML/JSON file into the collectors directory to add a public-API collector without editing Ruby or reinstalling.
 - **Bilingual and persistent**: the first interactive run asks for 中文 or English and saves the choice to `config.yaml`; CLI, TUI, terminal reports and Markdown briefs follow it. The TUI Settings tab switches language live.
@@ -74,7 +74,7 @@ Unlike a username scanner that only answers “where does this handle exist?”,
 
 ## TUI console
 
-`huntian tui` (aliases `interactive`, `menu`, `-i`) launches a pure-Ruby full-screen console. The screenshots below are real frames (112×34, demo data) rendered by the actual `Model` + `Renderer` and wrapped in Carbon-style windows by `tools/carbon_render.py`; regenerate with `make preview`.
+`hongling tui` (aliases `interactive`, `menu`, `-i`) launches a pure-Ruby full-screen console. The screenshots below are real frames (112×34, demo data) rendered by the actual `Model` + `Renderer` and wrapped in Carbon-style windows by `tools/carbon_render.py`; regenerate with `make preview`.
 
 ### New passive investigation
 
@@ -115,7 +115,7 @@ All 33 top-level categories with recursive tool counts on the left; the selected
 | Catalog | `↑↓`, `PgUp/PgDn` | Switch category, scroll tools |
 | Settings | `↑↓`, `Enter`, `←→`, `Space` | Select; edit/toggle; adjust numbers; changes persist immediately to `config.yaml` |
 
-When stdin/stdout is not a real TTY, `--plain` is passed, or `NO_COLOR` is honoured, `huntian tui` falls back to a bilingual line console (scan wizard, latest report, graph, history, OSINT Framework search, sites, language switch, help) that is equally scriptable.
+When stdin/stdout is not a real TTY, `--plain` is passed, or `NO_COLOR` is honoured, `hongling tui` falls back to a bilingual line console (scan wizard, latest report, graph, history, OSINT Framework search, sites, language switch, help) that is equally scriptable.
 
 ---
 
@@ -129,53 +129,53 @@ When stdin/stdout is not a real TTY, `--plain` is passed, or `NO_COLOR` is honou
 git clone https://github.com/ctkqiang/HongLing.git
 cd HongLing
 bundle install
-bundle exec ruby -Ilib exe/huntian --help
+bundle exec ruby -Ilib exe/hongling --help
 # or build and install the local gem
-gem build huntian.gemspec
-gem install ./huntian-0.1.0.gem
-huntian --help
+gem build hongling.gemspec
+gem install ./hongling-0.1.0.gem
+hongling --help
 ```
 
 ### RubyGems (`gem install`)
 
 ```bash
-gem install huntian
-huntian init
+gem install hongling
+hongling init
 ```
 
-`.github/workflows/release.yml` runs tests on a `v*` tag, builds the gem, performs `gem push` when `RUBYGEMS_API_KEY` is configured, and creates a GitHub Release carrying the `.gem` and `.deb`. Until the first maintainer release is published, use `gem build && gem install ./huntian-*.gem` from the checkout.
+`.github/workflows/release.yml` runs tests on a `v*` tag, builds the gem, performs `gem push` when `RUBYGEMS_API_KEY` is configured, and creates a GitHub Release carrying the `.gem` and `.deb`. Until the first maintainer release is published, use `gem build && gem install ./hongling-*.gem` from the checkout.
 
 ### Homebrew (macOS / Linuxbrew)
 
-[`Formula/huntian.rb`](Formula/huntian.rb) is included. The release workflow writes the source-tarball `sha256` after a tag is pushed; once the formula is copied into a tap:
+[`Formula/hongling.rb`](Formula/hongling.rb) is included. The release workflow writes the source-tarball `sha256` after a tag is pushed; once the formula is copied into a tap:
 
 ```bash
 brew tap ctkqiang/tap
-brew install huntian
+brew install hongling
 ```
 
-Before the first release, replace the checksum placeholder and run `brew install --build-from-source ./Formula/huntian.rb`. The formula depends on `ruby` and installs the gem into `libexec` with a wrapper script.
+Before the first release, replace the checksum placeholder and run `brew install --build-from-source ./Formula/hongling.rb`. The formula depends on `ruby` and installs the gem into `libexec` with a wrapper script.
 
 ### Debian / Ubuntu (`apt` install of `.deb`)
 
 ```bash
 sudo apt-get install -y ruby ruby-bundler dpkg-dev
 bash packaging/debian/build.sh
-sudo apt install ./dist/huntian_0.1.0_all.deb
-huntian init
+sudo apt install ./dist/hongling_0.1.0_all.deb
+hongling init
 ```
 
-The script vendors runtime gems into `/usr/lib/huntian/vendor/bundle`; `/usr/bin/huntian` launches through Bundler. CI builds the `.deb` on Ubuntu and attaches it to the release. See [`packaging/debian/README.md`](packaging/debian/README.md).
+The script vendors runtime gems into `/usr/lib/hongling/vendor/bundle`; `/usr/bin/hongling` launches through Bundler. CI builds the `.deb` on Ubuntu and attaches it to the release. See [`packaging/debian/README.md`](packaging/debian/README.md).
 
 ### Windows (Chocolatey)
 
-[`packaging/chocolatey`](packaging/chocolatey) contains `huntian.nuspec`, `chocolateyinstall.ps1` and an uninstall script. It depends on the `ruby` Chocolatey package, installs `huntian` via RubyGems and creates a shim:
+[`packaging/chocolatey`](packaging/chocolatey) contains `hongling.nuspec`, `chocolateyinstall.ps1` and an uninstall script. It depends on the `ruby` Chocolatey package, installs `hongling` via RubyGems and creates a shim:
 
 ```powershell
 choco install ruby
-choco pack packaging/chocolatey/huntian.nuspec
-choco install huntian -s . --version 0.1.0
-# once published: choco install huntian
+choco pack packaging/chocolatey/hongling.nuspec
+choco install hongling -s . --version 0.1.0
+# once published: choco install hongling
 ```
 
 Update the version in the nuspec and install script before pushing to the Chocolatey Community Repository.
@@ -187,7 +187,7 @@ pkg install git ruby
 git clone https://github.com/ctkqiang/HongLing.git
 cd HongLing
 bash packaging/termux/install.sh
-# or from RubyGems once published: gem install huntian
+# or from RubyGems once published: gem install hongling
 ```
 
 The script installs `ruby sqlite libffi clang make pkg-config`, then builds the local gem or installs the released gem. Termux's default terminal supports true-colour TUI rendering.
@@ -198,21 +198,21 @@ The script installs `ruby sqlite libffi clang make pkg-config`, then builds the 
 
 ```bash
 # 1. First-run setup: asks for 中文 or English and remembers the choice
-huntian init
+hongling init
 
 # 2. Launch the full-screen TUI (recommended)
-huntian tui
+hongling tui
 
 # 3. Or run a username + domain scan with China platforms and global Sherlock sites
-huntian scan --username blue --domain example.com --categories all --cn-social --output json,md
+hongling scan --username blue --domain example.com --categories all --cn-social --output json,md
 
 # 4. Fast username-only scan against two global sites
-huntian scan --username blue --categories username --no-cn-social --sites GitHub,GitLab --output json,md
+hongling scan --username blue --categories username --no-cn-social --sites GitHub,GitLab --output json,md
 
 # 5. Inspect the latest run, diff it, or export the graph
-huntian history show <run_id>
-huntian history diff <run_id>
-huntian graph <run_id> --format dot | dot -Tsvg > graph.svg
+hongling history show <run_id>
+hongling history diff <run_id>
+hongling graph <run_id> --format dot | dot -Tsvg > graph.svg
 ```
 
 At the end of a scan the terminal prints a grouped summary: a run header panel with status badges, “new since previous run” (new findings, `GATED_MANUAL → FOUND` upgrades, downgrades/disappearances), a `FOUND` table, a `GATED_MANUAL` table (reason + primary manual link), an `ERROR` table, compact `SKIPPED` / `NOT_FOUND` grids, and the report paths. Full ready-to-open dork links live in the Markdown and JSON reports.
@@ -221,11 +221,11 @@ At the end of a scan the terminal prints a grouped summary: a run header panel w
 
 ## Language and first run
 
-- **First interactive run** (bare `huntian`, `huntian tui`, `huntian scan ...`, etc.): when `config.yaml` has no `language`, a bilingual “首次运行设置 / First-run setup” prompt accepts `1`/`2` or `中文`/`en` and persists the choice to `config.yaml` with mode `0600`.
+- **First interactive run** (bare `hongling`, `hongling tui`, `hongling scan ...`, etc.): when `config.yaml` has no `language`, a bilingual “首次运行设置 / First-run setup” prompt accepts `1`/`2` or `中文`/`en` and persists the choice to `config.yaml` with mode `0600`.
 - **Every later run** reads the saved language without prompting; CLI output, help, errors, TUI, terminal report headings and Markdown briefs follow it. Canonical status names and field keys remain English for machine readability.
-- **Overrides**: `huntian --lang en ...` overrides one run; `huntian init --lang zh` or `huntian config set language en` persists; the first item in TUI Settings toggles and saves live.
-- **Non-interactive contexts** (pipes, CI, cron) never block or write config; language is inferred from `HUNTIAN_LANG` → `LC_ALL` → `LC_MESSAGES` → `LANG` (Chinese locales select `zh`, everything else falls back to `en`).
-- **Paths**: config defaults to `~/.config/huntian/config.yaml` (`%APPDATA%\huntian\config.yaml` on Windows), overridable by `--config` / `HUNTIAN_CONFIG`; the data directory comes from `--data-dir` / `HUNTIAN_DATA_DIR`, otherwise `<config_dir>/data`.
+- **Overrides**: `hongling --lang en ...` overrides one run; `hongling init --lang zh` or `hongling config set language en` persists; the first item in TUI Settings toggles and saves live.
+- **Non-interactive contexts** (pipes, CI, cron) never block or write config; language is inferred from `HONGLING_LANG` → `LC_ALL` → `LC_MESSAGES` → `LANG` (Chinese locales select `zh`, everything else falls back to `en`).
+- **Paths**: config defaults to `~/.config/hongling/config.yaml` (`%APPDATA%\hongling\config.yaml` on Windows), overridable by `--config` / `HONGLING_CONFIG`; the data directory comes from `--data-dir` / `HONGLING_DATA_DIR`, otherwise `<config_dir>/data`.
 
 ---
 
@@ -235,8 +235,8 @@ Global options may appear before or after the command:
 
 | Option | Description |
 | --- | --- |
-| `--config FILE` | Config file path (env `HUNTIAN_CONFIG`) |
-| `--data-dir DIR` | SQLite and report directory (env `HUNTIAN_DATA_DIR`) |
+| `--config FILE` | Config file path (env `HONGLING_CONFIG`) |
+| `--data-dir DIR` | SQLite and report directory (env `HONGLING_DATA_DIR`) |
 | `--lang zh\|en` | Override language for this run only |
 | `--timeout N` | Override `network.timeout` (seconds) |
 | `--color` / `--no-color` | Force or disable ANSI colour (honours `NO_COLOR`, `TERM=dumb`, pipes) |
@@ -245,20 +245,20 @@ Global options may appear before or after the command:
 
 | Command | Purpose |
 | --- | --- |
-| `huntian init [--lang zh\|en]` | First-run setup and persistent language selection |
-| `huntian scan [options]` | Run the passive pipeline, write reports, print the terminal summary |
-| `huntian tui [--plain]` | Full-screen TUI; line console when not a TTY or with `--plain` |
-| `huntian sites [--global\|--cn] [--search TERM] [--limit N] [--json]` | Inspect the Sherlock manifest and China handlers |
-| `huntian catalog [list \| show <category> \| search <term>] [--limit N] [--json]` | Offline OSINT Framework browser |
-| `huntian history [list \| show <run_id> \| diff <run_id> [base]] [--limit N] [--json]` | Run history, stored briefs and diffs |
-| `huntian graph [<run_id>] [--format text\|dot\|json]` | Stored entity-edge graph as tables, Graphviz DOT or JSON |
-| `huntian collectors [--json]` | Built-in, China, declarative collectors and manifest totals |
-| `huntian config <path\|show\|get\|set\|keys>` | Read or modify persistent settings |
-| `huntian db <path\|stats\|reset --yes>` | Inspect or reset the SQLite workspace |
-| `huntian doctor [--json]` | Offline diagnostics: config, data dir, DB integrity, manifest, catalog, collectors, proxy |
-| `huntian help [<command>]` | Global or per-command help |
+| `hongling init [--lang zh\|en]` | First-run setup and persistent language selection |
+| `hongling scan [options]` | Run the passive pipeline, write reports, print the terminal summary |
+| `hongling tui [--plain]` | Full-screen TUI; line console when not a TTY or with `--plain` |
+| `hongling sites [--global\|--cn] [--search TERM] [--limit N] [--json]` | Inspect the Sherlock manifest and China handlers |
+| `hongling catalog [list \| show <category> \| search <term>] [--limit N] [--json]` | Offline OSINT Framework browser |
+| `hongling history [list \| show <run_id> \| diff <run_id> [base]] [--limit N] [--json]` | Run history, stored briefs and diffs |
+| `hongling graph [<run_id>] [--format text\|dot\|json]` | Stored entity-edge graph as tables, Graphviz DOT or JSON |
+| `hongling collectors [--json]` | Built-in, China, declarative collectors and manifest totals |
+| `hongling config <path\|show\|get\|set\|keys>` | Read or modify persistent settings |
+| `hongling db <path\|stats\|reset --yes>` | Inspect or reset the SQLite workspace |
+| `hongling doctor [--json]` | Offline diagnostics: config, data dir, DB integrity, manifest, catalog, collectors, proxy |
+| `hongling help [<command>]` | Global or per-command help |
 
-### `huntian scan` options
+### `hongling scan` options
 
 | Option | Description |
 | --- | --- |
@@ -355,10 +355,10 @@ The directory layout follows the Ruby-gem layering of `ctkqiang/spectre`:
 
 ```text
 HongLing/
-├── exe/huntian                         # gem executable
-├── huntian.gemspec / Gemfile / Rakefile / Makefile
-├── lib/huntian.rb                      # HunTian.call + requires
-├── lib/huntian/
+├── exe/hongling                         # gem executable
+├── hongling.gemspec / Gemfile / Rakefile / Makefile
+├── lib/hongling.rb                      # HongLing.call + requires
+├── lib/hongling/
 │   ├── application.rb                  # CLI entry, global flags, first-run language, dispatch
 │   ├── commands/                       # init scan sites catalog collectors config db doctor history graph interactive base
 │   ├── config.rb / errors.rb / i18n.rb / version.rb
@@ -394,7 +394,7 @@ HongLing/
 
 ## Data model and SQLite schema
 
-The workspace database defaults to `<data_dir>/huntian.sqlite3` (WAL mode, foreign keys on, `PRAGMA user_version` migrations).
+The workspace database defaults to `<data_dir>/hongling.sqlite3` (WAL mode, foreign keys on, `PRAGMA user_version` migrations).
 
 | Table | Purpose |
 | --- | --- |
@@ -443,9 +443,9 @@ Each run locates the most recent completed or cancelled run with the same `ident
 
 ## Reports
 
-`--output` accepts `json`, `csv`, `md` (`markdown` alias) and `none`; files are named `huntian-<run_id>.<ext>`.
+`--output` accepts `json`, `csv`, `md` (`markdown` alias) and `none`; files are named `hongling-<run_id>.<ext>`.
 
-- **JSON** (`schema: huntian.report.v1`): `generated_at`, `app_version`, `locale`, `run` (seeds, categories, options, scope snapshot, duration), `summary`, `diff`, `results` (with `evidence`, `dorks`, `raw_meta`, `first_seen`, `last_seen`), `graph`, `correlations`, `next_steps` (OSINT Framework tool suggestions).
+- **JSON** (`schema: hongling.report.v1`): `generated_at`, `app_version`, `locale`, `run` (seeds, categories, options, scope snapshot, duration), `summary`, `diff`, `results` (with `evidence`, `dorks`, `raw_meta`, `first_seen`, `last_seen`), `graph`, `correlations`, `next_steps` (OSINT Framework tool suggestions).
 - **CSV**: stable English headers `run_id,status,kind,source,category,subcategory,platform,target_type,target_value,title,url,profile_url,confidence,first_seen,last_seen,snippet,evidence,dorks,raw_meta`; nested values are compact JSON strings.
 - **Markdown**: follows the run locale. Metadata table, summary counts, new/upgraded/downgraded sections, identity clusters and cross-entity link tables, FOUND table, GATED_MANUAL table with complete manual and dork links, ERROR table, SKIPPED/NOT_FOUND summaries, graph edge list, OSINT Framework next pivots with links/descriptions, and the scope/passivity/provenance statement.
 - **Terminal summary**: grouped sections `FOUND (N)`, `GATED_MANUAL (N)`, `ERROR (N)`, `SKIPPED (N)`, `NOT_FOUND (N)`; tables for FOUND/GATED/ERROR (capped at 30 rows with a pointer to the full reports); compact grids for NOT_FOUND/SKIPPED. CJK widths and ANSI-safe truncation keep both languages aligned.
@@ -479,13 +479,13 @@ See [`configs/config.yaml`](configs/config.yaml) for the fully commented sample.
 | `enrichment.otx_enabled` | `false` | Register the OTX passive DNS collector |
 | `output.formats` / `dir` | `[md, json]` / `reports` | Report formats and directory relative to data dir |
 
-`huntian config set <key> <value>` handles typed keys across `language`, `network.*`, `scan.*`, `scope.*` lists, `enrichment.*` and `output.*`; `huntian config keys` lists every settable key.
+`hongling config set <key> <value>` handles typed keys across `language`, `network.*`, `scan.*`, `scope.*` lists, `enrichment.*` and `output.*`; `hongling config keys` lists every settable key.
 
 ---
 
 ## Declarative collectors
 
-Drop a YAML/JSON file into `~/.config/huntian/collectors/` (or `--collectors-dir` / `config.collectors_dir`) to add a collector without touching code. A complete Hacker News Algolia example lives in [`configs/collectors.d/example.yaml`](configs/collectors.d/example.yaml):
+Drop a YAML/JSON file into `~/.config/hongling/collectors/` (or `--collectors-dir` / `config.collectors_dir`) to add a collector without touching code. A complete Hacker News Algolia example lives in [`configs/collectors.d/example.yaml`](configs/collectors.d/example.yaml):
 
 ```yaml
 name: hackernews_mentions
@@ -522,7 +522,7 @@ dorks:
 
 - Placeholders: `{{username}}`, `{{domain}}`, `{{email}}`, `{{org}}`, `{{asn}}`, `{{target}}`; URL-encoded in URLs, raw in templates, dorks and headers.
 - `response.format` supports `json` and `text`; JSON supports `items_path`, field `mappings` and `found_if` (`exists`, `equals`, `contains`); text supports `must_contain_any`.
-- Only `GET`/`HEAD` and `passive: true` are allowed. `404/410 → NOT_FOUND`; `401/403/429/451 → GATED_MANUAL` with dorks; `5xx` or parse failures → `ERROR`. A broken file is reported by `huntian collectors` / `huntian doctor` without affecting other collectors.
+- Only `GET`/`HEAD` and `passive: true` are allowed. `404/410 → NOT_FOUND`; `401/403/429/451 → GATED_MANUAL` with dorks; `5xx` or parse failures → `ERROR`. A broken file is reported by `hongling collectors` / `hongling doctor` without affecting other collectors.
 
 ---
 
@@ -546,7 +546,7 @@ make test-file FILE=test/tui_test.rb
 make lint                      # ruby -c over lib, exe, tools and test
 make check                     # lint + tests + gem build
 make preview                   # regenerate docs/assets/*.png with the real TUI renderer (needs Chrome/Chromium)
-bundle exec ruby -Ilib exe/huntian --lang en --no-color doctor
+bundle exec ruby -Ilib exe/hongling --lang en --no-color doctor
 ```
 
 Coverage includes canonicalisation/seeds/config/locale key parity, SQLite storage and lifecycle, HTTP client behaviour against a local WEBrick server (redirects, retries, Retry-After, timeout, truncation, cache, offline/stale, cancellation), Sherlock loading and all three evaluation modes, WAF gating, `{?}` expansion, declarative collectors, the 10 China platform state machines, OSINT Framework catalog, RDAP/DNS/CT/HostSearch/OTX/Wayback/GitHub/GitLab/Gitee/package registries/email DNS/email format/HIBP/Gravatar, IP/ASN intelligence and hosting classification, graph correlation, diffing, real pipeline runs (two-run upgrade/downgrade diff and subdomain-to-IP enrichment), JSON/CSV/Markdown/terminal reports, every CLI subcommand (including an end-to-end offline scan from a prefilled SQLite cache that writes reports and then drives history/graph), and TUI frame geometry plus every tab interaction. The TUI was additionally smoke-tested with real keypresses in a pseudo-terminal.
@@ -555,9 +555,9 @@ Coverage includes canonicalisation/seeds/config/locale key parity, SQLite storag
 
 ## Packaging and release
 
-- **gem**: `huntian.gemspec` uses `git ls-files` and falls back to a filesystem scan when built from a source archive, excluding tests, docs, packaging scripts and screenshots. Runtime dependencies: `sqlite3`, `csv`, `socksify`, `tty-reader`, `tty-screen`, `tty-cursor`.
+- **gem**: `hongling.gemspec` uses `git ls-files` and falls back to a filesystem scan when built from a source archive, excluding tests, docs, packaging scripts and screenshots. Runtime dependencies: `sqlite3`, `csv`, `socksify`, `tty-reader`, `tty-screen`, `tty-cursor`.
 - **CI** (`.github/workflows/ci.yml`): Ubuntu / macOS / Windows × Ruby 3.2 / 3.3 / 3.4 runs the offline suite, gem build and CLI smoke tests; Ubuntu also builds a `.deb` artifact.
-- **Release** (`.github/workflows/release.yml`): on `v*` tags runs tests, builds the gem and `.deb`, runs `gem push` when `RUBYGEMS_API_KEY` is set, creates a GitHub Release with `.gem` and `.deb`, computes the source-tarball `sha256` and updates `Formula/huntian.rb`.
+- **Release** (`.github/workflows/release.yml`): on `v*` tags runs tests, builds the gem and `.deb`, runs `gem push` when `RUBYGEMS_API_KEY` is set, creates a GitHub Release with `.gem` and `.deb`, computes the source-tarball `sha256` and updates `Formula/hongling.rb`.
 - **Homebrew / Chocolatey / Termux**: formulas and scripts are included in the repository. Use local builds before the first release; publishing to public registries requires maintainer accounts/tokens.
 
 ---
@@ -578,7 +578,7 @@ Coverage includes canonicalisation/seeds/config/locale key parity, SQLite storag
 - **OSINT Framework**: <https://osintframework.com/>, upstream `lockfale/OSINT-Framework` (MIT). Snapshot: 33 categories, 1,170 tools; details in [`data/README.md`](data/README.md).
 - **Sherlock**: <https://github.com/sherlock-project/sherlock> (MIT). `data/sites.json` is the 2026-12-20 snapshot of 481 sites.
 - Public APIs and sites (GitHub, GitLab, Gitee, Bilibili, Weibo, crt.sh, Wayback Machine, RDAP, ipwho.is, ipinfo.io, HackerTarget, Gravatar, Have I Been Pwned, AlienVault OTX, npm, crates.io, Docker Hub, etc.) belong to their respective owners; respect their terms and rate limits.
-- HunTian itself is released under the MIT licence, see [`LICENSE.txt`](LICENSE.txt).
+- HongLing itself is released under the MIT licence, see [`LICENSE.txt`](LICENSE.txt).
 
 ---
 

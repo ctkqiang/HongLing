@@ -24,12 +24,12 @@ jobs:
       - name: Run offline test suite
         run: bundle exec rake test
       - name: Build gem
-        run: gem build huntian.gemspec
+        run: gem build hongling.gemspec
       - name: CLI smoke test
         run: |
-          ruby -Ilib exe/huntian --lang en --no-color --help
-          ruby -Ilib exe/huntian --lang zh --no-color catalog search shodan --limit 3
-          ruby -Ilib exe/huntian --lang en --no-color doctor
+          ruby -Ilib exe/hongling --lang en --no-color --help
+          ruby -Ilib exe/hongling --lang zh --no-color catalog search shodan --limit 3
+          ruby -Ilib exe/hongling --lang en --no-color doctor
 
   debian-package:
     name: Build .deb on Ubuntu
@@ -47,5 +47,5 @@ jobs:
           bash packaging/debian/build.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: huntian-deb
+          name: hongling-deb
           path: dist/*.deb

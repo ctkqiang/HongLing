@@ -1,4 +1,4 @@
-# HunTian 混天绫
+# HongLing 红绫
 
 [![License](https://img.shields.io/badge/license-MIT-FF3B5C)](LICENSE.txt)
 [![Ruby](https://img.shields.io/badge/ruby-3.2%2B-CC342D)](https://www.ruby-lang.org/)
@@ -8,11 +8,11 @@
 
 **中文** | [English](README_EN.md)
 
-> **混天绫（HunTian）** 是一个严格被动、纯 Ruby 实现的 OSINT 调查与关联侦察流水线：它把 **OSINT Framework** 的分类化情报来源、**Sherlock** 兼容的 481 个全球社交站点规则、**10 个中国平台专用处理器**、SQLite 原始证据与响应缓存、实体-关系图谱、运行差异对比，以及一个中英双语的全屏终端控制台，收束成私家侦探式的一条调查链路。
+> **红绫（HongLing）** 是一个严格被动、纯 Ruby 实现的 OSINT 调查与关联侦察流水线：它把 **OSINT Framework** 的分类化情报来源、**Sherlock** 兼容的 481 个全球社交站点规则、**10 个中国平台专用处理器**、SQLite 原始证据与响应缓存、实体-关系图谱、运行差异对比，以及一个中英双语的全屏终端控制台，收束成私家侦探式的一条调查链路。
 
-不同于只回答“这个用户名在哪些站点存在”的扫描器，混天绫会把每个发现背后的**网站、公司、邮箱、Twitter 账号、Gravatar 关联账号、代码仓库、域名、DNS、IP、ASN、邮件服务商与归档快照**连接成同一张图，并在下一次运行时告诉你**新增了什么、什么从人工核验升级为已确认、什么消失了**。
+不同于只回答“这个用户名在哪些站点存在”的扫描器，红绫会把每个发现背后的**网站、公司、邮箱、Twitter 账号、Gravatar 关联账号、代码仓库、域名、DNS、IP、ASN、邮件服务商与归档快照**连接成同一张图，并在下一次运行时告诉你**新增了什么、什么从人工核验升级为已确认、什么消失了**。
 
-![HunTian TUI 结果页（中文）](docs/assets/results-zh.png)
+![HongLing TUI 结果页（中文）](docs/assets/results-zh.png)
 
 ---
 
@@ -43,7 +43,7 @@
 
 ## 为什么不是另一个 Sherlock
 
-| 能力 | Sherlock | HunTian 混天绫 |
+| 能力 | Sherlock | HongLing 红绫 |
 | --- | --- | --- |
 | 用户名站点枚举 | 全球站点规则 | 全球 481 站点 + 中国 10 平台专用处理器 |
 | 情报分类 | 仅用户名 | OSINT Framework 六大阶段：username / domain_dns / ip_infra / archives / public_code / email_metadata |
@@ -53,9 +53,9 @@
 | 关联分析 | 无 | 实体-关系图（8 种节点、5 种边）、身份聚类、高置信度跨实体线索 |
 | 多次运行 | 无状态 | 每次运行生成 `run_id`，自动与同一身份的上一次运行做差异对比 |
 | 界面 | CLI | 双语 CLI + 全屏 TUI（纯 Ruby，tty-reader/tty-screen）+ 行式回退控制台 |
-| 报告 | CSV/TXT 等 | JSON（`huntian.report.v1`）、CSV、双语 Markdown 简报、终端分组摘要 |
+| 报告 | CSV/TXT 等 | JSON（`hongling.report.v1`）、CSV、双语 Markdown 简报、终端分组摘要 |
 
-> **严格被动**：混天绫只访问公开页面、公开 API、公共 DNS、证书透明日志与网页归档。它不会自动登录、保存或重放 Cookie、使用窃取凭据、破解验证码、调用需要签名的私有接口，也不会抓取微信私域账号。
+> **严格被动**：红绫只访问公开页面、公开 API、公共 DNS、证书透明日志与网页归档。它不会自动登录、保存或重放 Cookie、使用窃取凭据、破解验证码、调用需要签名的私有接口，也不会抓取微信私域账号。
 
 ---
 
@@ -65,7 +65,7 @@
 - **并发与可靠性**：固定大小工作线程池、`Thread::Queue` 任务队列、每主机令牌桶限速、指数退避与 `Retry-After`、HTTP/HTTPS/SOCKS5 代理、`Ctrl+C` 协作取消并保存部分结果。
 - **响应缓存与离线模式**：`http_cache` 保存完整正文与响应头；`--offline` 完全不打开套接字，只读缓存（可将过期条目标记为 `stale_cache`）；`--refresh` 忽略未过期缓存重新获取。
 - **范围守卫**：域名/用户名/ASN 的允许与拒绝列表、默认排除的第三方 SaaS 根域（`github.io`、`amazonaws.com` 等）、URL 协议与内嵌凭据检查，全部在发出请求前执行。
-- **OSINT Framework 内置目录**：33 个一级分类、1,170 个工具（2026-12-20 快照），`huntian catalog` 可离线浏览/搜索，Markdown 报告会按已启用分类推荐下一步工具。
+- **OSINT Framework 内置目录**：33 个一级分类、1,170 个工具（2026-12-20 快照），`hongling catalog` 可离线浏览/搜索，Markdown 报告会按已启用分类推荐下一步工具。
 - **Sherlock 兼容**：`data/sites.json` 保持上游字段与判定语义，支持 `status_code`、`message`、`response_url`、POST JSON 请求体、`regexCheck`、`isNSFW` 与 `{?}` 分隔符展开。
 - **声明式扩展**：把 YAML/JSON 放进收集器目录即可新增公开 API 收集器，无需改 Ruby 代码或重新安装。
 - **双语且记住选择**：首次交互运行询问中文或 English 并写入 `config.yaml`，之后 CLI、TUI、终端报告与 Markdown 简报都沿用该语言；TUI 设置页可即时切换。
@@ -74,7 +74,7 @@
 
 ## TUI 全屏控制台
 
-`huntian tui`（别名 `interactive`、`menu`、`-i`）启动纯 Ruby 全屏控制台。下面的截图由真实的 `Model` + `Renderer` 渲染帧（112×34，演示数据）经 `tools/carbon_render.py` 生成 Carbon 风格窗口，可用 `make preview` 复现。
+`hongling tui`（别名 `interactive`、`menu`、`-i`）启动纯 Ruby 全屏控制台。下面的截图由真实的 `Model` + `Renderer` 渲染帧（112×34，演示数据）经 `tools/carbon_render.py` 生成 Carbon 风格窗口，可用 `make preview` 复现。
 
 ### 新建被动调查
 
@@ -115,7 +115,7 @@
 | 工具目录 | `↑↓`、`PgUp/PgDn` | 切换分类、滚动工具列表 |
 | 设置页 | `↑↓`、`Enter`、`←→`、`Space` | 选择设置；编辑代理/数值或切换布尔项；调整数值；修改立即保存到 `config.yaml` |
 
-当标准输入/输出不是真实 TTY、传入 `--plain`，或环境变量 `NO_COLOR` 生效时，`huntian tui` 会退化为同一语言的行式控制台（扫描向导、查看最近报告、关系图、历史、OSINT Framework 搜索、站点清单、语言切换、帮助），同样可通过管道脚本驱动。
+当标准输入/输出不是真实 TTY、传入 `--plain`，或环境变量 `NO_COLOR` 生效时，`hongling tui` 会退化为同一语言的行式控制台（扫描向导、查看最近报告、关系图、历史、OSINT Framework 搜索、站点清单、语言切换、帮助），同样可通过管道脚本驱动。
 
 ---
 
@@ -129,56 +129,56 @@
 git clone https://github.com/ctkqiang/HongLing.git
 cd HongLing
 bundle install
-bundle exec ruby -Ilib exe/huntian --help
+bundle exec ruby -Ilib exe/hongling --help
 # 或者构建并安装本地 gem
-gem build huntian.gemspec
-gem install ./huntian-0.1.0.gem
-huntian --help
+gem build hongling.gemspec
+gem install ./hongling-0.1.0.gem
+hongling --help
 ```
 
 ### RubyGems（`gem install`）
 
 ```bash
-gem install huntian
-huntian init
+gem install hongling
+hongling init
 ```
 
-发布流水线 `.github/workflows/release.yml` 会在推送 `v*` 标签后运行测试、构建 gem、在配置了 `RUBYGEMS_API_KEY` 时执行 `gem push`，并创建附带 `.gem` 与 `.deb` 的 GitHub Release。在维护者完成首次发布前，请使用上面的本地 `gem build && gem install ./huntian-*.gem`。
+发布流水线 `.github/workflows/release.yml` 会在推送 `v*` 标签后运行测试、构建 gem、在配置了 `RUBYGEMS_API_KEY` 时执行 `gem push`，并创建附带 `.gem` 与 `.deb` 的 GitHub Release。在维护者完成首次发布前，请使用上面的本地 `gem build && gem install ./hongling-*.gem`。
 
 ### Homebrew（macOS / Linuxbrew）
 
-仓库提供 [`Formula/huntian.rb`](Formula/huntian.rb)。Release 工作流会在打 tag 后把源码包 `sha256` 写入公式；维护者把公式放入 `ctkqiang/homebrew-tap` 后即可：
+仓库提供 [`Formula/hongling.rb`](Formula/hongling.rb)。Release 工作流会在打 tag 后把源码包 `sha256` 写入公式；维护者把公式放入 `ctkqiang/homebrew-tap` 后即可：
 
 ```bash
 brew tap ctkqiang/tap
-brew install huntian
+brew install hongling
 ```
 
-在首次发布前，若已把占位校验和替换为真实 `sha256`，也可以直接 `brew install --build-from-source ./Formula/huntian.rb`。公式依赖 `ruby`，通过 `gem build` 与 `gem install --install-dir libexec` 安装并生成包装脚本。
+在首次发布前，若已把占位校验和替换为真实 `sha256`，也可以直接 `brew install --build-from-source ./Formula/hongling.rb`。公式依赖 `ruby`，通过 `gem build` 与 `gem install --install-dir libexec` 安装并生成包装脚本。
 
 ### Debian / Ubuntu（`apt` 安装 `.deb`）
 
 ```bash
 sudo apt-get install -y ruby ruby-bundler dpkg-dev   # 构建依赖
-bash packaging/debian/build.sh                        # 生成 dist/huntian_0.1.0_all.deb
-sudo apt install ./dist/huntian_0.1.0_all.deb
-huntian init
+bash packaging/debian/build.sh                        # 生成 dist/hongling_0.1.0_all.deb
+sudo apt install ./dist/hongling_0.1.0_all.deb
+hongling init
 ```
 
-脚本在目标发行版上把运行时 gem 安装到 `/usr/lib/huntian/vendor/bundle`，`/usr/bin/huntian` 通过 Bundler 启动。GitHub Release 工作流会在 Ubuntu 上自动构建并附带 `.deb`。细节见 [`packaging/debian/README.md`](packaging/debian/README.md)。
+脚本在目标发行版上把运行时 gem 安装到 `/usr/lib/hongling/vendor/bundle`，`/usr/bin/hongling` 通过 Bundler 启动。GitHub Release 工作流会在 Ubuntu 上自动构建并附带 `.deb`。细节见 [`packaging/debian/README.md`](packaging/debian/README.md)。
 
 ### Windows（Chocolatey）
 
-[`packaging/chocolatey`](packaging/chocolatey) 提供 `huntian.nuspec`、`chocolateyinstall.ps1` 与卸载脚本：依赖 `ruby` 包，先执行 `choco install ruby`，再通过 RubyGems 安装 `huntian` 并创建 `huntian` 垫片。
+[`packaging/chocolatey`](packaging/chocolatey) 提供 `hongling.nuspec`、`chocolateyinstall.ps1` 与卸载脚本：依赖 `ruby` 包，先执行 `choco install ruby`，再通过 RubyGems 安装 `hongling` 并创建 `hongling` 垫片。
 
 ```powershell
 choco install ruby
-choco pack packaging/chocolatey/huntian.nuspec
-choco install huntian -s . --version 0.1.0
-# 社区仓库上架后可直接：choco install huntian
+choco pack packaging/chocolatey/hongling.nuspec
+choco install hongling -s . --version 0.1.0
+# 社区仓库上架后可直接：choco install hongling
 ```
 
-包作者需在发布新版本时更新 `huntian.nuspec` 与 `chocolateyinstall.ps1` 中的版本号并推送到 Chocolatey Community Repository。
+包作者需在发布新版本时更新 `hongling.nuspec` 与 `chocolateyinstall.ps1` 中的版本号并推送到 Chocolatey Community Repository。
 
 ### Android / Termux
 
@@ -187,7 +187,7 @@ pkg install git ruby
 git clone https://github.com/ctkqiang/HongLing.git
 cd HongLing
 bash packaging/termux/install.sh
-# 或远程安装已发布版本：gem install huntian
+# 或远程安装已发布版本：gem install hongling
 ```
 
 Termux 脚本会安装 `ruby sqlite libffi clang make pkg-config`，然后从当前源码构建或从 RubyGems 安装。Termux 默认终端支持真彩色 TUI。
@@ -198,21 +198,21 @@ Termux 脚本会安装 `ruby sqlite libffi clang make pkg-config`，然后从当
 
 ```bash
 # 1. 首次初始化：询问并保存界面语言（中文 / English）
-huntian init
+hongling init
 
 # 2. 启动全屏 TUI（推荐）
-huntian tui
+hongling tui
 
 # 3. 或直接运行一次用户名 + 域名调查，同时启用中国平台与全球 Sherlock 站点
-huntian scan --username blue --domain example.com --categories all --cn-social --output json,md
+hongling scan --username blue --domain example.com --categories all --cn-social --output json,md
 
 # 4. 仅快速排查用户名（只检查 GitHub 与 GitLab，关闭中国模块）
-huntian scan --username blue --categories username --no-cn-social --sites GitHub,GitLab --output json,md
+hongling scan --username blue --categories username --no-cn-social --sites GitHub,GitLab --output json,md
 
 # 5. 查看最近一次运行的终端简报、差异与关系图
-huntian history show "$(huntian history --json | ruby -rjson -e 'puts JSON.parse(STDIN.read).first["id"]')"
-huntian history diff <run_id>
-huntian graph <run_id> --format dot | dot -Tsvg > graph.svg
+hongling history show "$(hongling history --json | ruby -rjson -e 'puts JSON.parse(STDIN.read).first["id"]')"
+hongling history diff <run_id>
+hongling graph <run_id> --format dot | dot -Tsvg > graph.svg
 ```
 
 扫描结束时终端会打印分组摘要：顶部是运行面板与状态徽章，随后依次是“自上次运行以来的新增发现”（全新发现、`GATED_MANUAL → FOUND` 升级、降级或消失）、`FOUND` 表、`GATED_MANUAL` 表（含主要原因与主人工链接）、`ERROR` 表、`SKIPPED` / `NOT_FOUND` 紧凑网格，以及报告文件路径。完整的人工核验 dork 链接在 Markdown 与 JSON 报告中。
@@ -221,11 +221,11 @@ huntian graph <run_id> --format dot | dot -Tsvg > graph.svg
 
 ## 语言与首次运行
 
-- **首次交互运行**（裸 `huntian`、`huntian tui`、`huntian scan ...` 等）：若 `config.yaml` 中没有 `language`，会显示双语的“首次运行设置 / First-run setup”提示，接受 `1`/`2` 或 `中文`/`en` 等写法，并将选择以 `0600` 权限保存到 `config.yaml`。
+- **首次交互运行**（裸 `hongling`、`hongling tui`、`hongling scan ...` 等）：若 `config.yaml` 中没有 `language`，会显示双语的“首次运行设置 / First-run setup”提示，接受 `1`/`2` 或 `中文`/`en` 等写法，并将选择以 `0600` 权限保存到 `config.yaml`。
 - **之后每次运行**：直接读取保存的语言，不再询问；CLI 输出、帮助、错误提示、TUI、终端报告标题与 Markdown 简报全部使用该语言（状态名与字段名保持规范英文值，便于跨语言与机器解析）。
-- **显式覆盖**：`huntian --lang en ...` 只覆盖本次运行；`huntian init --lang zh` 或 `huntian config set language en` 持久化修改；TUI 设置页第一项 `Enter` / `←→` 即时切换并保存。
-- **非交互环境**（管道、CI、定时任务）：不会阻塞等待输入，也不会自动写配置；按 `HUNTIAN_LANG` → `LC_ALL` → `LC_MESSAGES` → `LANG` 推断，中文区域设置使用中文，其余回退英文。
-- **配置路径**：默认 `~/.config/huntian/config.yaml`（Windows 为 `%APPDATA%\huntian\config.yaml`），可用 `--config` 或 `HUNTIAN_CONFIG` 指定；数据目录优先 `--data-dir` / `HUNTIAN_DATA_DIR`，否则为配置目录下一层的 `data/`。
+- **显式覆盖**：`hongling --lang en ...` 只覆盖本次运行；`hongling init --lang zh` 或 `hongling config set language en` 持久化修改；TUI 设置页第一项 `Enter` / `←→` 即时切换并保存。
+- **非交互环境**（管道、CI、定时任务）：不会阻塞等待输入，也不会自动写配置；按 `HONGLING_LANG` → `LC_ALL` → `LC_MESSAGES` → `LANG` 推断，中文区域设置使用中文，其余回退英文。
+- **配置路径**：默认 `~/.config/hongling/config.yaml`（Windows 为 `%APPDATA%\hongling\config.yaml`），可用 `--config` 或 `HONGLING_CONFIG` 指定；数据目录优先 `--data-dir` / `HONGLING_DATA_DIR`，否则为配置目录下一层的 `data/`。
 
 ---
 
@@ -235,8 +235,8 @@ huntian graph <run_id> --format dot | dot -Tsvg > graph.svg
 
 | 选项 | 说明 |
 | --- | --- |
-| `--config FILE` | 指定 `config.yaml`（环境变量 `HUNTIAN_CONFIG`） |
-| `--data-dir DIR` | SQLite 与报告的存放目录（环境变量 `HUNTIAN_DATA_DIR`） |
+| `--config FILE` | 指定 `config.yaml`（环境变量 `HONGLING_CONFIG`） |
+| `--data-dir DIR` | SQLite 与报告的存放目录（环境变量 `HONGLING_DATA_DIR`） |
 | `--lang zh\|en` | 仅本次运行覆盖语言 |
 | `--timeout N` | 覆盖 `network.timeout`（秒） |
 | `--color` / `--no-color` | 强制启用/关闭 ANSI 颜色（遵循 `NO_COLOR`、`TERM=dumb`、管道自动去色） |
@@ -245,20 +245,20 @@ huntian graph <run_id> --format dot | dot -Tsvg > graph.svg
 
 | 命令 | 作用 |
 | --- | --- |
-| `huntian init [--lang zh\|en]` | 首次设置并持久化界面语言 |
-| `huntian scan [选项]` | 运行被动调查流水线，写出报告并打印终端摘要 |
-| `huntian tui [--plain]` | 全屏 TUI；非 TTY 或 `--plain` 时退化为行式控制台 |
-| `huntian sites [--global\|--cn] [--search 词] [--limit N] [--json]` | 查看 Sherlock 兼容站点清单与中国平台处理器 |
-| `huntian catalog [list \| show <分类> \| search <词>] [--limit N] [--json]` | 离线浏览/搜索 OSINT Framework 目录 |
-| `huntian history [list \| show <run_id> \| diff <run_id> [基准]] [--limit N] [--json]` | 历史运行列表、详情简报与差异对比 |
-| `huntian graph [<run_id>] [--format text\|dot\|json]` | 输出实体-关系图（文本表格、Graphviz DOT 或 JSON） |
-| `huntian collectors [--json]` | 列出内置、中国平台、声明式收集器及清单规模 |
-| `huntian config <path\|show\|get\|set\|keys>` | 查看或修改持久化配置 |
-| `huntian db <path\|stats\|reset --yes>` | 查看或重置本地工作区 |
-| `huntian doctor [--json]` | 离线环境自检（配置、数据目录、数据库完整性、清单、目录、收集器、代理） |
-| `huntian help [<命令>]` | 总帮助或子命令帮助 |
+| `hongling init [--lang zh\|en]` | 首次设置并持久化界面语言 |
+| `hongling scan [选项]` | 运行被动调查流水线，写出报告并打印终端摘要 |
+| `hongling tui [--plain]` | 全屏 TUI；非 TTY 或 `--plain` 时退化为行式控制台 |
+| `hongling sites [--global\|--cn] [--search 词] [--limit N] [--json]` | 查看 Sherlock 兼容站点清单与中国平台处理器 |
+| `hongling catalog [list \| show <分类> \| search <词>] [--limit N] [--json]` | 离线浏览/搜索 OSINT Framework 目录 |
+| `hongling history [list \| show <run_id> \| diff <run_id> [基准]] [--limit N] [--json]` | 历史运行列表、详情简报与差异对比 |
+| `hongling graph [<run_id>] [--format text\|dot\|json]` | 输出实体-关系图（文本表格、Graphviz DOT 或 JSON） |
+| `hongling collectors [--json]` | 列出内置、中国平台、声明式收集器及清单规模 |
+| `hongling config <path\|show\|get\|set\|keys>` | 查看或修改持久化配置 |
+| `hongling db <path\|stats\|reset --yes>` | 查看或重置本地工作区 |
+| `hongling doctor [--json]` | 离线环境自检（配置、数据目录、数据库完整性、清单、目录、收集器、代理） |
+| `hongling help [<命令>]` | 总帮助或子命令帮助 |
 
-### `huntian scan` 主要选项
+### `hongling scan` 主要选项
 
 | 选项 | 说明 |
 | --- | --- |
@@ -355,10 +355,10 @@ huntian graph <run_id> --format dot | dot -Tsvg > graph.svg
 
 ```text
 HongLing/
-├── exe/huntian                         # gem 可执行入口
-├── huntian.gemspec / Gemfile / Rakefile / Makefile
-├── lib/huntian.rb                      # HunTian.call 与全部 require
-├── lib/huntian/
+├── exe/hongling                         # gem 可执行入口
+├── hongling.gemspec / Gemfile / Rakefile / Makefile
+├── lib/hongling.rb                      # HongLing.call 与全部 require
+├── lib/hongling/
 │   ├── application.rb                  # CLI 主入口、全局选项、首次运行语言、分发
 │   ├── commands/                       # init scan sites catalog collectors config db doctor history graph interactive base
 │   ├── config.rb / errors.rb / i18n.rb / version.rb
@@ -394,7 +394,7 @@ HongLing/
 
 ## 数据模型与 SQLite 模式
 
-工作区数据库默认位于 `<数据目录>/huntian.sqlite3`（WAL 模式、外键开启、`PRAGMA user_version` 版本管理）。
+工作区数据库默认位于 `<数据目录>/hongling.sqlite3`（WAL 模式、外键开启、`PRAGMA user_version` 版本管理）。
 
 | 表 | 作用 |
 | --- | --- |
@@ -443,9 +443,9 @@ HongLing/
 
 ## 报告导出
 
-`--output` 支持 `json`、`csv`、`md`（`markdown` 为别名）与 `none`，文件名形如 `huntian-<run_id>.<ext>`。
+`--output` 支持 `json`、`csv`、`md`（`markdown` 为别名）与 `none`，文件名形如 `hongling-<run_id>.<ext>`。
 
-- **JSON**（`schema: huntian.report.v1`）：`generated_at`、`app_version`、`locale`、`run`（种子、分类、选项、范围快照、耗时）、`summary`、`diff`、`results`（含 `evidence`、`dorks`、`raw_meta`、`first_seen`、`last_seen`）、`graph`、`correlations`、`next_steps`（OSINT Framework 推荐工具）。
+- **JSON**（`schema: hongling.report.v1`）：`generated_at`、`app_version`、`locale`、`run`（种子、分类、选项、范围快照、耗时）、`summary`、`diff`、`results`（含 `evidence`、`dorks`、`raw_meta`、`first_seen`、`last_seen`）、`graph`、`correlations`、`next_steps`（OSINT Framework 推荐工具）。
 - **CSV**：固定英文表头 `run_id,status,kind,source,category,subcategory,platform,target_type,target_value,title,url,profile_url,confidence,first_seen,last_seen,snippet,evidence,dorks,raw_meta`，嵌套字段为紧凑 JSON 字符串。
 - **Markdown**：跟随运行语言。包含元数据表、结果摘要、自上次运行以来的新增/升级/降级、身份聚类与跨实体线索表、FOUND 表、GATED_MANUAL 表（含完整人工核验与 dork 链接）、ERROR 表、SKIPPED/NOT_FOUND 汇总、图谱边列表、OSINT Framework 下一步线索（工具链接与说明）以及范围/被动原则/溯源声明。
 - **终端摘要**：分组标题 `FOUND (N)`、`GATED_MANUAL (N)`、`ERROR (N)`、`SKIPPED (N)`、`NOT_FOUND (N)`；FOUND/GATED/ERROR 使用表格，超过 30 行提示查看完整报告；NOT_FOUND/SKIPPED 以紧凑网格列出平台名。CJK 宽度与 ANSI 截断保证中英文对齐。
@@ -479,13 +479,13 @@ HongLing/
 | `enrichment.otx_enabled` | `false` | 是否注册 OTX 被动 DNS 收集器 |
 | `output.formats` / `dir` | `[md, json]` / `reports` | 报告格式与相对数据目录的输出目录 |
 
-`huntian config set <key> <value>` 支持的类型化键包括 `language`、`network.*`、`scan.*`、`scope.*` 列表、`enrichment.*`、`output.*`；`huntian config keys` 列出全部可设置键。
+`hongling config set <key> <value>` 支持的类型化键包括 `language`、`network.*`、`scan.*`、`scope.*` 列表、`enrichment.*`、`output.*`；`hongling config keys` 列出全部可设置键。
 
 ---
 
 ## 声明式收集器开发
 
-把 YAML/JSON 文件放到 `~/.config/huntian/collectors/`（或 `--collectors-dir` / `config.collectors_dir`）即可新增收集器，无需修改代码。完整示例见 [`configs/collectors.d/example.yaml`](configs/collectors.d/example.yaml)（Hacker News Algolia 公开搜索）。
+把 YAML/JSON 文件放到 `~/.config/hongling/collectors/`（或 `--collectors-dir` / `config.collectors_dir`）即可新增收集器，无需修改代码。完整示例见 [`configs/collectors.d/example.yaml`](configs/collectors.d/example.yaml)（Hacker News Algolia 公开搜索）。
 
 ```yaml
 name: hackernews_mentions
@@ -522,7 +522,7 @@ dorks:
 
 - 占位符：`{{username}}`、`{{domain}}`、`{{email}}`、`{{org}}`、`{{asn}}`、`{{target}}`；URL 中自动编码，模板/dork 中按原值替换。
 - `response.format` 支持 `json` 与 `text`；JSON 支持 `items_path`、字段 `mappings`、`found_if`（`exists` / `equals` / `contains`）；文本支持 `must_contain_any`。
-- 仅允许 `GET` / `HEAD` 与 `passive: true`；`404/410 → NOT_FOUND`，`401/403/429/451 → GATED_MANUAL`（附 dorks），`5xx` 或解析失败 → `ERROR`。单个文件解析失败只记录在 `huntian collectors` / `huntian doctor` 的错误列表里，不影响其他收集器。
+- 仅允许 `GET` / `HEAD` 与 `passive: true`；`404/410 → NOT_FOUND`，`401/403/429/451 → GATED_MANUAL`（附 dorks），`5xx` 或解析失败 → `ERROR`。单个文件解析失败只记录在 `hongling collectors` / `hongling doctor` 的错误列表里，不影响其他收集器。
 
 ---
 
@@ -546,7 +546,7 @@ make test-file FILE=test/tui_test.rb
 make lint                      # 对 lib/exe/tools/test 全部 Ruby 文件执行 ruby -c
 make check                     # 语法 + 测试 + gem build
 make preview                   # 用真实 TUI 渲染器重新生成 docs/assets/*.png（需要 Chrome/Chromium）
-bundle exec ruby -Ilib exe/huntian --lang en --no-color doctor
+bundle exec ruby -Ilib exe/hongling --lang en --no-color doctor
 ```
 
 测试覆盖：规范化/种子/配置/语言键一致性、SQLite 存储与生命周期、HTTP 客户端（本地 WEBrick 服务器验证重定向、重试、Retry-After、超时、截断、缓存、离线/过期、取消）、Sherlock 加载与三种判定、WAF 门禁、`{?}` 展开、声明式收集器、10 个中国平台状态机、OSINT Framework 目录、RDAP/DNS/CT/HostSearch/OTX/Wayback/GitHub/GitLab/Gitee/包注册表/邮件 DNS/邮箱格式/HIBP/Gravatar、IP/ASN 情报与托管分类、图谱关联、差异对比、真实流水线（含两轮升级/降级差异与子域名解析到 IP 的链路）、JSON/CSV/Markdown/终端报告、全部 CLI 子命令（包括从预填 SQLite 缓存离线完成端到端扫描并导出报告）、TUI 帧几何与全部页面交互。TUI 另外在伪终端中做过真实按键冒烟测试。
@@ -555,9 +555,9 @@ bundle exec ruby -Ilib exe/huntian --lang en --no-color doctor
 
 ## 打包与发布
 
-- **gem**：`huntian.gemspec` 通过 `git ls-files` 收集文件；从源码压缩包构建时自动退回文件系统扫描，排除测试、文档、打包脚本与截图。运行时依赖：`sqlite3`、`csv`、`socksify`、`tty-reader`、`tty-screen`、`tty-cursor`。
+- **gem**：`hongling.gemspec` 通过 `git ls-files` 收集文件；从源码压缩包构建时自动退回文件系统扫描，排除测试、文档、打包脚本与截图。运行时依赖：`sqlite3`、`csv`、`socksify`、`tty-reader`、`tty-screen`、`tty-cursor`。
 - **CI**（`.github/workflows/ci.yml`）：Ubuntu / macOS / Windows × Ruby 3.2 / 3.3 / 3.4 运行离线测试、gem build 与 CLI 冒烟；Ubuntu 额外构建 `.deb` 工件。
-- **Release**（`.github/workflows/release.yml`）：推送 `v*` 标签后运行测试、构建 gem 与 `.deb`；配置 `RUBYGEMS_API_KEY` 时执行 `gem push`；创建附带 `.gem` 与 `.deb` 的 GitHub Release；计算源码包 `sha256` 并更新 `Formula/huntian.rb`。
+- **Release**（`.github/workflows/release.yml`）：推送 `v*` 标签后运行测试、构建 gem 与 `.deb`；配置 `RUBYGEMS_API_KEY` 时执行 `gem push`；创建附带 `.gem` 与 `.deb` 的 GitHub Release；计算源码包 `sha256` 并更新 `Formula/hongling.rb`。
 - **Homebrew / Chocolatey / Termux**：公式与脚本已随仓库提供，首次发布前请按上文使用本地构建；发布到公共仓库需要维护者账号与 token，不依赖任何 AI 生成或自动署名。
 
 ---
@@ -578,7 +578,7 @@ bundle exec ruby -Ilib exe/huntian --lang en --no-color doctor
 - **OSINT Framework**：<https://osintframework.com/>，上游 `lockfale/OSINT-Framework`（MIT）。目录快照 33 个分类、1,170 个工具，详见 [`data/README.md`](data/README.md)。
 - **Sherlock**：<https://github.com/sherlock-project/sherlock>（MIT）。`data/sites.json` 为 2026-12-20 的清单快照，481 个站点。
 - 各公开 API 与网站（GitHub、GitLab、Gitee、Bilibili、微博、crt.sh、Wayback Machine、RDAP、ipwho.is、ipinfo.io、HackerTarget、Gravatar、Have I Been Pwned、AlienVault OTX、npm、crates.io、Docker Hub 等）归各自所有者，使用时应遵守其条款与速率限制。
-- HunTian（混天绫）自身以 MIT 许可发布，见 [`LICENSE.txt`](LICENSE.txt)。
+- HongLing（红绫）自身以 MIT 许可发布，见 [`LICENSE.txt`](LICENSE.txt)。
 
 ---
 

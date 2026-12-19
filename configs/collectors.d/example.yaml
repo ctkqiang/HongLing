@@ -1,5 +1,5 @@
-# 声明式收集器示例：把本文件复制到 <数据目录>/collectors/ 或 ~/.config/huntian/collectors/ 后，
-# `huntian scan --categories public_code --username <handle>` 会自动加载它，无需重新编译。
+# 声明式收集器示例：把本文件复制到 <数据目录>/collectors/ 或 ~/.config/hongling/collectors/ 后，
+# `hongling scan --categories public_code --username <handle>` 会自动加载它，无需重新编译。
 #
 # 支持的占位符：{{username}} {{domain}} {{email}} {{org}} {{asn}} {{target}}。
 # 在 URL 中会做百分号/表单编码；在标题、dork 与请求头中按原值替换。

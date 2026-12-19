@@ -4,7 +4,7 @@ require "test_helper"
 
 class SocialManifestTest < Minitest::Test
   def test_embedded_manifest_matches_sherlock_snapshot
-    manifest = HunTian::Collectors::Social::Manifest.load_default
+    manifest = HongLing::Collectors::Social::Manifest.load_default
     assert_equal 481, manifest.size
     stats = manifest.stats
     assert_equal 19, stats[:nsfw]
@@ -31,7 +31,7 @@ class SocialManifestTest < Minitest::Test
           "Beta" => { "url" => "https://beta.test/{}", "errorType" => "status_code", "regexCheck" => "(?P<bad" }
         }
       ))
-      manifest = HunTian::Collectors::Social::Manifest.load_file(path)
+      manifest = HongLing::Collectors::Social::Manifest.load_file(path)
       assert_equal 2, manifest.size
       alpha = manifest.find("Alpha")
       assert_equal %w[message status_code], alpha.error_types
@@ -44,21 +44,21 @@ class SocialManifestTest < Minitest::Test
 
   def test_missing_or_invalid_manifest_raises_manifest_error
     with_tmpdir do |dir|
-      assert_raises(HunTian::ManifestError) { HunTian::Collectors::Social::Manifest.load_file(File.join(dir, "nope.json")) }
+      assert_raises(HongLing::ManifestError) { HongLing::Collectors::Social::Manifest.load_file(File.join(dir, "nope.json")) }
       bad = File.join(dir, "bad.json")
       File.write(bad, "{not json")
-      assert_raises(HunTian::ManifestError) { HunTian::Collectors::Social::Manifest.load_file(bad) }
+      assert_raises(HongLing::ManifestError) { HongLing::Collectors::Social::Manifest.load_file(bad) }
     end
   end
 end
 
 class SocialSiteCollectorTest < Minitest::Test
   def site(definition)
-    HunTian::Collectors::Social::Manifest.build_site(definition.delete("name") || "Example", definition)
+    HongLing::Collectors::Social::Manifest.build_site(definition.delete("name") || "Example", definition)
   end
 
   def collector(definition)
-    HunTian::Collectors::Social::SiteCollector.new(site(definition))
+    HongLing::Collectors::Social::SiteCollector.new(site(definition))
   end
 
   def target(handle)
@@ -213,32 +213,32 @@ class SocialSiteCollectorTest < Minitest::Test
 
   def test_http_and_scope_errors_become_error_results
     c = collector("url" => "https://error.test/{}", "errorType" => "status_code")
-    timeout = FakeHttp.new { |_method, _url, _body| raise HunTian::HttpError.new("boom", url: "https://error.test/blue", attempts: 3) }
+    timeout = FakeHttp.new { |_method, _url, _body| raise HongLing::HttpError.new("boom", url: "https://error.test/blue", attempts: 3) }
     result = result_from(c, target("blue"), http: timeout).first
     assert_equal "ERROR", result.status
     assert_equal "boom", result.evidence["error"]
     assert result.raw_meta["probe_performed"]
 
-    blocked = FakeHttp.new { |_method, _url, _body| raise HunTian::ScopeError.new(code: :request_host_blocked, value: "error.test") }
+    blocked = FakeHttp.new { |_method, _url, _body| raise HongLing::ScopeError.new(code: :request_host_blocked, value: "error.test") }
     result = result_from(c, target("blue"), http: blocked).first
     assert_equal "ERROR", result.status
     assert_equal "request_host_blocked", result.evidence["scope_code"]
   end
 
   def test_checker_filters_nsfw_excluded_and_selected_sites
-    manifest = HunTian::Collectors::Social::Manifest.load_default
-    checker = HunTian::Collectors::Social::Checker.new(manifest: manifest, include_nsfw: false, exclude_sites: ["Gitee"], sites_filter: %w[git])
+    manifest = HongLing::Collectors::Social::Manifest.load_default
+    checker = HongLing::Collectors::Social::Checker.new(manifest: manifest, include_nsfw: false, exclude_sites: ["Gitee"], sites_filter: %w[git])
     names = checker.selected_sites.map(&:name)
     assert_includes names, "GitHub"
     assert_includes names, "GitLab"
     refute_includes names, "Gitee"
     jobs = checker.jobs_for("blue")
     assert_equal names.length, jobs.size
-    assert jobs.all? { |job| job.target_value == "blue" && job.collector.is_a?(HunTian::Collectors::Social::SiteCollector) }
+    assert jobs.all? { |job| job.target_value == "blue" && job.collector.is_a?(HongLing::Collectors::Social::SiteCollector) }
 
-    nsfw_names = HunTian::Collectors::Social::Checker.new(manifest: manifest, include_nsfw: true).selected_sites.count(&:is_nsfw)
+    nsfw_names = HongLing::Collectors::Social::Checker.new(manifest: manifest, include_nsfw: true).selected_sites.count(&:is_nsfw)
     assert_equal manifest.nsfw_count, nsfw_names
-    limited = HunTian::Collectors::Social::Checker.new(manifest: manifest, limit: 3).selected_sites
+    limited = HongLing::Collectors::Social::Checker.new(manifest: manifest, limit: 3).selected_sites
     assert_equal 3, limited.size
   end
 end

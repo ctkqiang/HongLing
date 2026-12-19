@@ -5,14 +5,14 @@ require "test_helper"
 class DiffTest < Minitest::Test
   def result(platform:, status: "FOUND", target: "blue", profile_url: nil, slug: nil, title: nil, source: "sherlock")
     url = profile_url.nil? && (status == "FOUND" || status == "GATED_MANUAL") ? "https://#{platform}.test/#{target}" : profile_url
-    HunTian::Models::Result.new(
+    HongLing::Models::Result.new(
       status: status, kind: "profile", source: source, category: "username", platform: platform, target_type: "username",
       target_value: target, title: title || platform, profile_url: url, slug: slug, confidence: status == "FOUND" ? 0.9 : 0.3
     )
   end
 
   def test_baseline_has_no_new_findings
-    diff = HunTian::Pipeline::Diff.between(nil, [result(platform: "github")], previous_run_id: nil)
+    diff = HongLing::Pipeline::Diff.between(nil, [result(platform: "github")], previous_run_id: nil)
     assert diff.baseline?
     assert_equal 0, diff.new_count
     assert_empty diff.new_findings
@@ -36,7 +36,7 @@ class DiffTest < Minitest::Test
       result(platform: "newgated", status: "GATED_MANUAL"),
       result(platform: "newnegative", status: "NOT_FOUND")
     ]
-    diff = HunTian::Pipeline::Diff.between(previous, current, previous_run_id: "run_prev")
+    diff = HongLing::Pipeline::Diff.between(previous, current, previous_run_id: "run_prev")
     refute diff.baseline?
     assert_equal "run_prev", diff.previous_run_id
     assert_equal 1, diff.unchanged_found
@@ -65,11 +65,11 @@ class GraphBuilderTest < Minitest::Test
       target_type: "username", target_value: "blue", title: "GitHub", profile_url: "https://github.com/blue",
       confidence: 0.9, evidence: {}
     }
-    HunTian::Models::Result.new(**defaults.merge(attrs))
+    HongLing::Models::Result.new(**defaults.merge(attrs))
   end
 
   def test_profiles_domain_dns_ip_and_cross_links_are_connected
-    seed = HunTian::Models::Seed.new(username: "blue", domain: "example.com", email: "blue@example.com", org: "Acme Corp", asn: "AS15169")
+    seed = HongLing::Models::Seed.new(username: "blue", domain: "example.com", email: "blue@example.com", org: "Acme Corp", asn: "AS15169")
     results = [
       make_result(
         platform: "github", title: "GitHub", profile_url: "https://www.github.com/blue", confidence: 0.9,
@@ -98,7 +98,7 @@ class GraphBuilderTest < Minitest::Test
       make_result(status: "GATED_MANUAL", platform: "weibo", title: "Weibo 微博", profile_url: "https://weibo.com/n/blue", confidence: 0.3)
     ]
 
-    graph = HunTian::Correlation::GraphBuilder.new(seed: seed, results: results).build
+    graph = HongLing::Correlation::GraphBuilder.new(seed: seed, results: results).build
     graph_types = graph.nodes.values.map(&:type).uniq.sort
     assert_equal %w[ASN Domain IP Org Profile Repo Subdomain Username], graph_types
     assert_operator graph.edges.values.count { |edge| edge.type == "HAS_PROFILE" }, :>=, 3
@@ -132,7 +132,7 @@ class GraphBuilderTest < Minitest::Test
     assert_equal 1, graph.node("domain:example.com").attributes["archives_count"]
     assert_equal true, graph.node("ip:93.184.216.34").attributes.key?("hosting_tags")
 
-    summary = HunTian::Correlation::Analyzer.summarize(graph)
+    summary = HongLing::Correlation::Analyzer.summarize(graph)
     cluster = summary["identity_clusters"].find { |item| item["username"] == "blue" }
     platforms = cluster["profiles"].map { |profile| profile["platform"] }.sort
     assert_equal %w[gitee github gitlab], platforms
@@ -146,22 +146,22 @@ class GraphBuilderTest < Minitest::Test
   end
 
   def test_variant_handles_and_org_seeds_and_free_mail_domains
-    seed = HunTian::Models::Seed.new(username: "blue{?}", email: "person@gmail.com")
+    seed = HongLing::Models::Seed.new(username: "blue{?}", email: "person@gmail.com")
     variant = make_result(target_value: "blue_", platform: "delim", profile_url: "https://delim.test/blue_", evidence: { "variant_of" => "blue{?}" })
-    graph = HunTian::Correlation::GraphBuilder.new(seed: seed, results: [variant]).build
+    graph = HongLing::Correlation::GraphBuilder.new(seed: seed, results: [variant]).build
     assert graph.node("username:blue{?}")
     assert graph.node("username:blue_")
     assert graph.edges.values.any? { |edge| edge.src == "username:blue{?}" && edge.dst == "username:blue_" && edge.label == "handle_variant" }
     assert graph.edges.values.any? { |edge| edge.src == "username:blue_" && edge.type == "HAS_PROFILE" }
     refute graph.node("domain:gmail.com"), "free-mail derived domains must not become seed domain nodes"
 
-    org_seed = HunTian::Models::Seed.new(org: "Acme Inc")
+    org_seed = HongLing::Models::Seed.new(org: "Acme Inc")
     org_profile = make_result(
       kind: "org_profile", source: "github_api", platform: "github", category: "public_code", target_type: "org",
       target_value: "Acme Inc", title: "acme", profile_url: "https://github.com/acme", confidence: 0.95,
       evidence: { "blog" => "https://acme.example.com", "twitter_username" => "acme" }
     )
-    graph = HunTian::Correlation::GraphBuilder.new(seed: org_seed, results: [org_profile]).build
+    graph = HongLing::Correlation::GraphBuilder.new(seed: org_seed, results: [org_profile]).build
     assert graph.edges.values.any? { |edge| edge.src == "org:acme inc" && edge.dst.start_with?("profile:github:") && edge.type == "HAS_PROFILE" }
     assert graph.edges.values.any? { |edge| edge.dst == "domain:acme.example.com" && edge.label == "profile_website" }
     assert graph.edges.values.any? { |edge| edge.dst == "username:acme" && edge.label == "twitter_username" }

@@ -41,7 +41,7 @@ class DeclarativeCollectorTest < Minitest::Test
   def build_collector(dir, yaml = sample_yaml, filename: "hn.yaml")
     path = File.join(dir, filename)
     File.write(path, yaml)
-    HunTian::Collectors::DeclarativeCollector.load_file(path).first
+    HongLing::Collectors::DeclarativeCollector.load_file(path).first
   end
 
   def test_loader_parses_yaml_and_rejects_invalid_specs
@@ -58,7 +58,7 @@ class DeclarativeCollectorTest < Minitest::Test
       errors << build_collector(dir, "name: bad\ncategory: public_code\ninputs: [phone]\nurl: https://x.test\n", filename: "bad2.yaml") rescue errors << $!
       errors << build_collector(dir, "name: bad\ncategory: public_code\npassive: false\ninputs: [username]\nurl: https://x.test\n", filename: "bad3.yaml") rescue errors << $!
       errors << build_collector(dir, "name: bad\ncategory: public_code\nmethod: POST\ninputs: [username]\nurl: https://x.test\n", filename: "bad4.yaml") rescue errors << $!
-      assert_equal 4, errors.count { |error| error.is_a?(HunTian::ManifestError) }
+      assert_equal 4, errors.count { |error| error.is_a?(HongLing::ManifestError) }
     end
   end
 
@@ -129,7 +129,7 @@ class DeclarativeCollectorTest < Minitest::Test
           profile_url_template: "https://text.test/view/{{domain}}"
       YAML
       File.write(File.join(dir, "disabled.yml"), "name: off\ncategory: archives\nenabled: false\ninputs: [domain]\nurl: https://off.test\n")
-      collectors = HunTian::Collectors::DeclarativeCollector.load_dir(dir)
+      collectors = HongLing::Collectors::DeclarativeCollector.load_dir(dir)
       assert_equal 1, collectors.size
       c = collectors.first
       http = FakeHttp.new { |_m, url, _b| http_response(status: 200, url: url, body: "an archived page") }
@@ -147,10 +147,10 @@ class DeclarativeCollectorTest < Minitest::Test
     with_tmpdir do |dir|
       File.write(File.join(dir, "good.yaml"), sample_yaml)
       File.write(File.join(dir, "broken.yaml"), "name: broken\ncategory: nope\ninputs: [username]\nurl: https://x.test\n")
-      registry = HunTian::Collectors::Registry.new.load_declarative(dir)
+      registry = HongLing::Collectors::Registry.new.load_declarative(dir)
       assert_equal 1, registry.declarative.size
       assert_equal 1, registry.errors.size
-      assert_raises(HunTian::ManifestError) { registry.register(registry.all.first) }
+      assert_raises(HongLing::ManifestError) { registry.register(registry.all.first) }
     end
   end
 end

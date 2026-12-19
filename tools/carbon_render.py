@@ -54,6 +54,7 @@ pre {
   font-size: 12.2px; line-height: 1.36; font-variant-ligatures: none;
   tab-size: 2; white-space: pre;
 }
+.cell { display: inline-block; vertical-align: top; white-space: pre; overflow: hidden; line-height: 1.36; }
 """
 
 
@@ -67,7 +68,7 @@ def ansi_to_html(line: str) -> str:
     for match in SGR.finditer(line):
         text = line[pos:match.start()]
         if text:
-            out.append(span(text, fg, bg, bold, dim))
+            out.append(cells(text, fg, bg, bold, dim))
         pos = match.end()
         codes = [int(part) if part else 0 for part in match.group(1).split(";")]
         i = 0
@@ -95,24 +96,41 @@ def ansi_to_html(line: str) -> str:
             i += 1
     tail = line[pos:]
     if tail:
-        out.append(span(tail, fg, bg, bold, dim))
+        out.append(cells(tail, fg, bg, bold, dim))
     return "".join(out)
 
 
-def span(text, fg, bg, bold, dim):
-    styles = []
-    if fg:
-        styles.append(f"color:{fg}")
-    if bg:
-        styles.append(f"background:{bg}")
-    if bold:
-        styles.append("font-weight:700")
-    if dim:
-        styles.append("opacity:.72")
-    escaped = html.escape(text, quote=False)
-    if not styles:
-        return escaped
-    return f'<span style="{";".join(styles)}">{escaped}</span>'
+def cell_width(char):
+    """与 lib/hongling/ui/theme.rb 的 char_width 保持一致：CJK/全角/emoji 占 2 列，组合字符 0 列。"""
+    code = ord(char)
+    if (0x0300 <= code <= 0x036F) or (0x200B <= code <= 0x200F) or (0xFE00 <= code <= 0xFE0F) or code == 0xFEFF:
+        return 0
+    if (0x1100 <= code <= 0x115F) or (0x2E80 <= code <= 0xA4CF) or (0xAC00 <= code <= 0xD7A3) \
+       or (0xF900 <= code <= 0xFAFF) or (0xFE30 <= code <= 0xFE4F) or (0xFF00 <= code <= 0xFF60) \
+       or (0xFFE0 <= code <= 0xFFE6) or (0x1F300 <= code <= 0x1FAFF) or (0x20000 <= code <= 0x3FFFD):
+        return 2
+    return 1
+
+
+def cells(text, fg, bg, bold, dim):
+    # 逐字符输出 inline-block 的固定列宽单元格：中日韩字符占 2ch，其余字符占 1ch。
+    # 这样不依赖字体回退是否严格等于 2 倍英文字宽，中英文混排的卡片边框与背景色块也能精确对齐。
+    out = []
+    for char in text:
+        width = cell_width(char)
+        if width == 0:
+            continue
+        styles = [f"width:{width}ch"]
+        if fg:
+            styles.append(f"color:{fg}")
+        if bg:
+            styles.append(f"background:{bg}")
+        if bold:
+            styles.append("font-weight:700")
+        if dim:
+            styles.append("opacity:.72")
+        out.append(f'<span class="cell" style="{";".join(styles)}">{html.escape(char, quote=False)}</span>')
+    return "".join(out)
 
 
 def render_html(frame: str, title: str) -> str:
@@ -145,7 +163,9 @@ def main():
         sys.exit(1)
     manifest = json.load(open(os.path.join(frames_dir, "manifest.json"), encoding="utf-8"))
     for item in manifest:
-        frame = open(os.path.join(frames_dir, item["ansi"]), encoding="utf-8").read()
+        # 必须用 newline="" 保留帧内的 \r\n；否则通用换行会把整帧折叠成一行，
+        # 跨行的背景 span 会被浏览器错误地分段绘制，中文截图中出现条带。
+        frame = open(os.path.join(frames_dir, item["ansi"]), encoding="utf-8", newline="").read()
         doc = render_html(frame, item["title"])
         html_path = os.path.join(frames_dir, item["png"].replace(".png", ".html"))
         with open(html_path, "w", encoding="utf-8") as handle:

@@ -13,7 +13,7 @@ class RateLimiterTest < Minitest::Test
       slept << seconds
       now += seconds
     end
-    limiter = HunTian::Services::RateLimiter.new(rate: 2.0, burst: 1, clock: clock, sleeper: sleeper)
+    limiter = HongLing::Services::RateLimiter.new(rate: 2.0, burst: 1, clock: clock, sleeper: sleeper)
     assert limiter.acquire("example.com")
     assert limiter.acquire("example.com")
     assert_in_delta 0.5, slept.sum, 0.01
@@ -24,23 +24,23 @@ class RateLimiterTest < Minitest::Test
   end
 
   def test_zero_rate_disables_throttling
-    limiter = HunTian::Services::RateLimiter.new(rate: 0)
+    limiter = HongLing::Services::RateLimiter.new(rate: 0)
     assert limiter.acquire("example.com")
   end
 end
 
 class ProxyTest < Minitest::Test
   def test_parse_http_and_socks_proxies_and_redact_credentials
-    http = HunTian::Services::Proxy.parse("http://user:p%40ss@127.0.0.1:8080")
+    http = HongLing::Services::Proxy.parse("http://user:p%40ss@127.0.0.1:8080")
     assert http.http?
     assert_equal "user", http.user
     assert_equal "p@ss", http.password
     assert_equal "http://127.0.0.1:8080", http.safe_label
-    socks = HunTian::Services::Proxy.parse("socks5://127.0.0.1:1080")
+    socks = HongLing::Services::Proxy.parse("socks5://127.0.0.1:1080")
     assert socks.socks5?
-    assert_nil HunTian::Services::Proxy.parse("  ")
-    assert_raises(ArgumentError) { HunTian::Services::Proxy.parse("ftp://127.0.0.1:21") }
-    assert_raises(ArgumentError) { HunTian::Services::Proxy.parse("not a url") }
+    assert_nil HongLing::Services::Proxy.parse("  ")
+    assert_raises(ArgumentError) { HongLing::Services::Proxy.parse("ftp://127.0.0.1:21") }
+    assert_raises(ArgumentError) { HongLing::Services::Proxy.parse("not a url") }
   end
 end
 
@@ -147,7 +147,7 @@ class HttpClientTest < Minitest::Test
       "backoff_base" => 0.01, "backoff_max" => 0.02, "max_body_bytes" => 1024, "cache_ttl" => 3600
     }
     config = build_config(dir, data: { "network" => defaults.merge(network) })
-    HunTian::Services::HttpClient.new(config: config, store: store, offline: offline, refresh: refresh, cancel_check: cancel_check)
+    HongLing::Services::HttpClient.new(config: config, store: store, offline: offline, refresh: refresh, cancel_check: cancel_check)
   end
 
   def test_get_redirect_head_post_and_error_statuses
@@ -215,7 +215,7 @@ class HttpClientTest < Minitest::Test
   def test_network_timeout_raises_http_error_after_retries
     with_tmpdir do |dir|
       client = build_client(dir, network: { "timeout" => 0.08, "retries" => 1 })
-      error = assert_raises(HunTian::HttpError) { client.get(base_url("/slow")) }
+      error = assert_raises(HongLing::HttpError) { client.get(base_url("/slow")) }
       assert_equal 2, error.attempts
       assert_equal base_url("/slow"), error.url
     end
@@ -236,7 +236,7 @@ class HttpClientTest < Minitest::Test
     with_tmpdir do |dir|
       config = build_config(dir, data: { "network" => { "per_host_rps" => 1000, "retries" => 0, "cache_ttl" => 3600 } })
       with_workspace(config) do |ws|
-        online = HunTian::Services::HttpClient.new(config: config, store: ws)
+        online = HongLing::Services::HttpClient.new(config: config, store: ws)
         first = online.get(base_url("/count"))
         assert_equal "n=1", first.body
         refute first.from_cache
@@ -245,16 +245,16 @@ class HttpClientTest < Minitest::Test
         assert cached.from_cache
         assert_equal 1, @counts["count"]
 
-        refreshed = HunTian::Services::HttpClient.new(config: config, store: ws, refresh: true).get(base_url("/count"))
+        refreshed = HongLing::Services::HttpClient.new(config: config, store: ws, refresh: true).get(base_url("/count"))
         assert_equal "n=2", refreshed.body
         refute refreshed.from_cache
 
-        offline = HunTian::Services::HttpClient.new(config: config, store: ws, offline: true)
+        offline = HongLing::Services::HttpClient.new(config: config, store: ws, offline: true)
         offline_hit = offline.get(base_url("/count"))
         assert_equal "n=2", offline_hit.body
         assert offline_hit.from_cache
         assert_equal 2, @counts["count"]
-        assert_raises(HunTian::OfflineCacheMissError) { offline.get(base_url("/ok")) }
+        assert_raises(HongLing::OfflineCacheMissError) { offline.get(base_url("/ok")) }
 
         # 把缓存条目的过期时间改到过去，验证离线模式仍可读旧缓存并标记 stale。
         ws.database.execute("UPDATE http_cache SET expires_at = ?", ["2000-01-01T00:00:00Z"])
@@ -269,7 +269,7 @@ class HttpClientTest < Minitest::Test
     with_tmpdir do |dir|
       config = build_config(dir, data: { "network" => { "per_host_rps" => 1000, "retries" => 0, "cache_ttl" => 3600 } })
       with_workspace(config) do |ws|
-        client = HunTian::Services::HttpClient.new(config: config, store: ws)
+        client = HongLing::Services::HttpClient.new(config: config, store: ws)
         client.get(base_url("/always503"))
         assert_equal 0, ws.cache.stats[:entries]
 
@@ -284,15 +284,15 @@ class HttpClientTest < Minitest::Test
   def test_scope_guard_blocks_credentials_and_scheme_before_network
     with_tmpdir do |dir|
       client = build_client(dir)
-      assert_raises(HunTian::ScopeError) { client.get("ftp://127.0.0.1/file") }
-      assert_raises(HunTian::ScopeError) { client.get("http://user:pass@127.0.0.1:#{@port}/ok") }
+      assert_raises(HongLing::ScopeError) { client.get("ftp://127.0.0.1/file") }
+      assert_raises(HongLing::ScopeError) { client.get("http://user:pass@127.0.0.1:#{@port}/ok") }
     end
   end
 
   def test_cancellation_raises_before_any_request
     with_tmpdir do |dir|
       client = build_client(dir, cancel_check: -> { true })
-      assert_raises(HunTian::ScanCancelled) { client.get(base_url("/ok")) }
+      assert_raises(HongLing::ScanCancelled) { client.get(base_url("/ok")) }
       assert_equal 0, @counts["count"]
     end
   end

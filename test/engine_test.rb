@@ -54,14 +54,14 @@ class EngineTest < Minitest::Test
         end
       end
 
-      full_manifest = HunTian::Collectors::Social::Manifest.load_default
-      manifest = HunTian::Collectors::Social::Manifest.new(
+      full_manifest = HongLing::Collectors::Social::Manifest.load_default
+      manifest = HongLing::Collectors::Social::Manifest.new(
         full_manifest.sites.values.select { |site| %w[GitHub GitLab].include?(site.name) }
       )
       with_workspace(config) do |ws|
         events = []
-        engine = HunTian::Pipeline::Engine.new(config: config, workspace: ws, social_manifest: manifest, http_client: http)
-        outcome = engine.run(seed: HunTian::Models::Seed.new(username: "blue"), categories: ["username"],
+        engine = HongLing::Pipeline::Engine.new(config: config, workspace: ws, social_manifest: manifest, http_client: http)
+        outcome = engine.run(seed: HongLing::Models::Seed.new(username: "blue"), categories: ["username"],
                              progress: ->(type, _payload) { events << type })
         counts = outcome.counts
         assert_equal 12, counts["total"]
@@ -108,8 +108,8 @@ class EngineTest < Minitest::Test
         state[:weibo_found] = true
         state[:gitlab_found] = false
         sleep 0.01
-        engine2 = HunTian::Pipeline::Engine.new(config: config, workspace: ws, social_manifest: manifest, http_client: http)
-        outcome2 = engine2.run(seed: HunTian::Models::Seed.new(username: "blue"), categories: ["username"])
+        engine2 = HongLing::Pipeline::Engine.new(config: config, workspace: ws, social_manifest: manifest, http_client: http)
+        outcome2 = engine2.run(seed: HongLing::Models::Seed.new(username: "blue"), categories: ["username"])
         counts2 = outcome2.counts
         assert_equal "completed", outcome2.run.status
         assert_equal outcome.run.id, outcome2.previous_run.id
@@ -188,9 +188,9 @@ class EngineTest < Minitest::Test
         end
       end
 
-      seed = HunTian::Models::Seed.new(domain: "example.com", email: "analyst@example.com", asn: "AS15169")
+      seed = HongLing::Models::Seed.new(domain: "example.com", email: "analyst@example.com", asn: "AS15169")
       with_workspace(config) do |ws|
-        engine = HunTian::Pipeline::Engine.new(config: config, workspace: ws, http_client: http, dns: dns)
+        engine = HongLing::Pipeline::Engine.new(config: config, workspace: ws, http_client: http, dns: dns)
         outcome = engine.run(seed: seed, categories: %w[domain_dns ip_infra archives email_metadata])
         results = outcome.results
         assert_equal "completed", outcome.run.status
@@ -248,16 +248,16 @@ class EngineTest < Minitest::Test
       }
       config = build_config(dir, data: base)
       with_workspace(config) do |ws|
-        engine = HunTian::Pipeline::Engine.new(config: config, workspace: ws, http_client: FakeHttp.new)
-        error = assert_raises(HunTian::ScopeError) { engine.run(seed: HunTian::Models::Seed.new(domain: "api.blocked.example"), categories: ["domain_dns"]) }
+        engine = HongLing::Pipeline::Engine.new(config: config, workspace: ws, http_client: FakeHttp.new)
+        error = assert_raises(HongLing::ScopeError) { engine.run(seed: HongLing::Models::Seed.new(domain: "api.blocked.example"), categories: ["domain_dns"]) }
         assert_equal :domain_denied, error.code
         assert_empty ws.runs.recent
 
-        no_jobs = assert_raises(HunTian::NoMatchingCollectorsError) { engine.run(seed: HunTian::Models::Seed.new(domain: "example.com"), categories: ["username"]) }
+        no_jobs = assert_raises(HongLing::NoMatchingCollectorsError) { engine.run(seed: HongLing::Models::Seed.new(domain: "example.com"), categories: ["username"]) }
         assert_match(/no jobs/, no_jobs.message)
         assert_empty ws.runs.recent
 
-        exploding_class = Class.new(HunTian::Collectors::Base) do
+        exploding_class = Class.new(HongLing::Collectors::Base) do
           def initialize
             super(name: "exploding", category: "username", inputs: [:username], source: "test")
           end
@@ -266,10 +266,10 @@ class EngineTest < Minitest::Test
             raise "collector exploded"
           end
         end
-        registry = HunTian::Collectors::Registry.new
+        registry = HongLing::Collectors::Registry.new
         registry.register(exploding_class.new)
-        engine_error = HunTian::Pipeline::Engine.new(config: config, workspace: ws, registry: registry, http_client: FakeHttp.new)
-        outcome = engine_error.run(seed: HunTian::Models::Seed.new(username: "blue"), categories: ["username"])
+        engine_error = HongLing::Pipeline::Engine.new(config: config, workspace: ws, registry: registry, http_client: FakeHttp.new)
+        outcome = engine_error.run(seed: HongLing::Models::Seed.new(username: "blue"), categories: ["username"])
         assert_equal "completed", outcome.run.status
         assert_equal 1, outcome.counts["error"]
         result = outcome.results.first
@@ -278,7 +278,7 @@ class EngineTest < Minitest::Test
         assert_equal "RuntimeError", result.evidence["error_class"]
 
         holder = {}
-        cancelling_class = Class.new(HunTian::Collectors::Base) do
+        cancelling_class = Class.new(HongLing::Collectors::Base) do
           define_method(:initialize) do
             super(name: "cancelling", category: "username", inputs: [:username], source: "test")
           end
@@ -286,14 +286,14 @@ class EngineTest < Minitest::Test
           define_method(:collect) do |_env, target, emit|
             emit.call(build_result(target, status: "FOUND", kind: "profile", title: "Partial", profile_url: "https://partial.test/blue", confidence: 0.8))
             holder[:engine].cancel!
-            raise HunTian::ScanCancelled, "stop now"
+            raise HongLing::ScanCancelled, "stop now"
           end
         end
-        registry2 = HunTian::Collectors::Registry.new
+        registry2 = HongLing::Collectors::Registry.new
         registry2.register(cancelling_class.new)
-        engine_cancel = HunTian::Pipeline::Engine.new(config: config, workspace: ws, registry: registry2, http_client: FakeHttp.new)
+        engine_cancel = HongLing::Pipeline::Engine.new(config: config, workspace: ws, registry: registry2, http_client: FakeHttp.new)
         holder[:engine] = engine_cancel
-        outcome_cancel = engine_cancel.run(seed: HunTian::Models::Seed.new(username: "blue"), categories: ["username"])
+        outcome_cancel = engine_cancel.run(seed: HongLing::Models::Seed.new(username: "blue"), categories: ["username"])
         assert_equal "cancelled", outcome_cancel.run.status
         assert_equal 1, outcome_cancel.counts["found"]
         assert_equal 0, outcome_cancel.counts["error"]

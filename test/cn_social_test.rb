@@ -4,7 +4,7 @@ require "test_helper"
 
 class CnSocialRegistryTest < Minitest::Test
   def test_ten_platforms_registered_with_metadata_and_dorks_ready
-    platforms = HunTian::Collectors::CnSocial.platforms
+    platforms = HongLing::Collectors::CnSocial.platforms
     assert_equal %w[weibo wechat xiaohongshu douyin bilibili zhihu tieba juejin csdn gitee], platforms.map(&:key)
     platforms.each do |platform|
       assert_equal "username", platform.category
@@ -21,7 +21,7 @@ end
 
 class WeiboTest < Minitest::Test
   def setup
-    @weibo = HunTian::Collectors::CnSocial::Weibo.new
+    @weibo = HongLing::Collectors::CnSocial::Weibo.new
   end
 
   def test_uid_normalisation
@@ -97,7 +97,7 @@ end
 
 class WechatTest < Minitest::Test
   def test_wechat_never_probes_and_emits_sogou_wechat_and_search_dorks
-    wechat = HunTian::Collectors::CnSocial::Wechat.new
+    wechat = HongLing::Collectors::CnSocial::Wechat.new
     http = FakeHttp.new { |_m, _url, _b| raise "WeChat handler must not touch the network" }
     result = result_from(wechat, { type: "username", value: "新华社" }, http: http).first
     assert_equal "GATED_MANUAL", result.status
@@ -114,7 +114,7 @@ end
 
 class XiaohongshuTest < Minitest::Test
   def setup
-    @xhs = HunTian::Collectors::CnSocial::Xiaohongshu.new
+    @xhs = HongLing::Collectors::CnSocial::Xiaohongshu.new
     @hex = "5f1a2b3c4d5e6f7a8b9c0d1e"
   end
 
@@ -162,7 +162,7 @@ end
 
 class DouyinTest < Minitest::Test
   def setup
-    @douyin = HunTian::Collectors::CnSocial::Douyin.new
+    @douyin = HongLing::Collectors::CnSocial::Douyin.new
   end
 
   def test_handle_uid_and_sec_uid_mapping
@@ -210,7 +210,7 @@ end
 
 class BilibiliTest < Minitest::Test
   def setup
-    @bili = HunTian::Collectors::CnSocial::Bilibili.new
+    @bili = HongLing::Collectors::CnSocial::Bilibili.new
   end
 
   def test_uid_normalisation
@@ -276,7 +276,7 @@ end
 
 class ZhihuTiebaTest < Minitest::Test
   def test_zhihu_login_wall_not_found_found_and_error
-    zhihu = HunTian::Collectors::CnSocial::Zhihu.new
+    zhihu = HongLing::Collectors::CnSocial::Zhihu.new
     ref = zhihu.normalize_reference("https://www.zhihu.com/people/zhang-jia-wei")
     assert_equal "zhang-jia-wei", ref[:token]
     assert_equal "https://www.zhihu.com/people/zhang-jia-wei", ref[:profile_url]
@@ -303,7 +303,7 @@ class ZhihuTiebaTest < Minitest::Test
   end
 
   def test_tieba_captcha_found_not_found_and_error
-    tieba = HunTian::Collectors::CnSocial::Tieba.new
+    tieba = HongLing::Collectors::CnSocial::Tieba.new
     ref = tieba.normalize_reference("测试用户")
     assert_equal "https://tieba.baidu.com/home/main?un=%E6%B5%8B%E8%AF%95%E7%94%A8%E6%88%B7", ref[:profile_url]
 
@@ -327,7 +327,7 @@ end
 
 class JuejinCsdnGiteeTest < Minitest::Test
   def test_juejin_nickname_is_gated_without_probe_and_id_probe_states
-    juejin = HunTian::Collectors::CnSocial::Juejin.new
+    juejin = HongLing::Collectors::CnSocial::Juejin.new
     http = FakeHttp.new { |_m, _url, _b| raise "nickname must not trigger a probe" }
     gated = result_from(juejin, { type: "username", value: "测试昵称" }, http: http).first
     assert_equal "GATED_MANUAL", gated.status
@@ -353,7 +353,7 @@ class JuejinCsdnGiteeTest < Minitest::Test
   end
 
   def test_csdn_antibot_found_not_found_and_error
-    csdn = HunTian::Collectors::CnSocial::Csdn.new
+    csdn = HongLing::Collectors::CnSocial::Csdn.new
     challenge = FakeHttp.new { |_m, url, _b| http_response(status: 521, url: url, body: '<script>window.onload=setTimeout("lu(178)", 200);</script>') }
     gated = result_from(csdn, { type: "username", value: "weixin_39809119" }, http: challenge).first
     assert_equal "GATED_MANUAL", gated.status
@@ -372,7 +372,7 @@ class JuejinCsdnGiteeTest < Minitest::Test
   end
 
   def test_gitee_api_found_not_found_rate_limit_invalid_json_and_error
-    gitee = HunTian::Collectors::CnSocial::Gitee.new
+    gitee = HongLing::Collectors::CnSocial::Gitee.new
     body = JSON.generate(login: "wizzer", name: "Wizzer", html_url: "https://gitee.com/wizzer", public_repos: 12, followers: 100, bio: "hello")
     found_http = FakeHttp.new { |_m, url, _b| http_response(status: 200, url: url, headers: { "content-type" => "application/json" }, body: body) }
     found = result_from(gitee, { type: "username", value: "wizzer" }, http: found_http).first
@@ -395,14 +395,14 @@ class JuejinCsdnGiteeTest < Minitest::Test
   end
 
   def test_platform_wrapper_converts_http_and_scope_errors
-    gitee = HunTian::Collectors::CnSocial::Gitee.new
-    http = FakeHttp.new { |_m, _url, _b| raise HunTian::HttpError.new("timeout", url: "https://gitee.com", attempts: 3) }
+    gitee = HongLing::Collectors::CnSocial::Gitee.new
+    http = FakeHttp.new { |_m, _url, _b| raise HongLing::HttpError.new("timeout", url: "https://gitee.com", attempts: 3) }
     result = result_from(gitee, { type: "username", value: "wizzer" }, http: http).first
     assert_equal "ERROR", result.status
     assert_equal "timeout", result.evidence["error"]
     assert result.raw_meta["probe_performed"]
 
-    blocked = FakeHttp.new { |_m, _url, _b| raise HunTian::ScopeError.new(code: :request_host_blocked, value: "gitee.com") }
+    blocked = FakeHttp.new { |_m, _url, _b| raise HongLing::ScopeError.new(code: :request_host_blocked, value: "gitee.com") }
     result = result_from(gitee, { type: "username", value: "wizzer" }, http: blocked).first
     assert_equal "ERROR", result.status
     assert_equal "request_host_blocked", result.evidence["scope_code"]

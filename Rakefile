@@ -7,8 +7,8 @@ Minitest::TestTask.create
 
 desc "运行离线 CLI 冒烟检查（帮助、版本、站点清单统计）"
 task :smoke do
-  ruby "-Ilib", "exe/huntian", "--lang", "en", "--version"
-  ruby "-Ilib", "exe/huntian", "--lang", "en", "sites"
+  ruby "-Ilib", "exe/hongling", "--lang", "en", "--version"
+  ruby "-Ilib", "exe/hongling", "--lang", "en", "sites"
 end
 
 task default: :test

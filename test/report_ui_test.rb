@@ -5,7 +5,7 @@ require "csv"
 
 class UiThemeTest < Minitest::Test
   def test_display_width_truncation_and_ansi_safe_padding
-    theme = HunTian::UI::Theme.new(color: true, unicode: true)
+    theme = HongLing::UI::Theme.new(color: true, unicode: true)
     assert_equal 6, theme.visible_width("中文ab")
     assert_equal 4, theme.visible_width("中文")
     assert_equal 6, theme.visible_width(theme.paint("中文ab", :bold_red))
@@ -19,8 +19,8 @@ class UiThemeTest < Minitest::Test
   end
 
   def test_ascii_fallback_uses_plain_glyphs
-    theme = HunTian::UI::Theme.new(color: false, unicode: false)
-    ui = HunTian::UI::Renderer.new(theme: theme)
+    theme = HongLing::UI::Theme.new(color: false, unicode: false)
+    ui = HongLing::UI::Renderer.new(theme: theme)
     box = ui.panel(["hello"], title: "BOX", width: 30, indent: 0)
     assert_includes box, "+- BOX"
     assert_includes box, "| hello"
@@ -28,8 +28,8 @@ class UiThemeTest < Minitest::Test
   end
 
   def test_panel_lines_have_uniform_visible_width_with_cjk_and_ansi
-    theme = HunTian::UI::Theme.new(color: true, unicode: true)
-    ui = HunTian::UI::Renderer.new(theme: theme)
+    theme = HongLing::UI::Theme.new(color: true, unicode: true)
+    ui = HongLing::UI::Renderer.new(theme: theme)
     box = ui.panel(
       [
         "调查对象 : #{theme.paint('blue', :bold_white)}",
@@ -38,20 +38,20 @@ class UiThemeTest < Minitest::Test
         theme.paint("被动模式，无登录操作，无验证码绕过，所有请求均限速并写入本地 SQLite。", :muted),
         "超长中文内容" * 12
       ],
-      title: theme.paint("混天绫 · TEST", :brand),
+      title: theme.paint("红绫 · TEST", :brand),
       right_title: ui.pill("仅被动查询", :pill_brand),
       width: 64,
       indent: 0
     )
     widths = box.lines(chomp: true).map { |line| theme.visible_width(line) }
     assert_equal [64], widths.uniq, box
-    assert_includes theme.strip_ansi(box), "混天绫"
+    assert_includes theme.strip_ansi(box), "红绫"
     assert_includes box, "\e["
   end
 
   def test_status_badges_table_compact_grid_and_duration
-    theme = HunTian::UI::Theme.new(color: false, unicode: true, io: StringIO.new)
-    ui = HunTian::UI::Renderer.new(theme: theme)
+    theme = HongLing::UI::Theme.new(color: false, unicode: true, io: StringIO.new)
+    ui = HongLing::UI::Renderer.new(theme: theme)
     assert_equal " ✔ FOUND ", ui.status_badge("FOUND")
     assert_equal " ▲ GATED_MANUAL ", ui.status_badge("GATED_MANUAL")
     table = ui.table(%w[NAME COUNT], [["alpha", "1"], ["中文名", "22"]], align: [:left, :right])
@@ -72,11 +72,11 @@ class ReportTest < Minitest::Test
       target_value: "blue", first_seen: Time.utc(2026, 12, 20, 1, 0, 12), last_seen: Time.utc(2026, 12, 20, 1, 0, 12),
       raw_meta: { "http_status" => 200 }
     }
-    HunTian::Models::Result.new(**defaults.merge(attrs))
+    HongLing::Models::Result.new(**defaults.merge(attrs))
   end
 
   def build_outcome(lang = "en")
-    seed = HunTian::Models::Seed.new(username: "blue", domain: "example.com")
+    seed = HongLing::Models::Seed.new(username: "blue", domain: "example.com")
     results = [
       result(status: "FOUND", source: "sherlock", platform: "GitHub", title: "blue", profile_url: "https://github.com/blue/beta", confidence: 0.9, evidence: { "blog" => "https://example.com/blog" }),
       result(status: "FOUND", source: "cn_social", category: "username", subcategory: "cn_social", platform: "gitee", title: "Gitee 码云", profile_url: "https://gitee.com/blue", confidence: 0.95),
@@ -90,7 +90,7 @@ class ReportTest < Minitest::Test
       result(status: "SKIPPED", source: "sherlock", platform: "TikTok", title: "TikTok", confidence: 0.0, evidence: { "reason" => "regex_mismatch" }),
       result(status: "ERROR", source: "github_api", category: "public_code", platform: "github", title: "GitHub error", confidence: 0.0, evidence: { "error" => "upstream boom" })
     ]
-    run = HunTian::Models::Run.new(
+    run = HongLing::Models::Run.new(
       id: "run_20261220T010000Z_abc123", started_at: Time.utc(2026, 12, 20, 1, 0, 0), finished_at: Time.utc(2026, 12, 20, 1, 0, 12),
       status: "completed", locale: lang, seed: seed, categories: %w[username domain_dns], previous_run_id: "run_prev",
       options: { "scope" => { "allow_domains" => [], "deny_domains" => [], "excluded_saas_domains" => ["github.io"] } }
@@ -99,24 +99,24 @@ class ReportTest < Minitest::Test
       result(status: "GATED_MANUAL", source: "sherlock", platform: "GitHub", title: "GitHub", profile_url: "https://github.com/blue/beta", confidence: 0.3),
       result(status: "FOUND", source: "sherlock", platform: "Vanished", title: "Vanished", profile_url: "https://vanished.test/blue", confidence: 0.9)
     ]
-    diff = HunTian::Pipeline::Diff.between(previous, results, previous_run_id: "run_prev")
+    diff = HongLing::Pipeline::Diff.between(previous, results, previous_run_id: "run_prev")
     run.summary = {
       "total" => 6, "found" => 2, "gated_manual" => 1, "not_found" => 1, "error" => 1, "skipped" => 1,
       "new_findings" => diff.new_count
     }
-    graph = HunTian::Correlation::GraphBuilder.new(seed: seed, results: results).build
-    correlations = HunTian::Correlation::Analyzer.summarize(graph)
-    HunTian::Pipeline::Outcome.new(
+    graph = HongLing::Correlation::GraphBuilder.new(seed: seed, results: results).build
+    correlations = HongLing::Correlation::Analyzer.summarize(graph)
+    HongLing::Pipeline::Outcome.new(
       run: run, results: results, graph: graph, diff: diff, correlations: correlations, previous_run: nil,
-      categories: run.categories, reports: { "json" => "/tmp/huntian-run.json", "md" => "/tmp/huntian-run.md" }
+      categories: run.categories, reports: { "json" => "/tmp/hongling-run.json", "md" => "/tmp/hongling-run.md" }
     )
   end
 
   def test_json_report_contains_schema_summary_diff_graph_and_next_steps
-    catalog = HunTian::Collectors::OsintFramework::Catalog.load_default
+    catalog = HongLing::Collectors::OsintFramework::Catalog.load_default
     outcome = build_outcome("en")
-    payload = HunTian::Report::JsonReport.build(outcome, catalog: catalog, generated_at: Time.utc(2026, 12, 20, 2, 0, 0))
-    assert_equal "huntian.report.v1", payload["schema"]
+    payload = HongLing::Report::JsonReport.build(outcome, catalog: catalog, generated_at: Time.utc(2026, 12, 20, 2, 0, 0))
+    assert_equal "hongling.report.v1", payload["schema"]
     assert_equal "2026-12-20T02:00:00Z", payload["generated_at"]
     assert_equal 6, payload["summary"]["total"]
     assert_equal 2, payload["summary"]["FOUND"]
@@ -127,13 +127,13 @@ class ReportTest < Minitest::Test
     assert_equal 2, payload["correlations"]["identity_clusters"].first["profile_count"]
     assert_equal ["Username", "Domain Name"], payload["next_steps"].map { |step| step["category"] }
     assert payload["graph"]["nodes"].any? { |node| node["id"] == "profile:github:https://github.com/blue/beta" }
-    parsed = JSON.parse(HunTian::Report::JsonReport.render(outcome, catalog: catalog))
-    assert_equal "huntian.report.v1", parsed["schema"]
+    parsed = JSON.parse(HongLing::Report::JsonReport.render(outcome, catalog: catalog))
+    assert_equal "hongling.report.v1", parsed["schema"]
   end
 
   def test_csv_report_has_stable_headers_and_rows
-    csv = CSV.parse(HunTian::Report::CsvReport.render(build_outcome), headers: true)
-    assert_equal HunTian::Report::CsvReport::HEADERS, csv.headers
+    csv = CSV.parse(HongLing::Report::CsvReport.render(build_outcome), headers: true)
+    assert_equal HongLing::Report::CsvReport::HEADERS, csv.headers
     assert_equal 6, csv.size
     gated = csv.find { |row| row["status"] == "GATED_MANUAL" }
     assert_equal "weibo", gated["platform"]
@@ -143,9 +143,9 @@ class ReportTest < Minitest::Test
   end
 
   def test_markdown_report_english_and_chinese_sections
-    catalog = HunTian::Collectors::OsintFramework::Catalog.load_default
-    en = HunTian::Report::MarkdownReport.new(build_outcome("en"), catalog: catalog, generated_at: Time.utc(2026, 12, 20, 2, 0, 0)).render
-    assert_includes en, "# HunTian Investigation Brief"
+    catalog = HongLing::Collectors::OsintFramework::Catalog.load_default
+    en = HongLing::Report::MarkdownReport.new(build_outcome("en"), catalog: catalog, generated_at: Time.utc(2026, 12, 20, 2, 0, 0)).render
+    assert_includes en, "# HongLing Investigation Brief"
     assert_includes en, "## New findings since previous run"
     assert_includes en, "### Status upgrades"
     assert_includes en, "### No longer confirmed"
@@ -160,10 +160,10 @@ class ReportTest < Minitest::Test
     assert_includes en, "1 skipped check(s): TikTok(blue)"
     assert_includes en, "[Domain Dossier](https://centralops.net/co/DomainDossier.aspx)"
     assert_includes en, "1500+ websites" if false
-    assert_includes en, "Generated locally by HunTian"
+    assert_includes en, "Generated locally by HongLing"
 
-    zh = HunTian::Report::MarkdownReport.new(build_outcome("zh"), catalog: catalog, generated_at: Time.utc(2026, 12, 20, 2, 0, 0)).render
-    assert_includes zh, "# HunTian 调查简报"
+    zh = HongLing::Report::MarkdownReport.new(build_outcome("zh"), catalog: catalog, generated_at: Time.utc(2026, 12, 20, 2, 0, 0)).render
+    assert_includes zh, "# HongLing 调查简报"
     assert_includes zh, "## 自上次运行以来的新增发现"
     assert_includes zh, "## 高置信度关联"
     assert_includes zh, "## 实体关系图"
@@ -176,11 +176,11 @@ class ReportTest < Minitest::Test
 
   def test_markdown_baseline_run_and_no_new_findings
     outcome = build_outcome("en")
-    baseline_diff = HunTian::Pipeline::Diff.between(nil, outcome.results, previous_run_id: nil)
+    baseline_diff = HongLing::Pipeline::Diff.between(nil, outcome.results, previous_run_id: nil)
     outcome.diff = baseline_diff
     outcome.run.previous_run_id = nil
     outcome.run.summary["new_findings"] = 0
-    md = HunTian::Report::MarkdownReport.new(outcome, generated_at: Time.utc(2026, 12, 20, 2, 0, 0)).render
+    md = HongLing::Report::MarkdownReport.new(outcome, generated_at: Time.utc(2026, 12, 20, 2, 0, 0)).render
     assert_includes md, "this brief is the baseline"
     assert_includes md, "## OSINT Framework Next Pivots"
     assert_includes md, "—" # next steps no catalog
@@ -189,35 +189,35 @@ class ReportTest < Minitest::Test
   def test_exporter_writes_files_and_normalizes_formats
     with_tmpdir do |dir|
       outcome = build_outcome("zh")
-      catalog = HunTian::Collectors::OsintFramework::Catalog.load_default
-      exporter = HunTian::Report::Exporter.new(catalog: catalog, generated_at: Time.utc(2026, 12, 20, 2, 0, 0))
+      catalog = HongLing::Collectors::OsintFramework::Catalog.load_default
+      exporter = HongLing::Report::Exporter.new(catalog: catalog, generated_at: Time.utc(2026, 12, 20, 2, 0, 0))
       written = exporter.export(outcome, formats: "json,md,markdown,csv", out_dir: File.join(dir, "reports"))
       assert_equal %w[csv json md], written.keys.sort
       assert_equal written, outcome.reports
       written.each_value { |path| assert File.file?(path) }
-      assert_includes File.read(written["md"]), "HunTian 调查简报"
-      assert_equal "huntian.report.v1", JSON.parse(File.read(written["json"]))["schema"]
+      assert_includes File.read(written["md"]), "HongLing 调查简报"
+      assert_equal "hongling.report.v1", JSON.parse(File.read(written["json"]))["schema"]
       assert_equal({}, exporter.export(outcome, formats: "none", out_dir: dir))
-      assert_raises(HunTian::UsageError) { HunTian::Report::Exporter.normalize_formats("json,pdf") }
-      assert_equal [], HunTian::Report::Exporter.normalize_formats("none")
-      assert_equal [], HunTian::Report::Exporter.normalize_formats("")
+      assert_raises(HongLing::UsageError) { HongLing::Report::Exporter.normalize_formats("json,pdf") }
+      assert_equal [], HongLing::Report::Exporter.normalize_formats("none")
+      assert_equal [], HongLing::Report::Exporter.normalize_formats("")
     end
   end
 
   def test_terminal_report_groups_statuses_and_is_bilingual
-    theme_en = HunTian::UI::Theme.new(io: StringIO.new, color: false, unicode: true)
-    en = HunTian::Report::TerminalReport.new(theme: theme_en, lang: "en").render(build_outcome("en"))
+    theme_en = HongLing::UI::Theme.new(io: StringIO.new, color: false, unicode: true)
+    en = HongLing::Report::TerminalReport.new(theme: theme_en, lang: "en").render(build_outcome("en"))
     %w[FOUND GATED_MANUAL ERROR SKIPPED NOT_FOUND].each { |status| assert_includes en, status }
-    assert_includes en, "HUNTIAN PASSIVE SCAN"
+    assert_includes en, "HONGLING PASSIVE SCAN"
     assert_includes en, "New since previous run"
     assert_includes en, "GATED_MANUAL → FOUND"
     assert_includes en, "https://weibo.com/n/blue"
-    assert_includes en, "/tmp/huntian-run.json"
+    assert_includes en, "/tmp/hongling-run.json"
     assert_includes en, "PLATFORM / SOURCE"
 
-    theme_zh = HunTian::UI::Theme.new(io: StringIO.new, color: false, unicode: true)
-    zh = HunTian::Report::TerminalReport.new(theme: theme_zh, lang: "zh").render(build_outcome("zh"))
-    assert_includes zh, "混天绫被动调查"
+    theme_zh = HongLing::UI::Theme.new(io: StringIO.new, color: false, unicode: true)
+    zh = HongLing::Report::TerminalReport.new(theme: theme_zh, lang: "zh").render(build_outcome("zh"))
+    assert_includes zh, "红绫被动调查"
     assert_includes zh, "自上次运行以来的新增发现"
     assert_includes zh, "平台 / 来源"
     assert_includes zh, "已取消" if false
