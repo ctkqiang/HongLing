@@ -474,6 +474,8 @@ module HunTian
       "tui.scan.progress.none" => "Waiting for the first finding…",
       "tui.scan.progress.stopping" => "Stopping workers and saving partial results…",
       "tui.scan.status.completed" => "Scan complete",
+      "tui.scan.status.running" => "Scanning…",
+      "tui.results.empty_hint" => "Press 1 to open the scan form, then Ctrl+R to run.",
       "tui.scan.status.cancelled" => "Scan cancelled — partial results saved",
       "tui.scan.status.failed" => "Scan failed",
       "tui.scan.finished_hint" => "Press Tab for the entity graph or 1-6 to switch views.",

@@ -474,6 +474,8 @@ module HunTian
       "tui.scan.progress.none" => "等待首条发现…",
       "tui.scan.progress.stopping" => "正在停止工作线程并保存部分结果…",
       "tui.scan.status.completed" => "扫描完成",
+      "tui.scan.status.running" => "正在扫描…",
+      "tui.results.empty_hint" => "按 1 返回扫描表单，再按 Ctrl+R 开始扫描。",
       "tui.scan.status.cancelled" => "扫描已取消，已保存部分结果",
       "tui.scan.status.failed" => "扫描失败",
       "tui.scan.finished_hint" => "按 Tab 查看实体关系图，或按 1-6 切换视图。",

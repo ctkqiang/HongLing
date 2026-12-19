@@ -1,0 +1,321 @@
+# frozen_string_literal: true
+
+require "test_helper"
+
+module TuiDemoHelpers
+  def demo_outcome(lang: "en", run_id: "run_20261220T010000Z_abc123")
+    seed = HunTian::Models::Seed.new(username: "blue", domain: "example.com")
+    results = [
+      HunTian::Models::Result.new(
+        status: "FOUND", kind: "profile", source: "sherlock", category: "username", platform: "GitHub",
+        target_type: "username", target_value: "blue", title: "blue", profile_url: "https://github.com/blue",
+        confidence: 0.9, raw_meta: { "http_status" => 200, "method" => "HEAD", "cache_hit" => false },
+        evidence: { "login" => "blue", "name" => "Blue Investigator", "company" => "@Acme Corp", "blog" => "https://example.com/blog", "followers" => 128 },
+        first_seen: Time.utc(2026, 12, 20, 1, 0, 10), last_seen: Time.utc(2026, 12, 20, 1, 0, 12)
+      ),
+      HunTian::Models::Result.new(
+        status: "FOUND", kind: "profile", source: "cn_social", category: "username", subcategory: "cn_social", platform: "gitee",
+        target_type: "username", target_value: "blue", title: "Gitee 码云", profile_url: "https://gitee.com/blue", confidence: 0.95,
+        evidence: { "login" => "blue", "name" => "Blue", "public_repos" => 6 }, raw_meta: { "http_status" => 200 },
+        first_seen: Time.utc(2026, 12, 20, 1, 0, 10), last_seen: Time.utc(2026, 12, 20, 1, 0, 12)
+      ),
+      HunTian::Models::Result.new(
+        status: "FOUND", kind: "profile", source: "cn_social", category: "username", subcategory: "cn_social", platform: "bilibili",
+        target_type: "username", target_value: "blue", title: "Bilibili 哔哩哔哩", profile_url: "https://space.bilibili.com/42", confidence: 0.9,
+        evidence: { "mid" => "42", "name" => "blue", "fans" => 5 }, raw_meta: { "http_status" => 200 },
+        first_seen: Time.utc(2026, 12, 20, 1, 0, 10), last_seen: Time.utc(2026, 12, 20, 1, 0, 12)
+      ),
+      HunTian::Models::Result.new(
+        status: "GATED_MANUAL", kind: "manual", source: "cn_social", category: "username", subcategory: "cn_social", platform: "weibo",
+        target_type: "username", target_value: "blue", title: "Weibo 微博", profile_url: "https://weibo.com/n/blue", confidence: 0.3,
+        evidence: { "gate_reason" => "weibo_visitor_wall", "http_status" => 200, "note" => "Weibo redirected the anonymous request to Sina Visitor System" },
+        dorks: [
+          { "engine" => "weibo_search", "label" => "微博用户搜索", "url" => "https://s.weibo.com/user?q=blue" },
+          { "engine" => "baidu", "label" => "百度", "url" => "https://www.baidu.com/s?wd=site%3Aweibo.com+blue" },
+          { "engine" => "google", "label" => "Google", "url" => "https://www.google.com/search?q=site%3Aweibo.com+blue" }
+        ],
+        raw_meta: { "http_status" => 200, "final_url" => "https://passport.weibo.com/visitor/visitor", "probe_performed" => true },
+        first_seen: Time.utc(2026, 12, 20, 1, 0, 10), last_seen: Time.utc(2026, 12, 20, 1, 0, 12)
+      ),
+      HunTian::Models::Result.new(
+        status: "GATED_MANUAL", kind: "manual", source: "cn_social", category: "username", subcategory: "cn_social", platform: "xiaohongshu",
+        target_type: "username", target_value: "blue", title: "Xiaohongshu 小红书", profile_url: "https://www.xiaohongshu.com/search_result?keyword=blue", confidence: 0.3,
+        evidence: { "gate_reason" => "xiaohongshu_login_or_antibot_wall" }, dorks: [{ "engine" => "baidu", "label" => "百度", "url" => "https://www.baidu.com/s?wd=site%3Axiaohongshu.com+blue" }],
+        raw_meta: { "http_status" => 200 }, first_seen: Time.utc(2026, 12, 20, 1, 0, 10), last_seen: Time.utc(2026, 12, 20, 1, 0, 12)
+      ),
+      HunTian::Models::Result.new(
+        status: "NOT_FOUND", kind: "profile", source: "sherlock", category: "username", platform: "GitLab",
+        target_type: "username", target_value: "blue", title: "GitLab", confidence: 0.0, evidence: { "http_status" => 404 },
+        raw_meta: { "http_status" => 200 }, first_seen: Time.utc(2026, 12, 20, 1, 0, 10), last_seen: Time.utc(2026, 12, 20, 1, 0, 12)
+      ),
+      HunTian::Models::Result.new(
+        status: "ERROR", kind: "other", source: "github_api", category: "public_code", platform: "github",
+        target_type: "username", target_value: "blue", title: "GitHub error", confidence: 0.0,
+        evidence: { "error" => "upstream timeout after 3 attempts" }, first_seen: Time.utc(2026, 12, 20, 1, 0, 10), last_seen: Time.utc(2026, 12, 20, 1, 0, 12)
+      )
+    ]
+    run = HunTian::Models::Run.new(
+      id: run_id, started_at: Time.utc(2026, 12, 20, 1, 0, 0), finished_at: Time.utc(2026, 12, 20, 1, 0, 12),
+      status: "completed", locale: lang, seed: seed, categories: %w[username domain_dns], previous_run_id: "run_prev",
+      summary: { "total" => 7, "found" => 3, "gated_manual" => 2, "not_found" => 1, "error" => 1, "skipped" => 0, "new_findings" => 2 }
+    )
+    previous = [
+      HunTian::Models::Result.new(status: "GATED_MANUAL", kind: "profile", source: "sherlock", category: "username", platform: "GitHub", target_type: "username", target_value: "blue", title: "GitHub", profile_url: "https://github.com/blue", confidence: 0.3),
+      HunTian::Models::Result.new(status: "FOUND", kind: "profile", source: "sherlock", category: "username", platform: "Vanished", target_type: "username", target_value: "blue", title: "Vanished", profile_url: "https://vanished.test/blue", confidence: 0.9)
+    ]
+    diff = HunTian::Pipeline::Diff.between(previous, results, previous_run_id: "run_prev")
+    run.summary["new_findings"] = diff.new_count
+    graph = HunTian::Correlation::GraphBuilder.new(seed: seed, results: results).build
+    correlations = HunTian::Correlation::Analyzer.summarize(graph)
+    HunTian::Pipeline::Outcome.new(run: run, results: results, graph: graph, diff: diff, correlations: correlations, previous_run: nil, categories: run.categories, reports: {})
+  end
+
+  def new_model(dir, lang: "en", cols: 112, rows: 34)
+    config = build_config(dir)
+    workspace = HunTian::Store::Workspace.new(config).open
+    model = HunTian::TUI::Model.new(config: config, workspace: workspace, lang: lang, env: {}, cols: cols, rows: rows)
+    [model, workspace, config]
+  end
+
+  def render_frame(model, cols: model.cols, rows: model.rows)
+    HunTian::TUI::Renderer.new(model, cols: cols, rows: rows, color: true).render
+  end
+
+  def strip_ansi(text)
+    HunTian::UI::Theme.strip_ansi(text)
+  end
+
+  def assert_frame_geometry(frame, cols, rows)
+    raw_lines = frame.split("\r\n", -1)
+    assert_equal rows, raw_lines.length, "frame should have exactly #{rows} lines"
+    raw_lines.each_with_index do |line, index|
+      width = HunTian::UI::Theme.display_width(line)
+      assert_equal cols, width, "line #{index} width mismatch:\n#{strip_ansi(line)}"
+    end
+  end
+end
+
+class TuiRendererTest < Minitest::Test
+  include TuiDemoHelpers
+
+  def test_scan_tab_frame_renders_bilingual_chrome_form_scope_and_workspace
+    with_tmpdir do |dir|
+      model, ws, = new_model(dir, lang: "en")
+      frame = render_frame(model)
+      assert_frame_geometry(frame, 112, 34)
+      plain = strip_ansi(frame)
+      %w[HUNTIAN Scan Results Graph Runs Catalog Settings PASSIVE\ ONLY].each { |text| assert_includes plain, text }
+      assert_includes plain, "New passive investigation"
+      assert_includes plain, "Username / handle"
+      assert_includes plain, "China platform module"
+      assert_includes plain, "Run passive scan"
+      assert_includes plain, "Scope & OPSEC"
+      assert_includes plain, "Workspace"
+      assert_includes plain, "OSINT Framework tools"
+      assert_includes plain, "1170"
+      assert_includes plain, "481"
+      assert_includes plain, "混天绫"
+
+      zh_model, = new_model(File.join(dir, "zh"), lang: "zh")
+      zh_plain = strip_ansi(render_frame(zh_model))
+      assert_includes zh_plain, "新建被动调查"
+      assert_includes zh_plain, "仅被动查询"
+      assert_includes zh_plain, "用户名 / 账号"
+      assert_includes zh_plain, "中国社交平台模块"
+      ws.close
+    end
+  end
+
+  def test_editing_form_and_validation_flash
+    with_tmpdir do |dir|
+      model, ws, = new_model(dir)
+      model.handle_key("\x12")
+      assert_includes model.flash[:text], "at least one seed"
+      model.handle_key("\r")
+      refute_nil model.editing
+      "blue".each_char { |ch| model.handle_key(ch) }
+      model.handle_key("\x7f")
+      model.handle_key("e")
+      model.handle_key("\r")
+      assert_nil model.editing
+      assert_equal "blue", model.form_inputs[:username]
+      model.handle_key("\e[B")
+      assert_equal 1, model.form_cursor
+      "示例".each_char { |ch| model.handle_key(ch) }
+      model.handle_key("\r")
+      assert_equal "示例", model.form_inputs[:domain]
+      frame = strip_ansi(render_frame(model))
+      assert_includes frame, "blue"
+      assert_includes frame, "示例"
+      ws.close
+    end
+  end
+
+  def test_results_tab_frame_filter_copy_and_detail_scroll
+    with_tmpdir do |dir|
+      model, ws, = new_model(dir)
+      outcome = demo_outcome
+      model.adopt_outcome(outcome)
+      assert_equal :results, model.tab
+      frame = render_frame(model)
+      assert_frame_geometry(frame, 112, 34)
+      plain = strip_ansi(frame)
+      assert_includes plain, "Run run_20261220T010000Z_abc123"
+      assert_includes plain, "FOUND 3"
+      assert_includes plain, "GATED_MANUAL 2"
+      assert_includes plain, "GitHub"
+      assert_includes plain, "+5 new"
+      assert_includes plain, "Finding detail"
+      assert_includes plain, "profile"
+      assert_includes plain, "Evidence"
+      assert_includes plain, "confidence"
+      assert_includes plain, "http_status"
+
+      model.handle_key("f")
+      assert_equal "FOUND", HunTian::TUI::Model::STATUS_FILTERS[model.filter_index]
+      assert_equal 3, model.filtered_results.length
+      model.handle_key("f")
+      assert_equal "GATED_MANUAL", HunTian::TUI::Model::STATUS_FILTERS[model.filter_index]
+      assert_equal 2, model.filtered_results.length
+      model.handle_key("\e[B")
+      assert_equal 1, model.result_cursor
+      plain = strip_ansi(render_frame(model))
+      assert_includes plain, "xiaohongshu_login_or_antibot_wall"
+      assert_includes plain, "Manual verification links"
+      assert_includes plain, "Raw response metadata"
+      model.handle_key("\e[6~")
+      assert_operator model.detail_scroll, :>=, 8
+      model.handle_key("y")
+      refute_nil model.flash
+      ws.close
+    end
+  end
+
+  def test_graph_runs_catalog_settings_help_and_small_terminal
+    with_tmpdir do |dir|
+      model, ws, config = new_model(dir)
+      outcome = demo_outcome
+      ws.runs.create(outcome.run)
+      outcome.run.summary = outcome.counts
+      ws.finalize_run(run: outcome.run, results: outcome.results, graph: outcome.graph)
+      ws.finalize_run(run: model.outcome.run, results: [], graph: HunTian::Models::Graph.new) if false
+      model.adopt_outcome(outcome)
+      model.refresh_runs!
+
+      model.handle_key("3")
+      assert_equal :graph, model.tab
+      plain = strip_ansi(render_frame(model))
+      assert_includes plain, "Identity clusters"
+      assert_includes plain, "High-confidence cross-links"
+      assert_includes plain, "Entities"
+      assert_includes plain, "HAS_PROFILE"
+      assert_includes plain, "Domain"
+      model.handle_key("\e[B")
+      assert_equal 1, model.graph_scroll
+
+      model.handle_key("4")
+      assert_equal :runs, model.tab
+      plain = strip_ansi(render_frame(model))
+      assert_includes plain, "RUN HISTORY"
+      assert_includes plain, outcome.run.id
+      assert_includes plain, "Run detail"
+      assert_includes plain, "blue"
+      model.handle_key("\r")
+      assert_equal :results, model.tab
+      assert_equal outcome.run.id, model.outcome.run.id
+      model.handle_key("4")
+      model.handle_key("e")
+      assert_includes model.flash[:text], ".md"
+      assert File.file?(File.join(config.reports_dir, "huntian-#{outcome.run.id}.md"))
+
+      model.handle_key("5")
+      assert_equal :catalog, model.tab
+      plain = strip_ansi(render_frame(model))
+      assert_includes plain, "Tools in Username"
+      assert_includes plain, "Domain Name"
+      assert_includes plain, "Username"
+      assert_includes plain, "WhatsMyName"
+      model.handle_key("\e[B")
+      assert_equal 1, model.catalog_cursor
+      model.handle_key("\e[6~")
+      assert_equal 3, model.catalog_tool_scroll
+      plain = strip_ansi(render_frame(model))
+      assert_includes plain, "Tools in"
+
+      model.handle_key("6")
+      assert_equal :settings, model.tab
+      plain = strip_ansi(render_frame(model))
+      assert_includes plain, "Interface language"
+      assert_includes plain, "Proxy URL"
+      assert_includes plain, "Worker concurrency"
+      assert_includes plain, "Data directory"
+      assert_includes plain, "Config file"
+      model.handle_key("\r")
+      assert_equal "zh", model.lang
+      assert_equal "zh", config.language
+      plain = strip_ansi(render_frame(model))
+      assert_includes plain, "界面语言"
+      assert_includes plain, "代理地址"
+      model.handle_key("\e[B")
+      assert_equal 1, model.settings_cursor
+      model.handle_key("\r")
+      assert_equal :proxy, model.settings_editing
+      "socks5://127.0.0.1:1080".each_char { |ch| model.handle_key(ch) }
+      model.handle_key("\r")
+      assert_nil model.settings_editing
+      assert_equal "socks5://127.0.0.1:1080", config.proxy
+      reloaded = HunTian::Config.new(path: config.path, env: {})
+      assert_equal "socks5://127.0.0.1:1080", reloaded.proxy
+      assert_equal "zh", reloaded.language
+
+      model.handle_key("j")
+      model.handle_key("j")
+      assert_equal 3, model.settings_cursor
+      before_rate = config.get("network.per_host_rps")
+      model.handle_key("\e[C")
+      assert_operator config.get("network.per_host_rps"), :>, before_rate
+
+      model.handle_key("\t")
+      assert_equal :scan, model.tab
+      model.handle_key("?")
+      assert model.help_open
+      plain = strip_ansi(render_frame(model))
+      assert_includes plain, "Keyboard reference" if model.lang == "en"
+      assert_includes plain, "快捷键说明"
+      model.handle_key("x")
+      refute model.help_open
+
+      small = render_frame(model, cols: 80, rows: 20)
+      assert_includes strip_ansi(small), "92×28"
+      ws.close
+    end
+  end
+
+  def test_scan_progress_events_and_completion_flow
+    with_tmpdir do |dir|
+      model, ws, = new_model(dir)
+      outcome = demo_outcome
+      model.handle_event([:run_started, { "run" => outcome.run }])
+      model.instance_variable_set(:@scanning, true)
+      model.instance_variable_set(:@scan_status, :running)
+      model.handle_event([:phase, { "stage" => "collect", "total" => 12, "workers" => 4 }])
+      model.handle_event([:job_done, { "stage" => "collect", "job" => "j1" }])
+      model.handle_event([:result, { "result" => outcome.results[0] }])
+      model.handle_event([:result, { "result" => outcome.results[3] }])
+      frame = render_frame(model)
+      assert_frame_geometry(frame, 112, 34)
+      plain = strip_ansi(frame)
+      assert_includes plain, "Scan in progress"
+      assert_includes plain, "1/12"
+      assert_includes plain, "Live findings"
+      assert_includes plain, "GATED"
+      model.handle_event([:finished, { "outcome" => outcome }])
+      model.handle_event([:done, outcome])
+      refute model.scanning
+      assert_equal :results, model.tab
+      assert_equal outcome, model.outcome
+      assert_equal "completed", model.scan_status.to_s
+      ws.close
+    end
+  end
+end
