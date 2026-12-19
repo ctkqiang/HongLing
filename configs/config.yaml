@@ -1,0 +1,91 @@
+# HunTian（混天绫）示例配置。
+# 复制到 ~/.config/huntian/config.yaml（Windows 为 %APPDATA%\huntian\config.yaml），
+# 或通过 `huntian config set <key> <value>` / TUI 设置页修改。中文与英文界面共用同一份配置。
+#
+# language 支持 zh / en；留空时首次交互运行会询问并保存选择，非交互运行从 HUNTIAN_LANG / LANG 推断。
+language: zh
+
+# 留空表示使用配置文件所在目录下的 data/ 目录；也可用 HUNTIAN_DATA_DIR 或 --data-dir 覆盖。
+data_dir: ~/.config/huntian/data
+
+# 声明式收集器目录（YAML/JSON，新增文件无需重新编译）。
+collectors_dir: ~/.config/huntian/collectors
+
+# 可选：自定义 Sherlock 兼容站点清单；留空使用 gem 内置的 data/sites.json（481 个站点）。
+sites_file:
+
+network:
+  timeout: 10                # 单次请求读取超时（秒）
+  open_timeout: 5            # 建立连接超时（秒）
+  retries: 2                 # 429/5xx/网络错误重试次数
+  backoff_base: 0.4          # 指数退避基数（秒）
+  backoff_max: 8.0           # 单次退避上限（秒）
+  concurrency: 12            # 工作线程数
+  per_host_rps: 1.0          # 单主机请求速率（次/秒），令牌桶限流
+  max_body_bytes: 2097152    # 单个响应最多读取 2 MiB，超出部分丢弃并标记 truncated
+  cache_ttl: 43200           # 响应缓存有效期（秒），默认 12 小时
+  offline: false             # true 时只读本地缓存，不打开任何套接字
+  refresh: false             # true 时忽略未过期缓存重新请求
+  proxy:                     # 可选：http://、https://、socks5://、socks5h://，凭据不会写入报告
+  user_agent: "HunTian/0.1.0 (passive OSINT; +https://github.com/ctkqiang/HongLing)"
+  dns_servers: []            # 留空使用系统 DNS；也可填写 ["1.1.1.1", "8.8.8.8"]
+
+scan:
+  categories: [all]          # all 或 username, domain_dns, ip_infra, archives, public_code, email_metadata 的组合
+  cn_social: true            # 微博、微信、小红书、抖音、哔哩哔哩、知乎、贴吧、掘金、CSDN、Gitee
+  global_social: true        # 兼容 Sherlock 的全球站点检查
+  include_nsfw: false        # 是否包含清单中标记 isNSFW 的站点
+  max_ct_subdomains: 80      # crt.sh 子域名结果上限
+  max_subdomain_resolves: 25 # 对 CT/被动 DNS 发现的子域名做 A/AAAA 解析的数量上限
+  max_passive_dns: 20        # HackerTarget / OTX 被动主机结果上限
+  max_ips: 8                 # 进入 ip_infra 阶段的公网 IP 数量上限
+  max_archive_urls: 20       # Wayback CDX 归档 URL 上限
+  max_repos: 8               # GitHub / GitLab / Gitee 仓库结果上限
+  sites_filter: []           # 只检查名称或 URL 包含这些子串的全球站点，例如 ["GitHub", "GitLab"]
+
+scope:
+  allow_domains: []          # 非空时，调查域名必须落入允许列表（子域名自动匹配）
+  deny_domains: []           # 最高优先级：命中即拒绝
+  allow_usernames: []        # 精确用户名或通配符（如 "blue*"）
+  deny_usernames: ["admin*"]
+  allow_asns: []             # 非空时 ASN 必须被显式允许
+  deny_asns: []
+  excluded_saas_domains:     # 默认排除共享托管/SaaS 根域，避免把第三方平台误当作调查对象资产
+    - amazonaws.com
+    - cloudfront.net
+    - azurewebsites.net
+    - cloudapp.azure.com
+    - googleusercontent.com
+    - github.io
+    - gitlab.io
+    - gitee.io
+    - vercel.app
+    - netlify.app
+    - herokuapp.com
+    - pages.dev
+    - workers.dev
+    - sharepoint.com
+    - notion.site
+    - wixsite.com
+    - blogspot.com
+    - wordpress.com
+    - tumblr.com
+    - medium.com
+    - substack.com
+    - fandom.com
+    - readthedocs.io
+    - fly.dev
+    - onrender.com
+    - railway.app
+    - glitch.me
+    - repl.co
+
+enrichment:
+  github_token_env: GITHUB_TOKEN    # 可选：仅读取环境变量，用于提高 GitHub 匿名配额，不写入报告
+  hibp_api_key_env: HIBP_API_KEY    # 可选：配置后启用 Have I Been Pwned 泄露查询钩子
+  otx_api_key_env: OTX_API_KEY      # 可选：AlienVault OTX 被动 DNS 密钥
+  otx_enabled: false                # OTX 默认关闭；启用且缺少密钥时会输出 GATED_MANUAL 提示
+
+output:
+  formats: [md, json]        # 可选 json, csv, md；none 表示不写文件
+  dir: reports               # 相对数据目录；也可写绝对路径

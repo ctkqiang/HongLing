@@ -1,0 +1,70 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.4"
+          bundler-cache: true
+      - run: bundle exec rake test
+
+  release:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.4"
+          bundler-cache: true
+      - name: Build gem
+        id: gem
+        run: |
+          gem build huntian.gemspec
+          echo "file=$(ls huntian-*.gem | head -1)" >> "$GITHUB_OUTPUT"
+          echo "version=$(ruby -Ilib -e 'require "huntian/version"; print HunTian::VERSION')" >> "$GITHUB_OUTPUT"
+      - name: Build Debian package
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y dpkg-dev
+          bash packaging/debian/build.sh
+      - name: Publish to RubyGems
+        if: ${{ secrets.RUBYGEMS_API_KEY != '' }}
+        env:
+          GEM_HOST_API_KEY: ${{ secrets.RUBYGEMS_API_KEY }}
+        run: gem push "${{ steps.gem.outputs.file }}"
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            ${{ steps.gem.outputs.file }}
+            dist/*.deb
+      - name: Update Homebrew formula checksum
+        env:
+          VERSION: ${{ steps.gem.outputs.version }}
+        run: |
+          URL="https://github.com/${GITHUB_REPOSITORY}/archive/refs/tags/v${VERSION}.tar.gz"
+          SHA="$(curl -fsSL "$URL" | shasum -a 256 | awk '{print $1}')"
+          sed -i -E "s|url \".*archive/refs/tags/v[^\"]+\"|url \"${URL}\"|" Formula/huntian.rb
+          sed -i -E "s|sha256 \"[a-f0-9]{64}\"|sha256 \"${SHA}\"|" Formula/huntian.rb
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Formula/huntian.rb
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(release): refresh Homebrew formula for v${VERSION}"
+            git push origin HEAD:main
+          fi

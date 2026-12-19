@@ -1,0 +1,39 @@
+# 声明式收集器示例：把本文件复制到 <数据目录>/collectors/ 或 ~/.config/huntian/collectors/ 后，
+# `huntian scan --categories public_code --username <handle>` 会自动加载它，无需重新编译。
+#
+# 支持的占位符：{{username}} {{domain}} {{email}} {{org}} {{asn}} {{target}}。
+# 在 URL 中会做百分号/表单编码；在标题、dork 与请求头中按原值替换。
+# 仅支持 GET / HEAD 与被动公开来源；passive: false 会被加载器拒绝。
+name: hackernews_mentions
+category: public_code
+enabled: true
+passive: true
+inputs: [username]
+method: GET
+description:
+  en: "Hacker News stories matching the username via the public Algolia API"
+  zh: "通过公开 Algolia API 检索与用户名相关的 Hacker News 帖子"
+url: "https://hn.algolia.com/api/v1/search?query={{username}}&tags=story&hitsPerPage=5"
+headers:
+  Accept: application/json
+response:
+  format: json
+  items_path: hits
+  mappings:
+    title: title
+    url: url
+    evidence: author
+  profile_url_template: "https://news.ycombinator.com/item?id={{objectID}}"
+  title_template: "HN: {{title}}"
+  found_if:
+    field: objectID
+    exists: true
+confidence: 0.7
+max_results: 5
+dorks:
+  - engine: google
+    label: Google
+    url: "https://www.google.com/search?q=site%3Anews.ycombinator.com+%22{{target}}%22"
+  - engine: bing
+    label: Bing
+    url: "https://www.bing.com/search?q=site%3Anews.ycombinator.com+%22{{target}}%22"

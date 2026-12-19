@@ -17,16 +17,21 @@ Gem::Specification.new do |spec|
   spec.license = "MIT"
   spec.required_ruby_version = ">= 3.2.0"
 
-  spec.metadata["homepage_uri"] = spec.homepage
-  spec.metadata["source_code_uri"] = spec.homepage
   spec.metadata["changelog_uri"] = "#{spec.homepage}/blob/main/CHANGELOG.md"
   spec.metadata["rubygems_mfa_required"] = "true"
 
   gemspec = File.basename(__FILE__)
   tracked = IO.popen(%w[git ls-files -z], chdir: __dir__, err: IO::NULL, &:read).split("\x0")
+  # 发布压缩包或直接从源码目录构建时没有 .git 索引，此时退回文件系统扫描，
+  # 保证 `gem build` 在 GitHub Release 源码包与 Homebrew 公式中同样可用。
+  if tracked.empty?
+    tracked = Dir.glob("{exe,lib,data,configs,bin}/**/*", File::FNM_DOTMATCH, base: __dir__)
+                 .select { |file| File.file?(File.join(__dir__, file)) }
+    tracked += %w[LICENSE.txt README.md README_EN.md CHANGELOG.md CODE_OF_CONDUCT.md]
+  end
   spec.files = tracked.reject do |file|
     file == gemspec ||
-      file.start_with?(*%w[bin/ test/ spec/ features/ .github/ packaging/ tools/])
+      file.start_with?(*%w[bin/ test/ spec/ features/ .github/ packaging/ tools/ docs/ Formula/ tmp/])
   end
   spec.bindir = "exe"
   spec.executables = spec.files.grep(%r{\Aexe/}) { |file| File.basename(file) }

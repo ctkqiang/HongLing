@@ -4,7 +4,9 @@ source "https://rubygems.org"
 
 gemspec
 
-gem "irb"
-gem "minitest", "~> 5.16"
-gem "rake", ">= 13.0"
-gem "webrick", "~> 1.8"
+group :development, :test do
+  gem "irb"
+  gem "minitest", "~> 5.16"
+  gem "rake", ">= 13.0"
+  gem "webrick", "~> 1.8"
+end

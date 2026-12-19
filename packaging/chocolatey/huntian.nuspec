@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<package xmlns="http://schemas.microsoft.com/packaging/2015/06/nuspec.xsd">
+  <metadata>
+    <id>huntian</id>
+    <version>0.1.0</version>
+    <title>HunTian (混天绫)</title>
+    <authors>哪吒网络安全的钟智强</authors>
+    <projectUrl>https://github.com/ctkqiang/HongLing</projectUrl>
+    <licenseUrl>https://github.com/ctkqiang/HongLing/blob/main/LICENSE.txt</licenseUrl>
+    <requireLicenseAcceptance>false</requireLicenseAcceptance>
+    <projectSourceUrl>https://github.com/ctkqiang/HongLing</projectSourceUrl>
+    <docsUrl>https://github.com/ctkqiang/HongLing/blob/main/README.md</docsUrl>
+    <tags>osint security passive-recon ruby tui cli chinese-social sherlock</tags>
+    <summary>Passive OSINT investigation pipeline with bilingual CLI and full-screen TUI</summary>
+    <description>
+      HunTian (混天绫) is a strictly passive OSINT investigation pipeline written in Ruby.
+      It combines an OSINT Framework catalog, a Sherlock-compatible global username checker,
+      dedicated Chinese social platform handlers, SQLite provenance and response caching,
+      entity-edge correlation, run diffing, JSON/CSV/Markdown reports and a bilingual
+      English/Chinese CLI and full-screen TUI.
+    </description>
+    <dependencies>
+      <dependency id="ruby" version="3.2.0" />
+    </dependencies>
+  </metadata>
+  <files>
+    <file src="tools\chocolateyinstall.ps1" target="tools\chocolateyinstall.ps1" />
+    <file src="tools\chocolateyuninstall.ps1" target="tools\chocolateyuninstall.ps1" />
+  </files>
+</package>
