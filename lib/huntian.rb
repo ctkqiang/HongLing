@@ -20,6 +20,13 @@ require_relative "huntian/store/result_repository"
 require_relative "huntian/store/graph_repository"
 require_relative "huntian/store/cache_repository"
 require_relative "huntian/store/workspace"
+require_relative "huntian/services/gate_detector"
+require_relative "huntian/collectors/base"
+require_relative "huntian/collectors/dorks"
+require_relative "huntian/collectors/declarative"
+require_relative "huntian/collectors/registry"
+require_relative "huntian/collectors/social/manifest"
+require_relative "huntian/collectors/social/checker"
 
 module HunTian
   # 便捷入口，CLI 与测试都可以直接调用；真正的命令分发在 Application::Main 中实现。
