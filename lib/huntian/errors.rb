@@ -63,6 +63,9 @@ module HunTian
   # 网络或站点清单加载失败。
   class ManifestError < Error; end
 
+  # 公共 DNS 查询失败时抛出，由 DNS 相关收集器转换为 ERROR 结果或解析失败记录。
+  class DnsError < Error; end
+
   # 用户主动取消扫描时用于内部流程控制的信号，不直接展示给用户。
   class ScanCancelled < Error; end
 end

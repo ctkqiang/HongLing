@@ -54,6 +54,29 @@ module HunTian
         end
         self
       end
+
+      # 构建包含全部内置收集器的默认注册表。OTX 被动 DNS 默认关闭，
+      # 只有配置 enrichment.otx_enabled=true 时才会注册，避免每次扫描都产生“缺少密钥”的 GATED 记录。
+      def self.build_default(config: nil, env: ENV)
+        registry = new
+        CnSocial.platforms.each { |platform| registry.register(platform) }
+
+        [
+          DomainDns::Rdap.new, DomainDns::DnsRecords.new, DomainDns::CrtSh.new, DomainDns::HostSearch.new,
+          IpInfra::IpInfra.new, Archives::Wayback.new,
+          PublicCode::Github.new, PublicCode::Gitlab.new, PublicCode::GiteeRepos.new, PublicCode::Npm.new,
+          PublicCode::CratesIo.new, PublicCode::DockerHub.new, PublicCode::GithubOrg.new,
+          EmailMetadata::EmailDns.new, EmailMetadata::EmailFormat.new, EmailMetadata::BreachCheck.new,
+          EmailMetadata::Gravatar.new
+        ].each { |collector| registry.register(collector) }
+
+        if config && config.enrichment["otx_enabled"] == true
+          registry.register(DomainDns::OtxPassiveDns.new)
+        end
+
+        registry.load_declarative(config.collectors_dir) if config
+        registry
+      end
     end
   end
 end

@@ -35,6 +35,62 @@ class FakeHttp
   end
 end
 
+# 测试用的 DNS 替身：按 [名称, 记录类型] 返回预设结果或抛出预设异常。
+class FakeDns
+  def initialize(data = {}, errors = {})
+    @data = data
+    @errors = errors
+  end
+
+  def a(name)
+    fetch(name, :a, [])
+  end
+
+  def aaaa(name)
+    fetch(name, :aaaa, [])
+  end
+
+  def mx(name)
+    fetch(name, :mx, [])
+  end
+
+  def ns(name)
+    fetch(name, :ns, [])
+  end
+
+  def txt(name)
+    fetch(name, :txt, [])
+  end
+
+  def cname(name)
+    fetch(name, :cname, [])
+  end
+
+  def soa(name)
+    fetch(name, :soa, nil)
+  end
+
+  def caa(name)
+    fetch(name, :caa, [])
+  end
+
+  def resolve_ips(name)
+    (a(name) + aaaa(name)).uniq
+  rescue HunTian::DnsError
+    []
+  end
+
+  private
+
+  def fetch(name, type, default)
+    key = "#{name}:#{type}"
+    raise @errors[key] if @errors.key?(key)
+
+    value = @data[[name, type]] || @data[key]
+    value.nil? ? default : value
+  end
+end
+
 module HunTianTestHelpers
   def http_response(status:, body: "", headers: {}, url: "https://example.test/", final_url: nil, method: "GET",
                     from_cache: false, stale: false, attempts: 1, truncated: false, redirects: [])
