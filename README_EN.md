@@ -1,0 +1,587 @@
+# HunTian 混天绫
+
+[![License](https://img.shields.io/badge/license-MIT-FF3B5C)](LICENSE.txt)
+[![Ruby](https://img.shields.io/badge/ruby-3.2%2B-CC342D)](https://www.ruby-lang.org/)
+[![Passive](https://img.shields.io/badge/passive-only-4ADE80)](#scope-guard-passivity-and-opsec)
+[![TUI](https://img.shields.io/badge/interface-CLI%20%2B%20TUI-FFC857)](#tui-console)
+[![Bilingual](https://img.shields.io/badge/language-English%20%2F%20中文-56D4DD)](README.md)
+
+[中文](README.md) | **English**
+
+> **HunTian (混天绫)** is a strictly passive, pure-Ruby OSINT investigation and link-analysis pipeline. It combines the **OSINT Framework** category model, a **Sherlock-compatible** manifest of **481 global sites**, **10 dedicated Chinese platform handlers**, SQLite provenance and raw-response caching, an entity-edge correlation graph, run-to-run diffing, and a bilingual English/Chinese full-screen terminal console into one private-investigator-style workflow.
+
+Unlike a username scanner that only answers “where does this handle exist?”, HunTian connects the **websites, companies, emails, Twitter handles, linked Gravatar accounts, repositories, domains, DNS records, IPs, ASNs, mail providers and archived snapshots** behind each finding into a single graph, then tells you on the next run **what is new, what was upgraded from manual verification to confirmed, and what disappeared**.
+
+![HunTian TUI results view (English)](docs/assets/results-en.png)
+
+---
+
+## Contents
+
+- [Why not another Sherlock](#why-not-another-sherlock)
+- [Features](#features)
+- [TUI console](#tui-console)
+- [Installation](#installation)
+- [Quick start](#quick-start)
+- [Language and first run](#language-and-first-run)
+- [CLI reference](#cli-reference)
+- [Data sources and collectors](#data-sources-and-collectors)
+- [Chinese platform module](#chinese-platform-module)
+- [Pipeline architecture and project layout](#pipeline-architecture-and-project-layout)
+- [Data model and SQLite schema](#data-model-and-sqlite-schema)
+- [Correlation graph and diffing](#correlation-graph-and-diffing)
+- [Reports](#reports)
+- [Configuration](#configuration)
+- [Declarative collectors](#declarative-collectors)
+- [Scope guard, passivity and OPSEC](#scope-guard-passivity-and-opsec)
+- [Development and testing](#development-and-testing)
+- [Packaging and release](#packaging-and-release)
+- [Known limitations](#known-limitations)
+- [Third-party data and licences](#third-party-data-and-licences)
+
+---
+
+## Why not another Sherlock
+
+| Capability | Sherlock | HunTian |
+| --- | --- | --- |
+| Username enumeration | Global site rules | 481 global sites + 10 dedicated Chinese platform handlers |
+| Intelligence categories | Username only | Six OSINT Framework stages: username, domain_dns, ip_infra, archives, public_code, email_metadata |
+| Chinese platforms | Only a few generic rules | Weibo UID normalisation, WeChat Sogou links, Xiaohongshu IDs, Douyin sec_uid, Bilibili public API, Zhihu, Tieba, Juejin, CSDN, Gitee |
+| Login walls / CAPTCHAs | May be misclassified | Structured `GATED_MANUAL` with reason, HTTP metadata and ready-to-open dorks; no invented verdicts |
+| Provenance | Flat result list | SQLite stores raw response bodies, headers, cache keys, `raw_meta`, `first_seen` / `last_seen` |
+| Correlation | None | Entity-edge graph (8 node types, 5 edge types), identity clusters, high-confidence cross-entity links |
+| Repeated runs | Stateless | Every run has a `run_id` and is diffed against the previous run for the same identity |
+| Interface | CLI | Bilingual CLI + pure-Ruby full-screen TUI (tty-reader/tty-screen) + line-console fallback |
+| Reports | CSV/TXT etc. | JSON (`huntian.report.v1`), CSV, bilingual Markdown brief, grouped terminal summary |
+
+> **Strictly passive**: HunTian only accesses public pages, public APIs, public DNS, Certificate Transparency logs and web archives. It never automates logins, stores or replays cookies, uses stolen credentials, solves CAPTCHAs, calls signed private endpoints, or scrapes private WeChat accounts.
+
+---
+
+## Features
+
+- **Six decoupled pipeline stages**: input + scope guard → concurrent collector engine → global social jobs → China platform jobs → normalisation/dedupe/graph correlation → reports and diffing.
+- **Concurrency and reliability**: fixed worker pool, `Thread::Queue` job queue, per-host token-bucket rate limits, exponential backoff with `Retry-After`, HTTP/HTTPS/SOCKS5 proxies, cooperative `Ctrl+C` cancellation that still saves partial results.
+- **Response cache and offline mode**: `http_cache` stores full bodies and headers; `--offline` opens zero sockets and only reads cached entries (expired entries may be served with `stale_cache`); `--refresh` bypasses fresh cache entries.
+- **Scope guard**: allow/deny lists for domains, usernames and ASNs, a default excluded-SaaS root list (`github.io`, `amazonaws.com`, …), URL scheme checks and embedded-credential refusal — all enforced before any request.
+- **Bundled OSINT Framework catalog**: 33 top-level categories and 1,170 tools (2026-12-20 snapshot). `huntian catalog` browses/searches it offline; Markdown reports recommend next tools per enabled category.
+- **Sherlock compatibility**: `data/sites.json` keeps upstream fields and semantics: `status_code`, `message`, `response_url`, POST JSON payloads, `regexCheck`, `isNSFW` and `{?}` delimiter expansion.
+- **Declarative extension**: drop a YAML/JSON file into the collectors directory to add a public-API collector without editing Ruby or reinstalling.
+- **Bilingual and persistent**: the first interactive run asks for 中文 or English and saves the choice to `config.yaml`; CLI, TUI, terminal reports and Markdown briefs follow it. The TUI Settings tab switches language live.
+
+---
+
+## TUI console
+
+`huntian tui` (aliases `interactive`, `menu`, `-i`) launches a pure-Ruby full-screen console. The screenshots below are real frames (112×34, demo data) rendered by the actual `Model` + `Renderer` and wrapped in Carbon-style windows by `tools/carbon_render.py`; regenerate with `make preview`.
+
+### New passive investigation
+
+![TUI scan view (English)](docs/assets/scan-en.png)
+
+The left pane is the investigation form: username, domain, email, organisation, ASN; six toggleable category chips; switches for China platforms, global Sherlock sites, NSFW sites and offline-cache mode; and the run button. The right pane shows Scope & OPSEC guidance, Workspace statistics (cached responses, saved runs, 481 global sites, 10 China handlers, 1,170 tools, proxy) and the latest run. During a scan the right pane becomes a live progress card: phase description, block progress bar, coloured status counters and a streaming findings feed.
+
+### Results and manual verification
+
+![TUI results view (English)](docs/assets/results-en.png)
+
+The results header shows run ID, seeds, new-findings badge, previous run, status counters and the active filter. The left list is colour-coded by semantic status; the right detail pane shows status, platform/source, links, kind, a confidence bar, evidence fields, ready-to-open manual-verification dorks and raw HTTP metadata. `f` cycles filters, `y` copies the primary link with a cross-platform clipboard helper.
+
+### Identity clusters and entity graph
+
+![TUI graph view (English)](docs/assets/graph-en.png)
+
+The left side stacks an identity-cluster tree (confirmed profiles per username with confidence) above high-confidence cross-links. The right side is an entity/edge inspector coloured by node type (Username, Profile, Domain, Subdomain, IP, ASN, Repo, Org).
+
+### OSINT Framework catalog
+
+![TUI catalog view (English)](docs/assets/catalog-en.png)
+
+All 33 top-level categories with recursive tool counts on the left; the selected category's tools with pricing badges, URLs and descriptions on the right; `PgUp`/`PgDn` scroll the tool list.
+
+### Key reference
+
+| Scope | Keys | Action |
+| --- | --- | --- |
+| Global | `Tab` / `Shift+Tab`, `1`–`6` | Switch views (Scan, Results, Graph, Runs, Catalog, Settings) |
+| Global | `?`, `q` / `Ctrl+C` | Help overlay; quit (requests scan cancellation first while scanning) |
+| Scan form (navigation) | `↑↓`, `Enter`, `Space`, `←→`, `Ctrl+R` | Move fields; edit/toggle/press Run; pick category with `←→` and toggle with `Space`; `Ctrl+R` runs from anywhere; typing on a text field enters edit mode |
+| Editing | characters, `Backspace`, `Delete`, `←→`, `Home/End`, `Enter`, `Esc` | Insert/delete; save; cancel |
+| While scanning | `Esc` | Cooperative cancel; partial results are saved as a `cancelled` run |
+| Results | `↑↓` / `j k`, `PgUp/PgDn`, `f`, `y`, `Home/End` | Move list, scroll detail, cycle status filter, copy link |
+| Graph | `↑↓` / `j k`, `PgUp/PgDn` | Scroll identity clusters |
+| Runs | `↑↓`, `Enter`, `e` | Select run; open it in Results; export Markdown + JSON |
+| Catalog | `↑↓`, `PgUp/PgDn` | Switch category, scroll tools |
+| Settings | `↑↓`, `Enter`, `←→`, `Space` | Select; edit/toggle; adjust numbers; changes persist immediately to `config.yaml` |
+
+When stdin/stdout is not a real TTY, `--plain` is passed, or `NO_COLOR` is honoured, `huntian tui` falls back to a bilingual line console (scan wizard, latest report, graph, history, OSINT Framework search, sites, language switch, help) that is equally scriptable.
+
+---
+
+## Installation
+
+**Requirements**: Ruby `>= 3.2` (developed and tested on Ruby 3.4 and 4.0), RubyGems, Bundler. Runtime gems: `sqlite3`, `csv`, `socksify`, `tty-reader`, `tty-screen`, `tty-cursor`. Installing the `sqlite3` gem on Linux may require a toolchain (`build-essential`, `libsqlite3-dev`); Windows and macOS usually use precompiled gems.
+
+### From source (verified locally)
+
+```bash
+git clone https://github.com/ctkqiang/HongLing.git
+cd HongLing
+bundle install
+bundle exec ruby -Ilib exe/huntian --help
+# or build and install the local gem
+gem build huntian.gemspec
+gem install ./huntian-0.1.0.gem
+huntian --help
+```
+
+### RubyGems (`gem install`)
+
+```bash
+gem install huntian
+huntian init
+```
+
+`.github/workflows/release.yml` runs tests on a `v*` tag, builds the gem, performs `gem push` when `RUBYGEMS_API_KEY` is configured, and creates a GitHub Release carrying the `.gem` and `.deb`. Until the first maintainer release is published, use `gem build && gem install ./huntian-*.gem` from the checkout.
+
+### Homebrew (macOS / Linuxbrew)
+
+[`Formula/huntian.rb`](Formula/huntian.rb) is included. The release workflow writes the source-tarball `sha256` after a tag is pushed; once the formula is copied into a tap:
+
+```bash
+brew tap ctkqiang/tap
+brew install huntian
+```
+
+Before the first release, replace the checksum placeholder and run `brew install --build-from-source ./Formula/huntian.rb`. The formula depends on `ruby` and installs the gem into `libexec` with a wrapper script.
+
+### Debian / Ubuntu (`apt` install of `.deb`)
+
+```bash
+sudo apt-get install -y ruby ruby-bundler dpkg-dev
+bash packaging/debian/build.sh
+sudo apt install ./dist/huntian_0.1.0_all.deb
+huntian init
+```
+
+The script vendors runtime gems into `/usr/lib/huntian/vendor/bundle`; `/usr/bin/huntian` launches through Bundler. CI builds the `.deb` on Ubuntu and attaches it to the release. See [`packaging/debian/README.md`](packaging/debian/README.md).
+
+### Windows (Chocolatey)
+
+[`packaging/chocolatey`](packaging/chocolatey) contains `huntian.nuspec`, `chocolateyinstall.ps1` and an uninstall script. It depends on the `ruby` Chocolatey package, installs `huntian` via RubyGems and creates a shim:
+
+```powershell
+choco install ruby
+choco pack packaging/chocolatey/huntian.nuspec
+choco install huntian -s . --version 0.1.0
+# once published: choco install huntian
+```
+
+Update the version in the nuspec and install script before pushing to the Chocolatey Community Repository.
+
+### Android / Termux
+
+```bash
+pkg install git ruby
+git clone https://github.com/ctkqiang/HongLing.git
+cd HongLing
+bash packaging/termux/install.sh
+# or from RubyGems once published: gem install huntian
+```
+
+The script installs `ruby sqlite libffi clang make pkg-config`, then builds the local gem or installs the released gem. Termux's default terminal supports true-colour TUI rendering.
+
+---
+
+## Quick start
+
+```bash
+# 1. First-run setup: asks for 中文 or English and remembers the choice
+huntian init
+
+# 2. Launch the full-screen TUI (recommended)
+huntian tui
+
+# 3. Or run a username + domain scan with China platforms and global Sherlock sites
+huntian scan --username blue --domain example.com --categories all --cn-social --output json,md
+
+# 4. Fast username-only scan against two global sites
+huntian scan --username blue --categories username --no-cn-social --sites GitHub,GitLab --output json,md
+
+# 5. Inspect the latest run, diff it, or export the graph
+huntian history show <run_id>
+huntian history diff <run_id>
+huntian graph <run_id> --format dot | dot -Tsvg > graph.svg
+```
+
+At the end of a scan the terminal prints a grouped summary: a run header panel with status badges, “new since previous run” (new findings, `GATED_MANUAL → FOUND` upgrades, downgrades/disappearances), a `FOUND` table, a `GATED_MANUAL` table (reason + primary manual link), an `ERROR` table, compact `SKIPPED` / `NOT_FOUND` grids, and the report paths. Full ready-to-open dork links live in the Markdown and JSON reports.
+
+---
+
+## Language and first run
+
+- **First interactive run** (bare `huntian`, `huntian tui`, `huntian scan ...`, etc.): when `config.yaml` has no `language`, a bilingual “首次运行设置 / First-run setup” prompt accepts `1`/`2` or `中文`/`en` and persists the choice to `config.yaml` with mode `0600`.
+- **Every later run** reads the saved language without prompting; CLI output, help, errors, TUI, terminal report headings and Markdown briefs follow it. Canonical status names and field keys remain English for machine readability.
+- **Overrides**: `huntian --lang en ...` overrides one run; `huntian init --lang zh` or `huntian config set language en` persists; the first item in TUI Settings toggles and saves live.
+- **Non-interactive contexts** (pipes, CI, cron) never block or write config; language is inferred from `HUNTIAN_LANG` → `LC_ALL` → `LC_MESSAGES` → `LANG` (Chinese locales select `zh`, everything else falls back to `en`).
+- **Paths**: config defaults to `~/.config/huntian/config.yaml` (`%APPDATA%\huntian\config.yaml` on Windows), overridable by `--config` / `HUNTIAN_CONFIG`; the data directory comes from `--data-dir` / `HUNTIAN_DATA_DIR`, otherwise `<config_dir>/data`.
+
+---
+
+## CLI reference
+
+Global options may appear before or after the command:
+
+| Option | Description |
+| --- | --- |
+| `--config FILE` | Config file path (env `HUNTIAN_CONFIG`) |
+| `--data-dir DIR` | SQLite and report directory (env `HUNTIAN_DATA_DIR`) |
+| `--lang zh\|en` | Override language for this run only |
+| `--timeout N` | Override `network.timeout` (seconds) |
+| `--color` / `--no-color` | Force or disable ANSI colour (honours `NO_COLOR`, `TERM=dumb`, pipes) |
+| `-i`, `--interactive` | Launch the interactive console (alias of `tui`) |
+| `-v`, `--version` / `-h`, `--help` | Version / help |
+
+| Command | Purpose |
+| --- | --- |
+| `huntian init [--lang zh\|en]` | First-run setup and persistent language selection |
+| `huntian scan [options]` | Run the passive pipeline, write reports, print the terminal summary |
+| `huntian tui [--plain]` | Full-screen TUI; line console when not a TTY or with `--plain` |
+| `huntian sites [--global\|--cn] [--search TERM] [--limit N] [--json]` | Inspect the Sherlock manifest and China handlers |
+| `huntian catalog [list \| show <category> \| search <term>] [--limit N] [--json]` | Offline OSINT Framework browser |
+| `huntian history [list \| show <run_id> \| diff <run_id> [base]] [--limit N] [--json]` | Run history, stored briefs and diffs |
+| `huntian graph [<run_id>] [--format text\|dot\|json]` | Stored entity-edge graph as tables, Graphviz DOT or JSON |
+| `huntian collectors [--json]` | Built-in, China, declarative collectors and manifest totals |
+| `huntian config <path\|show\|get\|set\|keys>` | Read or modify persistent settings |
+| `huntian db <path\|stats\|reset --yes>` | Inspect or reset the SQLite workspace |
+| `huntian doctor [--json]` | Offline diagnostics: config, data dir, DB integrity, manifest, catalog, collectors, proxy |
+| `huntian help [<command>]` | Global or per-command help |
+
+### `huntian scan` options
+
+| Option | Description |
+| --- | --- |
+| `--username` / `--domain` / `--email` / `--org` / `--asn` | Seeds (any combination). Email seeds derive a domain when none is given; derived free-mail domains skip domain/DNS expansion |
+| `--categories LIST` | `all` or a combination of `username, domain_dns, ip_infra, archives, public_code, email_metadata` |
+| `--cn-social` / `--no-cn-social` | Enable/disable the China platform module (default from config, enabled) |
+| `--global-social` / `--no-global-social` | Enable/disable Sherlock-compatible global checks |
+| `--include-nsfw` | Include manifest sites marked `isNSFW: true` (excluded by default) |
+| `--proxy URL` | `http://`, `https://`, `socks5://` or `socks5h://` |
+| `--output json,md,csv` | Report formats; `none` writes no files; default `output.formats` (`md,json`) |
+| `--out-dir DIR` | Report directory (default `<data_dir>/reports`) |
+| `--offline` / `--refresh` (`--no-cache`) | Cache-only mode / bypass fresh cache entries |
+| `--sites-file PATH` / `--sites LIST` | Custom manifest / only global sites whose name or URL contains any given substring (e.g. `GitHub,GitLab`) |
+| `--collectors-dir DIR` | Declarative collector directory |
+| `--workers N` / `--timeout SEC` / `--rps RATE` | Worker count, request timeout, per-host rate overrides |
+| `--allow-domain`, `--deny-domain`, `--allow-username`, `--deny-username`, `--allow-asn`, `--deny-asn` | Append scope rules (repeatable) |
+| `--quiet` / `--no-progress` | Disable TTY live progress lines |
+
+Exit codes: `0` success, `1` runtime error (checksum, broken manifest), `2` usage/config/scope/seed/category error, `130` interrupted.
+
+---
+
+## Data sources and collectors
+
+### Categories and built-in collectors (27, or 28 with optional OTX)
+
+| Category | Collector | Source and behaviour |
+| --- | --- | --- |
+| `username` | `cn_weibo`, `cn_wechat`, `cn_xiaohongshu`, `cn_douyin`, `cn_bilibili`, `cn_zhihu`, `cn_tieba`, `cn_juejin`, `cn_csdn`, `cn_gitee` | Ten China platform handlers, detailed below |
+| `username` | `social:<site>` × 481 | Concurrent jobs built by `Social::Checker` from the manifest (NSFW excluded; Sherlock's Gitee duplicate skipped when China module is enabled) |
+| `domain_dns` | `rdap` | `rdap.org/domain/{domain}`: registrar, statuses, events, nameservers, DNSSEC |
+| `domain_dns` | `dns_records` | Public DNS: A, AAAA, NS, CNAME, SOA, CAA as individual results with stable slugs |
+| `domain_dns` | `crt_sh` | `crt.sh` Certificate Transparency: unique subdomains, certificate counts, issuers, validity ranges |
+| `domain_dns` | `hackertarget_hostsearch` | Keyless HackerTarget passive host/IP observations; quota exhaustion becomes `GATED_MANUAL` |
+| `domain_dns` | `otx_passive_dns` (optional) | Registered only with `enrichment.otx_enabled=true`; without `OTX_API_KEY` it returns `GATED_MANUAL` without any request |
+| `ip_infra` | `ip_infra` | IPs: RDAP (`rdap.org`, ARIN fallback) + `ipwho.is` (`ipinfo.io` fallback) + hosting tags; ASNs: RDAP autnum + HackerTarget prefix list |
+| `archives` | `wayback` | Wayback Machine CDX: status-200 snapshots, UTC timestamps, replay links |
+| `public_code` | `github` | Public profile + recently updated public repos (optional `GITHUB_TOKEN` raises quota, never leaks into evidence) |
+| `public_code` | `gitlab` | Exact username match + public projects |
+| `public_code` | `gitee_repos` | Gitee public repositories (profile belongs to `cn_gitee`; shares the response cache) |
+| `public_code` | `npm`, `crates_io`, `dockerhub` | npm maintainer search, crates.io user API, Docker Hub v2 user API |
+| `public_code` | `github_org` | GitHub organisation profile for `--org` seeds |
+| `email_metadata` | `email_dns` | MX, SPF, DMARC and other TXT records with mail-provider classification (Google Workspace, Microsoft 365, Tencent Exmail, NetEase, Alibaba Mail, Feishu, Zoho, Proton, Cloudflare, …) |
+| `email_metadata` | `email_format` | Detects the naming pattern of a supplied email and proposes candidate formats; emits `GATED_MANUAL` dorks only and never performs SMTP probing |
+| `email_metadata` | `breach_check` | Have I Been Pwned v3 hook; without `HIBP_API_KEY` returns `GATED_MANUAL` with a manual entry point |
+| `email_metadata` | `gravatar` | MD5 email hash lookup of the public Gravatar profile, extracting linked accounts and platforms |
+
+### Global social manifest (Sherlock-compatible)
+
+- `data/sites.json` is the 2026-12-20 Sherlock snapshot: **481** sites, **19** marked NSFW, **327** `status_code`, **127** `message`, **27** `response_url`, **52** with `urlProbe`, **3** POST JSON payloads; all built-in `regexCheck` rules compile under the current Ruby (0 errors).
+- Detection modes: `status_code` (with optional `errorCode` list), `message` (`errorMsg` string or array), `response_url` (redirects disabled); multiple `errorType` values are supported per site.
+- Method selection: HEAD for pure `status_code` checks with GET fallback on 405/501; GET otherwise; manifest `request_method` wins when present.
+- `{?}` expansion: `{?}` in a username or URL/probe template expands to `_`, `-`, `.`. Found variants use the actual handle as `target_value` and record `variant_of`; if none are found one aggregated result is emitted.
+- HTTP 401/403/407/429/451, Cloudflare/PerimeterX/AWS WAF pages, Sina Visitor System, Baidu security verification and login-gate redirect paths become `GATED_MANUAL` with search dorks instead of false `NOT_FOUND`.
+
+### Chinese platform module
+
+| Platform | Inputs and normalisation | Strategy and states |
+| --- | --- | --- |
+| Weibo 微博 | Nickname, numeric UID, `uid:123`, `weibo.com/u/ID` | UIDs probe `m.weibo.cn/api/container/getIndex`, nicknames probe `/n/{nickname}`; `ok=1` user payload → `FOUND`; visitor-system redirect or refused `errmsg` → `GATED_MANUAL`; 404 or explicit “用户不存在” → `NOT_FOUND` |
+| WeChat 微信 | Official account name, article keyword, `gh_` id | **Zero network requests**: generates Sogou WeChat `type=1` (accounts) and `type=2` (articles) links plus `site:mp.weixin.qq.com` dorks; always `GATED_MANUAL`; never scrapes private accounts |
+| Xiaohongshu 小红书 | Nickname, 24-hex user ID, `xhs:`, profile URL | IDs map to `/user/profile/{id}`; `FOUND` only when a public page exposes structured user data; login modal/CAPTCHA/JS shell → `GATED_MANUAL`; `user_not_found`/404 → `NOT_FOUND` |
+| Douyin 抖音 | Nickname, numeric UID, `sec_uid:`, `/user/{sec_uid}`, `MS4wLjABAAAA...` | ID inputs map to public profile URLs, nicknames use `/search/{q}?type=user`; JS VM shell/verification → `GATED_MANUAL`; explicit not-found text → `NOT_FOUND` |
+| Bilibili 哔哩哔哩 | Numeric UID or nickname | UID via public `card` API (name, fans, level, signature); nicknames via public user search with exact case-insensitive match after stripping highlight tags; HTTP 412 / `code=-412` risk control → `GATED_MANUAL` |
+| Zhihu 知乎 | `url_token` or `/people/{token}` | 403, `need_login`, `unhuman`, security verification → `GATED_MANUAL`; `FOUND` only for a 200 profile page with SSR markers and no login wall |
+| Baidu Tieba 百度贴吧 | Tieba username | `/home/main?un=...`; 403/Baidu security verification → `GATED_MANUAL`; explicit non-existent user → `NOT_FOUND`; redirect to numeric `id=` home → `FOUND` |
+| Juejin 掘金 | Nickname, 24-hex/numeric ID, `juejin:` | Nicknames are not probed: immediate `GATED_MANUAL` with search dorks; IDs probe the profile and require structured user fields for `FOUND` |
+| CSDN | Blog slug | `blog.csdn.net/{slug}`; 521/522/523/429 and JS anti-bot challenges (`lu(...)`, `__jsl_clearance`, …) → `GATED_MANUAL`; explicit 404/not-found → `NOT_FOUND` |
+| Gitee 码云 | Username or `gitee.com/{user}` | Public API v5 `GET /api/v5/users/{login}`; exact login match required for `FOUND`; 404 → `NOT_FOUND`; 403/429 → rate-limit `GATED_MANUAL` |
+
+Every `GATED_MANUAL` record includes `gate_reason`, raw HTTP status when a probe occurred, and structured `dorks` (`engine`, `label`, `url`).
+
+---
+
+## Pipeline architecture and project layout
+
+```
+Seeds (username / domain / email / org / asn)
+  │
+  ▼ ① canonicalise + ScopeGuard checks + create run_id and Phase 1 jobs
+  ▼ ②③④ fixed worker pool consumes Thread::Queue
+        ├─ static collectors (RDAP / DNS / CT / IP / Wayback / code / email / China platforms)
+        ├─ Social::SiteCollector × selected sites
+        └─ declarative YAML/JSON collectors
+  ▼ results: fill defaults → recompute fingerprint → dedupe/merge → derive subdomains and public IPs
+  ▼ ⑤ Phase 2: passive DNS resolution for discovered subdomains (max_subdomain_resolves)
+  ▼     Phase 3: ip_infra for public IPs (max_ips)
+  ▼ sort → diff vs previous run → build entity graph → extract high-confidence links
+  ▼ ⑥ persist SQLite (runs/results/observations/nodes/edges) → emit finished
+  ▼ CLI / TUI exports JSON / CSV / Markdown and prints the terminal summary
+```
+
+The directory layout follows the Ruby-gem layering of `ctkqiang/spectre`:
+
+```text
+HongLing/
+├── exe/huntian                         # gem executable
+├── huntian.gemspec / Gemfile / Rakefile / Makefile
+├── lib/huntian.rb                      # HunTian.call + requires
+├── lib/huntian/
+│   ├── application.rb                  # CLI entry, global flags, first-run language, dispatch
+│   ├── commands/                       # init scan sites catalog collectors config db doctor history graph interactive base
+│   ├── config.rb / errors.rb / i18n.rb / version.rb
+│   ├── locales/en.rb / zh.rb           # all CLI, report and TUI strings
+│   ├── models/                         # seed result run graph
+│   ├── services/                       # canonicalizer scope_guard rate_limiter proxy http_client gate_detector
+│   │                                   # dns_resolver hosting_classifier language_setup clipboard
+│   ├── collectors/
+│   │   ├── base.rb dorks.rb declarative.rb registry.rb
+│   │   ├── social/                     # manifest.rb checker.rb (Sherlock-compatible)
+│   │   ├── cn_social/                  # platform.rb + 10 platform handlers + registry.rb
+│   │   ├── osint_framework/catalog.rb  # bundled catalog loader, search, next pivots
+│   │   ├── domain_dns/ ip_infra/ archives/ public_code/ email_metadata/
+│   ├── pipeline/                       # engine.rb diff.rb outcome_loader.rb
+│   ├── correlation/                    # graph_builder.rb analyzer.rb
+│   ├── store/                          # database schema run/result/graph/cache repositories workspace
+│   ├── report/                         # json_report csv_report markdown_report exporter terminal_report
+│   ├── ui/                             # theme.rb renderer.rb (CJK widths, rounded panels, tables, badges)
+│   └── tui/                            # model.rb renderer.rb app.rb (full-screen console)
+├── data/                               # sites.json osint_framework.json README.md
+├── configs/                            # config.yaml collectors.d/example.yaml
+├── docs/assets/                        # Carbon-style TUI screenshots (English and Chinese)
+├── tools/                              # tui_preview.rb carbon_render.py
+├── packaging/ + Formula/               # Debian / Chocolatey / Termux / Homebrew
+├── test/                               # offline Minitest suite
+└── .github/workflows/                  # ci.yml release.yml
+```
+
+- Every human-facing code comment is written in Chinese and explains invariants/trade-offs; there are no decorative banner separators.
+- Core abstractions: `Collectors::Base` (`collect(env, target, emit)`), `Collectors::Job`, `Services::HttpClient`, `Store::Workspace`, `Pipeline::Engine`. Adding a built-in collector means subclassing `Base` and registering it in `Registry.build_default`.
+
+---
+
+## Data model and SQLite schema
+
+The workspace database defaults to `<data_dir>/huntian.sqlite3` (WAL mode, foreign keys on, `PRAGMA user_version` migrations).
+
+| Table | Purpose |
+| --- | --- |
+| `runs` | Per-run metadata: `id`, status (running/completed/cancelled/failed), locale, timestamps, identity key, seed and option snapshots (scope rules, safe proxy label), previous run, summary, error |
+| `results` | Normalised records: `run_id`, `fingerprint`, `status`, `kind`, `source`, `category`, `subcategory`, `platform`, `target_type/value`, `title`, `url`, `profile_url`, `confidence`, `slug`, `snippet`, `evidence_json`, `dorks_json`, `tags_json`, `raw_meta_json`, `first_seen`, `last_seen` |
+| `observations` | Tracks `(identity_key, fingerprint)` across runs: `first_seen`, `last_seen`, `last_status`, `last_run_id` |
+| `nodes` / `edges` | Stored graph snapshot per run (node attributes JSON, edge evidence JSON and confidence) |
+| `http_cache` | Raw response cache: method, URL, status, final URL, headers, full body BLOB, SHA-256, ETag, Last-Modified, fetch/expiry timestamps |
+
+**Result states**: `FOUND`, `GATED_MANUAL`, `NOT_FOUND`, `ERROR`, `SKIPPED` (e.g. a `regexCheck` mismatch with no request).
+
+**Fingerprint**: `SHA-256(source, category, platform, target_type, target_value, slot)`. Status is excluded; `slot` is `slug` when present, otherwise the normalised `profile_url` (only for FOUND/GATED_MANUAL). A `GATED_MANUAL → FOUND` upgrade therefore keeps the fingerprint and `first_seen`, and negative results are not perturbed by changing query strings.
+
+**Dual provenance**: `raw_meta_json` records `request_url`, `method`, `http_status`, `final_url`, `content_type`, `bytes`, `duration_ms`, `cache_hit`, `stale_cache`, `attempts`, `cache_key`, `body_sha256`, `truncated`, `redirects`, etc.; the complete body lives in `http_cache` under the same `cache_key`. Link-only results (WeChat, email format, keyless HIBP/OTX, Juejin nicknames) explicitly set `probe_performed: false`.
+
+---
+
+## Correlation graph and diffing
+
+### Graph schema
+
+- **Nodes (8)**: `Username`, `Profile`, `Domain`, `Subdomain`, `IP`, `ASN`, `Repo`, `Org`.
+- **Edges (5)**: `HAS_PROFILE`, `RESOLVES_TO`, `HOSTED_IN`, `MENTIONS`, `RELATED_TO`, with concrete semantics in `label`.
+- Only `FOUND` results enter the graph; `GATED_MANUAL` never pollutes confirmed entities.
+- Cross-platform examples:
+  - `Username -[HAS_PROFILE]-> Profile(github)`, `Profile(gitee)`, `Profile(bilibili)`… form identity clusters;
+  - a GitHub profile `blog` matching the seed domain → `Profile -[MENTIONS:profile_website]-> Domain`; other blog domains → `RELATED_TO` for further pivoting;
+  - `company` → `Profile -[RELATED_TO:affiliated_org]-> Org`;
+  - `twitter_username` → `Profile -[RELATED_TO:twitter_username|same_handle_as_seed]-> Username`;
+  - public emails → `MENTIONS:public_email|seed_email_matches`; Gravatar linked accounts → `Profile -[RELATED_TO:linked_account]-> Profile`, and when a linked account's username equals the seed username, `Username -[HAS_PROFILE:gravatar_linked_handle]-> Profile` as well;
+  - repositories: `owns_repo`, `homepage`, `repo_description`;
+  - domains: `certificate_transparency`, `passive_dns`, `RESOLVES_TO` (A/AAAA/subdomain resolution), `nameserver`, `mx`, `mail_provider`, `spf_include`, `spf_provider`, `registrar`;
+  - IPs: `HOSTED_IN:announced_by -> ASN`, `ASN -[RELATED_TO:operated_by|registered_org]-> Org`; archived snapshots aggregate into Domain attributes `archives_count` and the latest replay link.
+- `Correlation::Analyzer` extracts `identity_clusters` (confirmed profiles per username) and `cross_links` limited to identity-bearing labels with confidence ≥ 0.7, keeping nameserver/MX/IP-ownership edges out of the narrative.
+
+### Run diffing
+
+Each run locates the most recent completed or cancelled run with the same `identity_key` (hash of canonical seeds; username/organisation case-insensitive):
+
+- `new`: actionable FOUND / GATED_MANUAL findings seen for the first time;
+- `upgraded`: previous `GATED_MANUAL`, current `FOUND` (same fingerprint);
+- `downgraded`: previously FOUND / GATED_MANUAL now ERROR / NOT_FOUND / GATED_MANUAL or absent (`MISSING`);
+- `new_findings = new + upgraded`, shown in terminal/TUI badges, JSON `summary.new_findings` and the Markdown “new findings” section.
+
+---
+
+## Reports
+
+`--output` accepts `json`, `csv`, `md` (`markdown` alias) and `none`; files are named `huntian-<run_id>.<ext>`.
+
+- **JSON** (`schema: huntian.report.v1`): `generated_at`, `app_version`, `locale`, `run` (seeds, categories, options, scope snapshot, duration), `summary`, `diff`, `results` (with `evidence`, `dorks`, `raw_meta`, `first_seen`, `last_seen`), `graph`, `correlations`, `next_steps` (OSINT Framework tool suggestions).
+- **CSV**: stable English headers `run_id,status,kind,source,category,subcategory,platform,target_type,target_value,title,url,profile_url,confidence,first_seen,last_seen,snippet,evidence,dorks,raw_meta`; nested values are compact JSON strings.
+- **Markdown**: follows the run locale. Metadata table, summary counts, new/upgraded/downgraded sections, identity clusters and cross-entity link tables, FOUND table, GATED_MANUAL table with complete manual and dork links, ERROR table, SKIPPED/NOT_FOUND summaries, graph edge list, OSINT Framework next pivots with links/descriptions, and the scope/passivity/provenance statement.
+- **Terminal summary**: grouped sections `FOUND (N)`, `GATED_MANUAL (N)`, `ERROR (N)`, `SKIPPED (N)`, `NOT_FOUND (N)`; tables for FOUND/GATED/ERROR (capped at 30 rows with a pointer to the full reports); compact grids for NOT_FOUND/SKIPPED. CJK widths and ANSI-safe truncation keep both languages aligned.
+
+---
+
+## Configuration
+
+See [`configs/config.yaml`](configs/config.yaml) for the fully commented sample. Key settings:
+
+| Key | Default | Description |
+| --- | --- | --- |
+| `language` | `null` | `zh` / `en`; saved after the first interactive prompt |
+| `data_dir` | `<config_dir>/data` | Root for SQLite, reports and cache |
+| `collectors_dir` | `<config_dir>/collectors` | Declarative collector directory |
+| `sites_file` | bundled `data/sites.json` | Custom Sherlock-compatible manifest |
+| `network.concurrency` | `12` | Worker threads (1–64) |
+| `network.per_host_rps` | `1.0` | Per-host token-bucket rate |
+| `network.timeout` / `open_timeout` | `10` / `5` | Read / connect timeout (seconds) |
+| `network.retries` / `backoff_base` / `backoff_max` | `2` / `0.4` / `8.0` | Retry count and exponential backoff |
+| `network.proxy` | `null` | `http://`, `https://`, `socks5://`, `socks5h://` |
+| `network.offline` / `refresh` | `false` | Cache-only / bypass fresh cache |
+| `network.cache_ttl` | `43200` | Response cache TTL (seconds) |
+| `network.max_body_bytes` | `2097152` | Body read cap (marked `truncated` beyond it) |
+| `scan.categories` / `cn_social` / `global_social` / `include_nsfw` | `all` / `true` / `true` / `false` | Scan defaults |
+| `scan.max_ct_subdomains` / `max_subdomain_resolves` / `max_passive_dns` / `max_ips` / `max_archive_urls` / `max_repos` | `80` / `25` / `20` / `8` / `20` / `8` | Stage result caps |
+| `scan.sites_filter` | `[]` | Global site name/URL substring filter |
+| `scope.allow_*` / `deny_*` | see sample | Allowed/denied domains, usernames (glob), ASNs |
+| `scope.excluded_saas_domains` | 27 shared-hosting roots | Excluded third-party SaaS roots |
+| `enrichment.github_token_env` / `hibp_api_key_env` / `otx_api_key_env` | env names | Only read from those environment variables; secrets never reach config, cache, evidence or reports |
+| `enrichment.otx_enabled` | `false` | Register the OTX passive DNS collector |
+| `output.formats` / `dir` | `[md, json]` / `reports` | Report formats and directory relative to data dir |
+
+`huntian config set <key> <value>` handles typed keys across `language`, `network.*`, `scan.*`, `scope.*` lists, `enrichment.*` and `output.*`; `huntian config keys` lists every settable key.
+
+---
+
+## Declarative collectors
+
+Drop a YAML/JSON file into `~/.config/huntian/collectors/` (or `--collectors-dir` / `config.collectors_dir`) to add a collector without touching code. A complete Hacker News Algolia example lives in [`configs/collectors.d/example.yaml`](configs/collectors.d/example.yaml):
+
+```yaml
+name: hackernews_mentions
+category: public_code
+enabled: true
+passive: true
+inputs: [username]
+method: GET
+description:
+  en: "Hacker News stories matching the username via the public Algolia API"
+  zh: "通过公开 Algolia API 检索与用户名相关的 Hacker News 帖子"
+url: "https://hn.algolia.com/api/v1/search?query={{username}}&tags=story&hitsPerPage=5"
+headers:
+  Accept: application/json
+response:
+  format: json
+  items_path: hits
+  mappings:
+    title: title
+    url: url
+    evidence: author
+  profile_url_template: "https://news.ycombinator.com/item?id={{objectID}}"
+  title_template: "HN: {{title}}"
+  found_if:
+    field: objectID
+    exists: true
+confidence: 0.7
+max_results: 5
+dorks:
+  - engine: google
+    label: Google
+    url: "https://www.google.com/search?q=site%3Anews.ycombinator.com+%22{{target}}%22"
+```
+
+- Placeholders: `{{username}}`, `{{domain}}`, `{{email}}`, `{{org}}`, `{{asn}}`, `{{target}}`; URL-encoded in URLs, raw in templates, dorks and headers.
+- `response.format` supports `json` and `text`; JSON supports `items_path`, field `mappings` and `found_if` (`exists`, `equals`, `contains`); text supports `must_contain_any`.
+- Only `GET`/`HEAD` and `passive: true` are allowed. `404/410 → NOT_FOUND`; `401/403/429/451 → GATED_MANUAL` with dorks; `5xx` or parse failures → `ERROR`. A broken file is reported by `huntian collectors` / `huntian doctor` without affecting other collectors.
+
+---
+
+## Scope guard, passivity and OPSEC
+
+- **Public sources only**: public pages, public JSON APIs, public DNS, Certificate Transparency and Wayback archives. No login automation, cookie replay, credential use, CAPTCHA solving, or auth bypass.
+- **Scope guard**: `deny_*` wins; non-empty `allow_*` requires the seed to match; shared-hosting/SaaS roots are excluded by default; outbound requests allow only `http`/`https`, refuse embedded credentials, and are re-checked after every redirect hop. Allow lists constrain investigation targets, not public data providers such as RDAP or crt.sh.
+- **Rate limits and polite fetching**: per-host token bucket (default 1 req/s) and bounded global concurrency; 429/5xx use exponential backoff and honour `Retry-After`; bodies beyond the cap are discarded and marked truncated.
+- **Proxies**: used only when explicitly configured via `network.proxy` or `--proxy`, never implicitly from environment proxies; reports store only the credential-free `scheme://host:port`.
+- **Offline and cache**: `--offline` opens no sockets and raises a clear offline-miss error when an entry is absent; expired entries may be served offline with `stale_cache`. 5xx, 408 and 429 responses are not cached.
+- **Manual verification queue**: `GATED_MANUAL` is a pointer for a human investigator, not a confirmed finding. Respect platform terms and applicable law; use only for lawful, authorised investigation, defensive research or public-information verification.
+
+---
+
+## Development and testing
+
+```bash
+bundle install
+bundle exec rake test          # fully offline Minitest suite (143+ tests, 1,750+ assertions)
+make test-file FILE=test/tui_test.rb
+make lint                      # ruby -c over lib, exe, tools and test
+make check                     # lint + tests + gem build
+make preview                   # regenerate docs/assets/*.png with the real TUI renderer (needs Chrome/Chromium)
+bundle exec ruby -Ilib exe/huntian --lang en --no-color doctor
+```
+
+Coverage includes canonicalisation/seeds/config/locale key parity, SQLite storage and lifecycle, HTTP client behaviour against a local WEBrick server (redirects, retries, Retry-After, timeout, truncation, cache, offline/stale, cancellation), Sherlock loading and all three evaluation modes, WAF gating, `{?}` expansion, declarative collectors, the 10 China platform state machines, OSINT Framework catalog, RDAP/DNS/CT/HostSearch/OTX/Wayback/GitHub/GitLab/Gitee/package registries/email DNS/email format/HIBP/Gravatar, IP/ASN intelligence and hosting classification, graph correlation, diffing, real pipeline runs (two-run upgrade/downgrade diff and subdomain-to-IP enrichment), JSON/CSV/Markdown/terminal reports, every CLI subcommand (including an end-to-end offline scan from a prefilled SQLite cache that writes reports and then drives history/graph), and TUI frame geometry plus every tab interaction. The TUI was additionally smoke-tested with real keypresses in a pseudo-terminal.
+
+---
+
+## Packaging and release
+
+- **gem**: `huntian.gemspec` uses `git ls-files` and falls back to a filesystem scan when built from a source archive, excluding tests, docs, packaging scripts and screenshots. Runtime dependencies: `sqlite3`, `csv`, `socksify`, `tty-reader`, `tty-screen`, `tty-cursor`.
+- **CI** (`.github/workflows/ci.yml`): Ubuntu / macOS / Windows × Ruby 3.2 / 3.3 / 3.4 runs the offline suite, gem build and CLI smoke tests; Ubuntu also builds a `.deb` artifact.
+- **Release** (`.github/workflows/release.yml`): on `v*` tags runs tests, builds the gem and `.deb`, runs `gem push` when `RUBYGEMS_API_KEY` is set, creates a GitHub Release with `.gem` and `.deb`, computes the source-tarball `sha256` and updates `Formula/huntian.rb`.
+- **Homebrew / Chocolatey / Termux**: formulas and scripts are included in the repository. Use local builds before the first release; publishing to public registries requires maintainer accounts/tokens.
+
+---
+
+## Known limitations
+
+- Platforms behind login walls, CAPTCHAs or anti-bot gates (Weibo visitor wall, Xiaohongshu, Douyin, Zhihu, Tieba, CSDN, Juejin nicknames) intentionally return `GATED_MANUAL` with manual links; this is passive-by-design, not a defect.
+- Personal WeChat accounts have no public lookup; the module only generates Sogou WeChat account/article search links.
+- Public APIs differ in quota and stability: GitHub anonymous 60 req/h (`GITHUB_TOKEN` raises it), Gitee, HackerTarget, crt.sh and Wayback may rate-limit or serve maintenance pages, producing `GATED_MANUAL` or `ERROR`.
+- `data/sites.json` and `data/osint_framework.json` are 2026-12-20 snapshots; site structures and site lists drift over time and can be replaced via `sites_file`.
+- PyPI user pages return a JavaScript challenge for all anonymous requests, making existence indistinguishable, so no PyPI collector is bundled; package registries cover npm, crates.io and Docker Hub.
+- Publishing to RubyGems, a Homebrew tap, Chocolatey Community or distro repositories requires the repository owner's accounts and tokens; all packaging configuration and automation are already included.
+
+---
+
+## Third-party data and licences
+
+- **OSINT Framework**: <https://osintframework.com/>, upstream `lockfale/OSINT-Framework` (MIT). Snapshot: 33 categories, 1,170 tools; details in [`data/README.md`](data/README.md).
+- **Sherlock**: <https://github.com/sherlock-project/sherlock> (MIT). `data/sites.json` is the 2026-12-20 snapshot of 481 sites.
+- Public APIs and sites (GitHub, GitLab, Gitee, Bilibili, Weibo, crt.sh, Wayback Machine, RDAP, ipwho.is, ipinfo.io, HackerTarget, Gravatar, Have I Been Pwned, AlienVault OTX, npm, crates.io, Docker Hub, etc.) belong to their respective owners; respect their terms and rate limits.
+- HunTian itself is released under the MIT licence, see [`LICENSE.txt`](LICENSE.txt).
+
+---
+
+## Licence
+
+[MIT](LICENSE.txt) © 2026 哪吒网络安全的钟智强

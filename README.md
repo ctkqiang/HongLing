@@ -1,1 +1,587 @@
-# 红绫
+# HunTian 混天绫
+
+[![License](https://img.shields.io/badge/license-MIT-FF3B5C)](LICENSE.txt)
+[![Ruby](https://img.shields.io/badge/ruby-3.2%2B-CC342D)](https://www.ruby-lang.org/)
+[![Passive](https://img.shields.io/badge/passive-only-4ADE80)](#范围守卫被动原则与-opsec)
+[![TUI](https://img.shields.io/badge/interface-CLI%20%2B%20TUI-FFC857)](#tui-全屏控制台)
+[![Bilingual](https://img.shields.io/badge/language-中文%20%2F%20English-56D4DD)](README_EN.md)
+
+**中文** | [English](README_EN.md)
+
+> **混天绫（HunTian）** 是一个严格被动、纯 Ruby 实现的 OSINT 调查与关联侦察流水线：它把 **OSINT Framework** 的分类化情报来源、**Sherlock** 兼容的 481 个全球社交站点规则、**10 个中国平台专用处理器**、SQLite 原始证据与响应缓存、实体-关系图谱、运行差异对比，以及一个中英双语的全屏终端控制台，收束成私家侦探式的一条调查链路。
+
+不同于只回答“这个用户名在哪些站点存在”的扫描器，混天绫会把每个发现背后的**网站、公司、邮箱、Twitter 账号、Gravatar 关联账号、代码仓库、域名、DNS、IP、ASN、邮件服务商与归档快照**连接成同一张图，并在下一次运行时告诉你**新增了什么、什么从人工核验升级为已确认、什么消失了**。
+
+![HunTian TUI 结果页（中文）](docs/assets/results-zh.png)
+
+---
+
+## 目录
+
+- [为什么不是另一个 Sherlock](#为什么不是另一个-sherlock)
+- [功能特性](#功能特性)
+- [TUI 全屏控制台](#tui-全屏控制台)
+- [安装](#安装)
+- [快速开始](#快速开始)
+- [语言与首次运行](#语言与首次运行)
+- [命令行参考](#命令行参考)
+- [数据源与收集器](#数据源与收集器)
+- [中国平台模块](#中国平台模块)
+- [流水线架构与目录结构](#流水线架构与目录结构)
+- [数据模型与-SQLite-模式](#数据模型与-sqlite-模式)
+- [关联图谱与差异对比](#关联图谱与差异对比)
+- [报告导出](#报告导出)
+- [配置说明](#配置说明)
+- [声明式收集器开发](#声明式收集器开发)
+- [范围守卫、被动原则与-OPSEC](#范围守卫被动原则与-opsec)
+- [开发与测试](#开发与测试)
+- [打包与发布](#打包与发布)
+- [已知限制](#已知限制)
+- [第三方数据与许可](#第三方数据与许可)
+
+---
+
+## 为什么不是另一个 Sherlock
+
+| 能力 | Sherlock | HunTian 混天绫 |
+| --- | --- | --- |
+| 用户名站点枚举 | 全球站点规则 | 全球 481 站点 + 中国 10 平台专用处理器 |
+| 情报分类 | 仅用户名 | OSINT Framework 六大阶段：username / domain_dns / ip_infra / archives / public_code / email_metadata |
+| 中国平台 | 仅少量通用规则 | 微博 UID 归一化、微信搜狗链接、小红书 ID 映射、抖音 sec_uid、哔哩哔哩公开 API、知乎、贴吧、掘金、CSDN、Gitee |
+| 被登录墙拦截时 | 可能误判 | 结构化 `GATED_MANUAL`：保留原因、HTTP 元数据与可直接打开的搜索 dork，不伪造结论 |
+| 溯源 | 结果列表 | SQLite 保存原始响应正文、响应头、缓存键、`raw_meta`、`first_seen` / `last_seen` |
+| 关联分析 | 无 | 实体-关系图（8 种节点、5 种边）、身份聚类、高置信度跨实体线索 |
+| 多次运行 | 无状态 | 每次运行生成 `run_id`，自动与同一身份的上一次运行做差异对比 |
+| 界面 | CLI | 双语 CLI + 全屏 TUI（纯 Ruby，tty-reader/tty-screen）+ 行式回退控制台 |
+| 报告 | CSV/TXT 等 | JSON（`huntian.report.v1`）、CSV、双语 Markdown 简报、终端分组摘要 |
+
+> **严格被动**：混天绫只访问公开页面、公开 API、公共 DNS、证书透明日志与网页归档。它不会自动登录、保存或重放 Cookie、使用窃取凭据、破解验证码、调用需要签名的私有接口，也不会抓取微信私域账号。
+
+---
+
+## 功能特性
+
+- **六阶段解耦流水线**：输入与范围守卫 → 并发收集器引擎 → 全局社交任务 → 中国平台任务 → 规范化/去重/图谱关联 → 报告与差异。
+- **并发与可靠性**：固定大小工作线程池、`Thread::Queue` 任务队列、每主机令牌桶限速、指数退避与 `Retry-After`、HTTP/HTTPS/SOCKS5 代理、`Ctrl+C` 协作取消并保存部分结果。
+- **响应缓存与离线模式**：`http_cache` 保存完整正文与响应头；`--offline` 完全不打开套接字，只读缓存（可将过期条目标记为 `stale_cache`）；`--refresh` 忽略未过期缓存重新获取。
+- **范围守卫**：域名/用户名/ASN 的允许与拒绝列表、默认排除的第三方 SaaS 根域（`github.io`、`amazonaws.com` 等）、URL 协议与内嵌凭据检查，全部在发出请求前执行。
+- **OSINT Framework 内置目录**：33 个一级分类、1,170 个工具（2026-12-20 快照），`huntian catalog` 可离线浏览/搜索，Markdown 报告会按已启用分类推荐下一步工具。
+- **Sherlock 兼容**：`data/sites.json` 保持上游字段与判定语义，支持 `status_code`、`message`、`response_url`、POST JSON 请求体、`regexCheck`、`isNSFW` 与 `{?}` 分隔符展开。
+- **声明式扩展**：把 YAML/JSON 放进收集器目录即可新增公开 API 收集器，无需改 Ruby 代码或重新安装。
+- **双语且记住选择**：首次交互运行询问中文或 English 并写入 `config.yaml`，之后 CLI、TUI、终端报告与 Markdown 简报都沿用该语言；TUI 设置页可即时切换。
+
+---
+
+## TUI 全屏控制台
+
+`huntian tui`（别名 `interactive`、`menu`、`-i`）启动纯 Ruby 全屏控制台。下面的截图由真实的 `Model` + `Renderer` 渲染帧（112×34，演示数据）经 `tools/carbon_render.py` 生成 Carbon 风格窗口，可用 `make preview` 复现。
+
+### 新建被动调查
+
+![TUI 扫描页（中文）](docs/assets/scan-zh.png)
+
+左侧是调查表单：用户名、域名、邮箱、机构、ASN；六个分类芯片可单独勾选；可切换中国平台模块、全球 Sherlock 站点、NSFW 站点与仅离线缓存；底部是运行按钮。右侧显示范围与行动安全提示、工作区统计（缓存、历史运行、481 个全球站点、10 个中国处理器、1,170 个工具、代理状态）与最近一次运行。扫描开始后右侧切换为实时进度卡片：阶段说明、进度条、彩色状态计数与发现流。
+
+### 调查结果与人工核验
+
+![TUI 结果页（中文）](docs/assets/results-zh.png)
+
+结果页顶部是运行编号、种子、新增徽标与上一运行，以及 FOUND / GATED_MANUAL / NOT_FOUND / ERROR / SKIPPED 计数与筛选器。左侧结果列表用语义色区分状态；右侧详情展示状态、平台/来源、链接、类型、置信度条、证据字段、可点击的人工核验 dork 与原始 HTTP 元数据。`f` 循环筛选，`y` 复制当前主链接到剪贴板。
+
+### 身份聚类与实体关系
+
+![TUI 关系图页（中文）](docs/assets/graph-zh.png)
+
+左侧是按用户名聚合的身份聚类树（每个已确认平台档案与置信度）以及高置信度跨实体线索；右侧是实体节点与关系边检查器，节点按类型着色（Username、Profile、Domain、Subdomain、IP、ASN、Repo、Org）。
+
+### OSINT Framework 目录
+
+![TUI 工具目录页（中文）](docs/assets/catalog-zh.png)
+
+左侧 33 个一级分类与工具数，右侧显示当前分类的工具名称、定价标签、URL 与说明，`PgUp/PgDn` 滚动工具列表。
+
+### 按键说明
+
+| 范围 | 按键 | 作用 |
+| --- | --- | --- |
+| 全局 | `Tab` / `Shift+Tab`、`1`–`6` | 切换页面（扫描、结果、关系图、历史、工具目录、设置） |
+| 全局 | `?`、`q` / `Ctrl+C` | 打开快捷键帮助；退出（扫描中先请求取消） |
+| 扫描表单（导航模式） | `↑↓`、`Enter`、`Space`、`←→`、`Ctrl+R` | 选择字段；进入编辑/切换开关/点击运行；在分类行用 `←→` 选分类、`Space` 勾选；`Ctrl+R` 直接运行；在文本字段上直接键入可进入编辑 |
+| 编辑模式 | 字符、`Backspace`、`Delete`、`←→`、`Home/End`、`Enter`、`Esc` | 输入/删除文本；保存并退出；取消 |
+| 扫描进行中 | `Esc` | 协作取消扫描；已发现的部分结果仍会保存为 `cancelled` 运行 |
+| 结果页 | `↑↓` / `j k`、`PgUp/PgDn`、`f`、`y`、`Home/End` | 移动列表、滚动详情、循环筛选状态、复制链接、跳到首尾 |
+| 关系图 | `↑↓` / `j k`、`PgUp/PgDn` | 滚动词条聚类 |
+| 历史页 | `↑↓`、`Enter`、`e` | 选择运行；在结果页打开该运行；导出 Markdown + JSON 到报告目录 |
+| 工具目录 | `↑↓`、`PgUp/PgDn` | 切换分类、滚动工具列表 |
+| 设置页 | `↑↓`、`Enter`、`←→`、`Space` | 选择设置；编辑代理/数值或切换布尔项；调整数值；修改立即保存到 `config.yaml` |
+
+当标准输入/输出不是真实 TTY、传入 `--plain`，或环境变量 `NO_COLOR` 生效时，`huntian tui` 会退化为同一语言的行式控制台（扫描向导、查看最近报告、关系图、历史、OSINT Framework 搜索、站点清单、语言切换、帮助），同样可通过管道脚本驱动。
+
+---
+
+## 安装
+
+**环境要求**：Ruby `>= 3.2`（在 Ruby 3.4 / 4.0 上开发与测试）、RubyGems、Bundler；运行时依赖 `sqlite3`、`csv`、`socksify`、`tty-reader`、`tty-screen`、`tty-cursor`。Linux 上安装 `sqlite3` gem 时可能需要编译工具链（`build-essential`、`libsqlite3-dev`），Windows/macOS 通常直接使用预编译包。
+
+### 从源码安装（本地验证方式）
+
+```bash
+git clone https://github.com/ctkqiang/HongLing.git
+cd HongLing
+bundle install
+bundle exec ruby -Ilib exe/huntian --help
+# 或者构建并安装本地 gem
+gem build huntian.gemspec
+gem install ./huntian-0.1.0.gem
+huntian --help
+```
+
+### RubyGems（`gem install`）
+
+```bash
+gem install huntian
+huntian init
+```
+
+发布流水线 `.github/workflows/release.yml` 会在推送 `v*` 标签后运行测试、构建 gem、在配置了 `RUBYGEMS_API_KEY` 时执行 `gem push`，并创建附带 `.gem` 与 `.deb` 的 GitHub Release。在维护者完成首次发布前，请使用上面的本地 `gem build && gem install ./huntian-*.gem`。
+
+### Homebrew（macOS / Linuxbrew）
+
+仓库提供 [`Formula/huntian.rb`](Formula/huntian.rb)。Release 工作流会在打 tag 后把源码包 `sha256` 写入公式；维护者把公式放入 `ctkqiang/homebrew-tap` 后即可：
+
+```bash
+brew tap ctkqiang/tap
+brew install huntian
+```
+
+在首次发布前，若已把占位校验和替换为真实 `sha256`，也可以直接 `brew install --build-from-source ./Formula/huntian.rb`。公式依赖 `ruby`，通过 `gem build` 与 `gem install --install-dir libexec` 安装并生成包装脚本。
+
+### Debian / Ubuntu（`apt` 安装 `.deb`）
+
+```bash
+sudo apt-get install -y ruby ruby-bundler dpkg-dev   # 构建依赖
+bash packaging/debian/build.sh                        # 生成 dist/huntian_0.1.0_all.deb
+sudo apt install ./dist/huntian_0.1.0_all.deb
+huntian init
+```
+
+脚本在目标发行版上把运行时 gem 安装到 `/usr/lib/huntian/vendor/bundle`，`/usr/bin/huntian` 通过 Bundler 启动。GitHub Release 工作流会在 Ubuntu 上自动构建并附带 `.deb`。细节见 [`packaging/debian/README.md`](packaging/debian/README.md)。
+
+### Windows（Chocolatey）
+
+[`packaging/chocolatey`](packaging/chocolatey) 提供 `huntian.nuspec`、`chocolateyinstall.ps1` 与卸载脚本：依赖 `ruby` 包，先执行 `choco install ruby`，再通过 RubyGems 安装 `huntian` 并创建 `huntian` 垫片。
+
+```powershell
+choco install ruby
+choco pack packaging/chocolatey/huntian.nuspec
+choco install huntian -s . --version 0.1.0
+# 社区仓库上架后可直接：choco install huntian
+```
+
+包作者需在发布新版本时更新 `huntian.nuspec` 与 `chocolateyinstall.ps1` 中的版本号并推送到 Chocolatey Community Repository。
+
+### Android / Termux
+
+```bash
+pkg install git ruby
+git clone https://github.com/ctkqiang/HongLing.git
+cd HongLing
+bash packaging/termux/install.sh
+# 或远程安装已发布版本：gem install huntian
+```
+
+Termux 脚本会安装 `ruby sqlite libffi clang make pkg-config`，然后从当前源码构建或从 RubyGems 安装。Termux 默认终端支持真彩色 TUI。
+
+---
+
+## 快速开始
+
+```bash
+# 1. 首次初始化：询问并保存界面语言（中文 / English）
+huntian init
+
+# 2. 启动全屏 TUI（推荐）
+huntian tui
+
+# 3. 或直接运行一次用户名 + 域名调查，同时启用中国平台与全球 Sherlock 站点
+huntian scan --username blue --domain example.com --categories all --cn-social --output json,md
+
+# 4. 仅快速排查用户名（只检查 GitHub 与 GitLab，关闭中国模块）
+huntian scan --username blue --categories username --no-cn-social --sites GitHub,GitLab --output json,md
+
+# 5. 查看最近一次运行的终端简报、差异与关系图
+huntian history show "$(huntian history --json | ruby -rjson -e 'puts JSON.parse(STDIN.read).first["id"]')"
+huntian history diff <run_id>
+huntian graph <run_id> --format dot | dot -Tsvg > graph.svg
+```
+
+扫描结束时终端会打印分组摘要：顶部是运行面板与状态徽章，随后依次是“自上次运行以来的新增发现”（全新发现、`GATED_MANUAL → FOUND` 升级、降级或消失）、`FOUND` 表、`GATED_MANUAL` 表（含主要原因与主人工链接）、`ERROR` 表、`SKIPPED` / `NOT_FOUND` 紧凑网格，以及报告文件路径。完整的人工核验 dork 链接在 Markdown 与 JSON 报告中。
+
+---
+
+## 语言与首次运行
+
+- **首次交互运行**（裸 `huntian`、`huntian tui`、`huntian scan ...` 等）：若 `config.yaml` 中没有 `language`，会显示双语的“首次运行设置 / First-run setup”提示，接受 `1`/`2` 或 `中文`/`en` 等写法，并将选择以 `0600` 权限保存到 `config.yaml`。
+- **之后每次运行**：直接读取保存的语言，不再询问；CLI 输出、帮助、错误提示、TUI、终端报告标题与 Markdown 简报全部使用该语言（状态名与字段名保持规范英文值，便于跨语言与机器解析）。
+- **显式覆盖**：`huntian --lang en ...` 只覆盖本次运行；`huntian init --lang zh` 或 `huntian config set language en` 持久化修改；TUI 设置页第一项 `Enter` / `←→` 即时切换并保存。
+- **非交互环境**（管道、CI、定时任务）：不会阻塞等待输入，也不会自动写配置；按 `HUNTIAN_LANG` → `LC_ALL` → `LC_MESSAGES` → `LANG` 推断，中文区域设置使用中文，其余回退英文。
+- **配置路径**：默认 `~/.config/huntian/config.yaml`（Windows 为 `%APPDATA%\huntian\config.yaml`），可用 `--config` 或 `HUNTIAN_CONFIG` 指定；数据目录优先 `--data-dir` / `HUNTIAN_DATA_DIR`，否则为配置目录下一层的 `data/`。
+
+---
+
+## 命令行参考
+
+全局选项可放在命令前或命令后：
+
+| 选项 | 说明 |
+| --- | --- |
+| `--config FILE` | 指定 `config.yaml`（环境变量 `HUNTIAN_CONFIG`） |
+| `--data-dir DIR` | SQLite 与报告的存放目录（环境变量 `HUNTIAN_DATA_DIR`） |
+| `--lang zh\|en` | 仅本次运行覆盖语言 |
+| `--timeout N` | 覆盖 `network.timeout`（秒） |
+| `--color` / `--no-color` | 强制启用/关闭 ANSI 颜色（遵循 `NO_COLOR`、`TERM=dumb`、管道自动去色） |
+| `-i`, `--interactive` | 启动交互控制台（`tui` 别名） |
+| `-v`, `--version` / `-h`, `--help` | 版本 / 帮助 |
+
+| 命令 | 作用 |
+| --- | --- |
+| `huntian init [--lang zh\|en]` | 首次设置并持久化界面语言 |
+| `huntian scan [选项]` | 运行被动调查流水线，写出报告并打印终端摘要 |
+| `huntian tui [--plain]` | 全屏 TUI；非 TTY 或 `--plain` 时退化为行式控制台 |
+| `huntian sites [--global\|--cn] [--search 词] [--limit N] [--json]` | 查看 Sherlock 兼容站点清单与中国平台处理器 |
+| `huntian catalog [list \| show <分类> \| search <词>] [--limit N] [--json]` | 离线浏览/搜索 OSINT Framework 目录 |
+| `huntian history [list \| show <run_id> \| diff <run_id> [基准]] [--limit N] [--json]` | 历史运行列表、详情简报与差异对比 |
+| `huntian graph [<run_id>] [--format text\|dot\|json]` | 输出实体-关系图（文本表格、Graphviz DOT 或 JSON） |
+| `huntian collectors [--json]` | 列出内置、中国平台、声明式收集器及清单规模 |
+| `huntian config <path\|show\|get\|set\|keys>` | 查看或修改持久化配置 |
+| `huntian db <path\|stats\|reset --yes>` | 查看或重置本地工作区 |
+| `huntian doctor [--json]` | 离线环境自检（配置、数据目录、数据库完整性、清单、目录、收集器、代理） |
+| `huntian help [<命令>]` | 总帮助或子命令帮助 |
+
+### `huntian scan` 主要选项
+
+| 选项 | 说明 |
+| --- | --- |
+| `--username` / `--domain` / `--email` / `--org` / `--asn` | 调查种子，可组合提供；提供邮箱时会自动推导域名（免费邮箱域名不会继续做域名/DNS 扩展） |
+| `--categories LIST` | `all` 或 `username, domain_dns, ip_infra, archives, public_code, email_metadata` 的组合 |
+| `--cn-social` / `--no-cn-social` | 启用/关闭中国平台模块（默认读取配置，默认开启） |
+| `--global-social` / `--no-global-social` | 启用/关闭 Sherlock 兼容全球站点检查 |
+| `--include-nsfw` | 包含清单中 `isNSFW: true` 的站点（默认排除） |
+| `--proxy URL` | `http://`、`https://`、`socks5://` 或 `socks5h://` |
+| `--output json,md,csv` | 报告格式，`none` 表示不写文件；默认读取 `output.formats`（`md,json`） |
+| `--out-dir DIR` | 报告输出目录，默认 `<数据目录>/reports` |
+| `--offline` / `--refresh`（`--no-cache`） | 仅读缓存 / 忽略未过期缓存重新请求 |
+| `--sites-file PATH` / `--sites LIST` | 自定义站点清单 / 只用名称或 URL 包含给定子串的全球站点（如 `GitHub,GitLab`） |
+| `--collectors-dir DIR` | 声明式收集器目录 |
+| `--workers N` / `--timeout SEC` / `--rps RATE` | 覆盖并发线程数、请求超时、单主机速率 |
+| `--allow-domain` / `--deny-domain` / `--allow-username` / `--deny-username` / `--allow-asn` / `--deny-asn` | 追加范围规则（可重复） |
+| `--quiet` / `--no-progress` | 关闭 TTY 实时进度行 |
+
+退出码：`0` 成功；`1` 运行时错误（如校验和、清单损坏）；`2` 用法/配置/范围/种子/分类错误；`130` 中断。
+
+---
+
+## 数据源与收集器
+
+### 一级分类与内置收集器（27 个，OTX 可选时 28 个）
+
+| 分类 | 收集器 | 来源与说明 |
+| --- | --- | --- |
+| `username` | `cn_weibo`、`cn_wechat`、`cn_xiaohongshu`、`cn_douyin`、`cn_bilibili`、`cn_zhihu`、`cn_tieba`、`cn_juejin`、`cn_csdn`、`cn_gitee` | 10 个中国平台处理器，详见下一节 |
+| `username` | `social:<站点名>` × 481 | 由 `Social::Checker` 根据清单展开的并发任务（排除 NSFW，可在启用中国模块时跳过 Sherlock 的 Gitee 重复项） |
+| `domain_dns` | `rdap` | `rdap.org/domain/{domain}`：注册商、状态、事件、NS、DNSSEC |
+| `domain_dns` | `dns_records` | 公共 DNS：A、AAAA、NS、CNAME、SOA、CAA（逐条结果、稳定 slug） |
+| `domain_dns` | `crt_sh` | `crt.sh` 证书透明日志：唯一子域名、证书数量、签发者、有效期范围 |
+| `domain_dns` | `hackertarget_hostsearch` | HackerTarget 免密钥被动主机/IP 观测，配额耗尽时 `GATED_MANUAL` |
+| `domain_dns` | `otx_passive_dns`（可选） | 仅 `enrichment.otx_enabled=true` 时注册；缺少 `OTX_API_KEY` 时输出 `GATED_MANUAL` 且不发请求 |
+| `ip_infra` | `ip_infra` | IP：RDAP（`rdap.org`，失败回退 ARIN）+ `ipwho.is`（回退 `ipinfo.io`）+ 托管标签；ASN：RDAP autnum + HackerTarget 前缀列表 |
+| `archives` | `wayback` | Wayback Machine CDX：状态 200 快照、UTC 时间戳、回放链接 |
+| `public_code` | `github` | 公开档案 + 最近更新的公开仓库（可选 `GITHUB_TOKEN` 提高配额，不泄露到证据） |
+| `public_code` | `gitlab` | 精确用户名匹配 + 公开项目 |
+| `public_code` | `gitee_repos` | Gitee 公开仓库（档案由 `cn_gitee` 负责，共享响应缓存） |
+| `public_code` | `npm`、`crates_io`、`dockerhub` | npm 维护者搜索、crates.io 用户接口、Docker Hub v2 用户接口 |
+| `public_code` | `github_org` | `--org` 种子对应的 GitHub 组织档案 |
+| `email_metadata` | `email_dns` | MX、SPF、DMARC、其余 TXT，识别 Google Workspace、Microsoft 365、腾讯企业邮、网易、阿里、飞书、Zoho、Proton、Cloudflare 等 |
+| `email_metadata` | `email_format` | 识别已知邮箱命名模式并给出候选格式；只输出 `GATED_MANUAL` 搜索 dork，从不做 SMTP 探测 |
+| `email_metadata` | `breach_check` | Have I Been Pwned v3 钩子；未配置 `HIBP_API_KEY` 时 `GATED_MANUAL` 并提示人工入口 |
+| `email_metadata` | `gravatar` | 通过邮箱 MD5 查询公开 Gravatar 档案，提取关联账号与平台 |
+
+### 全球社交清单（Sherlock 兼容）
+
+- `data/sites.json` 为 2026-12-20 的 Sherlock 清单快照：**481** 个站点，其中 **19** 个标记 NSFW、**327** 个 `status_code`、**127** 个 `message`、**27** 个 `response_url`，**52** 个提供 `urlProbe`，**3** 个使用 POST JSON 请求体；内置 `regexCheck` 在当前 Ruby 下全部可编译（0 个异常）。
+- 支持的判定：`status_code`（含 `errorCode` 列表）、`message`（`errorMsg` 字符串或数组）、`response_url`（禁止跟随重定向）；可同时声明多种 `errorType`。
+- 方法选择：仅 `status_code` 时使用 HEAD，遇到 405/501 自动回退 GET；其余使用 GET；清单声明 `request_method` 时优先使用。
+- `{?}` 展开：用户名或 URL 模板里的 `{?}` 会展开为 `_`、`-`、`.` 三个候选；命中时 `target_value` 为实际变体并记录 `variant_of`，全部未命中时只输出一条聚合结果。
+- 命中 401/403/407/429/451、Cloudflare/PerimeterX/AWS WAF 页面、Sina Visitor System、百度安全验证或登录跳转路径时，一律降级为 `GATED_MANUAL` 并附搜索 dork，而不是误报 `NOT_FOUND`。
+
+### 中国平台模块
+
+| 平台 | 输入与归一化 | 策略与状态 |
+| --- | --- | --- |
+| 微博 Weibo | 昵称、纯数字 UID、`uid:123`、`weibo.com/u/ID` | UID 探测 `m.weibo.cn/api/container/getIndex`，昵称探测公开 `/n/{昵称}`；`ok=1` 资料为 `FOUND`，访客系统跳转/`errmsg` 拒绝为 `GATED_MANUAL`，`404` 或明确“用户不存在”为 `NOT_FOUND` |
+| 微信 WeChat | 公众号名、文章关键词、`gh_` 开头 ID | **零网络请求**；只生成搜狗微信 `type=1`（公众号）与 `type=2`（文章）搜索链接及 `site:mp.weixin.qq.com` dork，恒为 `GATED_MANUAL`；不抓取私域账号 |
+| 小红书 Xiaohongshu | 昵称、24 位十六进制用户 ID、`xhs:`、档案 URL | ID 映射到 `/user/profile/{id}`；仅页面暴露结构化用户数据时 `FOUND`；登录弹窗/验证码/JS 壳为 `GATED_MANUAL`；`user_not_found`/404 为 `NOT_FOUND` |
+| 抖音 Douyin | 昵称、数字 UID、`sec_uid:`、`/user/{sec_uid}`、`MS4wLjABAAAA...` | ID 类映射到公开档案 URL，昵称走 `/search/{q}?type=user`；JS 虚拟机壳/验证页为 `GATED_MANUAL`，明确不存在文案为 `NOT_FOUND` |
+| 哔哩哔哩 Bilibili | 数字 UID 或昵称 | UID 走公开 `card` API（昵称、粉丝、等级、签名）；昵称走公开用户搜索，只有去标签后精确同名才 `FOUND`；HTTP 412 / `code=-412` 风控为 `GATED_MANUAL` |
+| 知乎 Zhihu | `url_token` 或 `/people/{token}` | 403、`need_login`、`unhuman`、安全验证页 → `GATED_MANUAL`；仅无登录墙且含 `js-initialData` 等主页标记时 `FOUND` |
+| 百度贴吧 Tieba | 贴吧用户名 | `/home/main?un=...`；403/百度安全验证 → `GATED_MANUAL`；明确“用户不存在”→ `NOT_FOUND`；重定向到数字 `id=` 主页 → `FOUND` |
+| 掘金 Juejin | 昵称、24 位十六进制/数字 ID、`juejin:` | 昵称不探测，直接 `GATED_MANUAL` 并附搜索 dork；ID 探测主页，仅含结构化用户字段时 `FOUND` |
+| CSDN | 博客 slug | `blog.csdn.net/{slug}`；521/522/523/429/JS 反爬脚本（`lu(...)`、`__jsl_clearance` 等）→ `GATED_MANUAL`；明确 404/不存在文案 → `NOT_FOUND` |
+| Gitee 码云 | 用户名或 `gitee.com/{user}` | 公开 API v5 `GET /api/v5/users/{login}`，精确匹配 login 才 `FOUND`；404 → `NOT_FOUND`；403/429 → 限流 `GATED_MANUAL` |
+
+每个 `GATED_MANUAL` 记录都包含 `gate_reason`、原始 HTTP 状态（若发起了探测）以及结构化 `dorks`（`engine`、`label`、`url`），可直接复制打开人工核验。
+
+---
+
+## 流水线架构与目录结构
+
+```
+种子 (username / domain / email / org / asn)
+  │
+  ▼ ① 规范化 + ScopeGuard 检查 + 生成 run_id 与 Phase 1 任务
+  ▼ ②③④ 固定工作线程池消费 Thread::Queue
+        ├─ 静态收集器（RDAP / DNS / CT / IP / Wayback / 代码 / 邮箱 / 中国平台）
+        ├─ Social::SiteCollector × 选定站点
+        └─ 声明式 YAML/JSON 收集器
+  ▼ 结果回传：补全字段 → 重算指纹 → 去重合并 → 立即推导子域名与公网 IP
+  ▼ ⑤ Phase 2：对 CT/被动 DNS 发现的子域名做公共 DNS 解析（最多 max_subdomain_resolves）
+  ▼     Phase 3：对公网 IP 运行 ip_infra（最多 max_ips）
+  ▼ 排序 → 与上次运行 Diff → 构建实体图 → 提取高置信度关联
+  ▼ ⑥ 保存 SQLite（runs/results/observations/nodes/edges）→ 发出 finished 事件
+  ▼ CLI / TUI 导出 JSON / CSV / Markdown 并展示终端摘要
+```
+
+目录结构沿用 `ctkqiang/spectre` 的 Ruby gem 分层方式：
+
+```text
+HongLing/
+├── exe/huntian                         # gem 可执行入口
+├── huntian.gemspec / Gemfile / Rakefile / Makefile
+├── lib/huntian.rb                      # HunTian.call 与全部 require
+├── lib/huntian/
+│   ├── application.rb                  # CLI 主入口、全局选项、首次运行语言、分发
+│   ├── commands/                       # init scan sites catalog collectors config db doctor history graph interactive base
+│   ├── config.rb / errors.rb / i18n.rb / version.rb
+│   ├── locales/en.rb / zh.rb           # 全部界面、报告与 TUI 文案
+│   ├── models/                         # seed result run graph
+│   ├── services/                       # canonicalizer scope_guard rate_limiter proxy http_client gate_detector
+│   │                                   # dns_resolver hosting_classifier language_setup clipboard
+│   ├── collectors/
+│   │   ├── base.rb dorks.rb declarative.rb registry.rb
+│   │   ├── social/                     # manifest.rb checker.rb（Sherlock 兼容）
+│   │   ├── cn_social/                  # platform.rb + 10 个平台处理器 + registry.rb
+│   │   ├── osint_framework/catalog.rb  # 内置目录加载、搜索、下一步线索
+│   │   ├── domain_dns/ ip_infra/ archives/ public_code/ email_metadata/
+│   ├── pipeline/                       # engine.rb diff.rb outcome_loader.rb
+│   ├── correlation/                    # graph_builder.rb analyzer.rb
+│   ├── store/                          # database schema run/result/graph/cache repositories workspace
+│   ├── report/                         # json_report csv_report markdown_report exporter terminal_report
+│   ├── ui/                             # theme.rb renderer.rb（CJK 宽度、圆角面板、表格、徽章）
+│   └── tui/                            # model.rb renderer.rb app.rb（全屏控制台）
+├── data/                               # sites.json osint_framework.json README.md
+├── configs/                            # config.yaml collectors.d/example.yaml
+├── docs/assets/                        # Carbon 风格 TUI 截图（中英文）
+├── tools/                              # tui_preview.rb carbon_render.py
+├── packaging/ + Formula/               # Debian / Chocolatey / Termux / Homebrew
+├── test/                               # 全部离线的 Minitest 测试
+└── .github/workflows/                  # ci.yml release.yml
+```
+
+- 所有面向用户的 Ruby 注释均为中文，解释不变量与设计取舍，不使用装饰性分隔横幅。
+- 核心抽象：`Collectors::Base`（`collect(env, target, emit)`）、`Collectors::Job`、`Services::HttpClient`、`Store::Workspace`、`Pipeline::Engine`。新增内置收集器只需继承 `Base` 并在 `Registry.build_default` 注册。
+
+---
+
+## 数据模型与 SQLite 模式
+
+工作区数据库默认位于 `<数据目录>/huntian.sqlite3`（WAL 模式、外键开启、`PRAGMA user_version` 版本管理）。
+
+| 表 | 作用 |
+| --- | --- |
+| `runs` | 每次运行：`id`、状态（running/completed/cancelled/failed）、语言、开始/结束时间、身份指纹、种子与选项快照（含范围规则、安全代理标签）、上一运行、摘要与错误 |
+| `results` | 规范化结果：`run_id`、`fingerprint`、`status`、`kind`、`source`、`category`、`subcategory`、`platform`、`target_type/value`、`title`、`url`、`profile_url`、`confidence`、`slug`、`snippet`、`evidence_json`、`dorks_json`、`tags_json`、`raw_meta_json`、`first_seen`、`last_seen` |
+| `observations` | 以 `(identity_key, fingerprint)` 跟踪同一条观测跨运行的 `first_seen` / `last_seen` / `last_status` / `last_run_id` |
+| `nodes` / `edges` | 每次运行保存的图谱快照（节点属性 JSON、边证据 JSON 与置信度） |
+| `http_cache` | 原始响应缓存：请求方法、URL、状态码、最终 URL、响应头、完整正文 BLOB、SHA-256、ETag、Last-Modified、获取/过期时间 |
+
+**结果状态机**：`FOUND`、`GATED_MANUAL`、`NOT_FOUND`、`ERROR`、`SKIPPED`（例如 `regexCheck` 不匹配时不会发请求）。
+
+**指纹**：`SHA-256(source, category, platform, target_type, target_value, slot)`。状态不参与指纹，`slot` 优先取 `slug`，否则取规范化后的 `profile_url`（仅 FOUND / GATED_MANUAL）；因此 `GATED_MANUAL → FOUND` 保留同一指纹与 `first_seen`，否定结果不会被随机查询参数扰动。
+
+**双重溯源**：每条结果的 `raw_meta_json` 记录 `request_url`、`method`、`http_status`、`final_url`、`content_type`、`bytes`、`duration_ms`、`cache_hit`、`stale_cache`、`attempts`、`cache_key`、`body_sha256`、`truncated`、`redirects` 等字段；对应的完整正文保存在 `http_cache`，通过 `cache_key` 关联。纯链接生成类结果（微信、邮箱格式、无密钥 HIBP/OTX、掘金昵称）明确标记 `probe_performed: false`。
+
+---
+
+## 关联图谱与差异对比
+
+### 图谱模式
+
+- **节点（8 种）**：`Username`、`Profile`、`Domain`、`Subdomain`、`IP`、`ASN`、`Repo`、`Org`。
+- **边（5 种）**：`HAS_PROFILE`、`RESOLVES_TO`、`HOSTED_IN`、`MENTIONS`、`RELATED_TO`，具体语义放在 `label`。
+- 仅 `FOUND` 结果进入图谱；`GATED_MANUAL` 不会污染已确认实体。
+- 跨平台关联示例：
+  - `Username -[HAS_PROFILE]-> Profile(github)`、`Profile(gitee)`、`Profile(bilibili)`…形成身份聚类；
+  - GitHub 档案的 `blog` 命中种子域名 → `Profile -[MENTIONS:profile_website]-> Domain`；其他博客域名 → `RELATED_TO` 供继续扩展；
+  - `company` → `Profile -[RELATED_TO:affiliated_org]-> Org`；
+  - `twitter_username` → `Profile -[RELATED_TO:twitter_username|same_handle_as_seed]-> Username`；
+  - 公开邮箱 → `MENTIONS:public_email|seed_email_matches`；Gravatar 关联账号 → `Profile -[RELATED_TO:linked_account]-> Profile`，若账号用户名等于种子用户名，还连接 `Username -[HAS_PROFILE:gravatar_linked_handle]-> Profile`；
+  - 仓库：`owned_repo`、`homepage`、`repo_description`；
+  - 域名：`certificate_transparency`、`passive_dns`、`RESOLVES_TO`（A/AAAA/子域名解析）、`nameserver`、`mx`、`mail_provider`、`spf_include`、`spf_provider`、`registrar`；
+  - IP：`HOSTED_IN:announced_by -> ASN`，`ASN -[RELATED_TO:operated_by|registered_org]-> Org`；归档快照汇总为 Domain 节点属性 `archives_count` 与最新回放链接。
+- `Correlation::Analyzer` 从图谱提炼 `identity_clusters`（每个用户名的已确认档案）与 `cross_links`（仅限身份语义标签且置信度 ≥ 0.7），避免把 nameserver、MX、IP 归属等技术边混入调查结论。
+
+### 运行差异
+
+每次运行都会按 `identity_key`（规范化种子的哈希，用户名/机构名大小写不敏感）找到最近一次已完成或已取消的运行作为基准：
+
+- `new`：首次出现的 FOUND / GATED_MANUAL；
+- `upgraded`：上次 `GATED_MANUAL`、本次 `FOUND`（同一指纹）；
+- `downgraded`：上次 FOUND / GATED_MANUAL，本次降级为 ERROR / NOT_FOUND / GATED_MANUAL，或本次不再出现（`MISSING`）；
+- `new_findings = new + upgraded`，显示在终端徽标、TUI 徽标、JSON `summary.new_findings` 与 Markdown “新增发现”章节。
+
+---
+
+## 报告导出
+
+`--output` 支持 `json`、`csv`、`md`（`markdown` 为别名）与 `none`，文件名形如 `huntian-<run_id>.<ext>`。
+
+- **JSON**（`schema: huntian.report.v1`）：`generated_at`、`app_version`、`locale`、`run`（种子、分类、选项、范围快照、耗时）、`summary`、`diff`、`results`（含 `evidence`、`dorks`、`raw_meta`、`first_seen`、`last_seen`）、`graph`、`correlations`、`next_steps`（OSINT Framework 推荐工具）。
+- **CSV**：固定英文表头 `run_id,status,kind,source,category,subcategory,platform,target_type,target_value,title,url,profile_url,confidence,first_seen,last_seen,snippet,evidence,dorks,raw_meta`，嵌套字段为紧凑 JSON 字符串。
+- **Markdown**：跟随运行语言。包含元数据表、结果摘要、自上次运行以来的新增/升级/降级、身份聚类与跨实体线索表、FOUND 表、GATED_MANUAL 表（含完整人工核验与 dork 链接）、ERROR 表、SKIPPED/NOT_FOUND 汇总、图谱边列表、OSINT Framework 下一步线索（工具链接与说明）以及范围/被动原则/溯源声明。
+- **终端摘要**：分组标题 `FOUND (N)`、`GATED_MANUAL (N)`、`ERROR (N)`、`SKIPPED (N)`、`NOT_FOUND (N)`；FOUND/GATED/ERROR 使用表格，超过 30 行提示查看完整报告；NOT_FOUND/SKIPPED 以紧凑网格列出平台名。CJK 宽度与 ANSI 截断保证中英文对齐。
+
+---
+
+## 配置说明
+
+完整带注释示例见 [`configs/config.yaml`](configs/config.yaml)。常用键：
+
+| 键 | 默认值 | 说明 |
+| --- | --- | --- |
+| `language` | `null` | `zh` / `en`；首次交互询问后保存 |
+| `data_dir` | `<配置目录>/data` | SQLite、报告与缓存的根目录 |
+| `collectors_dir` | `<配置目录>/collectors` | 声明式收集器目录 |
+| `sites_file` | 内置 `data/sites.json` | 自定义 Sherlock 兼容清单 |
+| `network.concurrency` | `12` | 工作线程数（1–64） |
+| `network.per_host_rps` | `1.0` | 单主机令牌桶速率（次/秒） |
+| `network.timeout` / `open_timeout` | `10` / `5` | 读取 / 连接超时（秒） |
+| `network.retries` / `backoff_base` / `backoff_max` | `2` / `0.4` / `8.0` | 重试与指数退避 |
+| `network.proxy` | `null` | `http://`、`https://`、`socks5://`、`socks5h://` |
+| `network.offline` / `refresh` | `false` | 仅离线缓存 / 强制刷新 |
+| `network.cache_ttl` | `43200` | 响应缓存有效期（秒） |
+| `network.max_body_bytes` | `2097152` | 响应正文读取上限（超出标记 `truncated`） |
+| `scan.categories` / `cn_social` / `global_social` / `include_nsfw` | `all` / `true` / `true` / `false` | 扫描默认开关 |
+| `scan.max_ct_subdomains` / `max_subdomain_resolves` / `max_passive_dns` / `max_ips` / `max_archive_urls` / `max_repos` | `80` / `25` / `20` / `8` / `20` / `8` | 各阶段结果上限 |
+| `scan.sites_filter` | `[]` | 全球站点名称/URL 子串过滤 |
+| `scope.allow_*` / `deny_*` | 见示例 | 允许/拒绝域名、用户名（支持通配符）、ASN |
+| `scope.excluded_saas_domains` | 27 个共享托管根域 | 默认排除的第三方 SaaS 根域 |
+| `enrichment.github_token_env` / `hibp_api_key_env` / `otx_api_key_env` | 环境变量名 | 只读取对应环境变量，密钥不写入配置、缓存、证据或报告 |
+| `enrichment.otx_enabled` | `false` | 是否注册 OTX 被动 DNS 收集器 |
+| `output.formats` / `dir` | `[md, json]` / `reports` | 报告格式与相对数据目录的输出目录 |
+
+`huntian config set <key> <value>` 支持的类型化键包括 `language`、`network.*`、`scan.*`、`scope.*` 列表、`enrichment.*`、`output.*`；`huntian config keys` 列出全部可设置键。
+
+---
+
+## 声明式收集器开发
+
+把 YAML/JSON 文件放到 `~/.config/huntian/collectors/`（或 `--collectors-dir` / `config.collectors_dir`）即可新增收集器，无需修改代码。完整示例见 [`configs/collectors.d/example.yaml`](configs/collectors.d/example.yaml)（Hacker News Algolia 公开搜索）。
+
+```yaml
+name: hackernews_mentions
+category: public_code
+enabled: true
+passive: true
+inputs: [username]
+method: GET
+description:
+  en: "Hacker News stories matching the username via the public Algolia API"
+  zh: "通过公开 Algolia API 检索与用户名相关的 Hacker News 帖子"
+url: "https://hn.algolia.com/api/v1/search?query={{username}}&tags=story&hitsPerPage=5"
+headers:
+  Accept: application/json
+response:
+  format: json
+  items_path: hits
+  mappings:
+    title: title
+    url: url
+    evidence: author
+  profile_url_template: "https://news.ycombinator.com/item?id={{objectID}}"
+  title_template: "HN: {{title}}"
+  found_if:
+    field: objectID
+    exists: true
+confidence: 0.7
+max_results: 5
+dorks:
+  - engine: google
+    label: Google
+    url: "https://www.google.com/search?q=site%3Anews.ycombinator.com+%22{{target}}%22"
+```
+
+- 占位符：`{{username}}`、`{{domain}}`、`{{email}}`、`{{org}}`、`{{asn}}`、`{{target}}`；URL 中自动编码，模板/dork 中按原值替换。
+- `response.format` 支持 `json` 与 `text`；JSON 支持 `items_path`、字段 `mappings`、`found_if`（`exists` / `equals` / `contains`）；文本支持 `must_contain_any`。
+- 仅允许 `GET` / `HEAD` 与 `passive: true`；`404/410 → NOT_FOUND`，`401/403/429/451 → GATED_MANUAL`（附 dorks），`5xx` 或解析失败 → `ERROR`。单个文件解析失败只记录在 `huntian collectors` / `huntian doctor` 的错误列表里，不影响其他收集器。
+
+---
+
+## 范围守卫、被动原则与 OPSEC
+
+- **只访问公开来源**：公开页面、公开 JSON API、公共 DNS、证书透明日志、Wayback 归档。没有登录自动化、Cookie 重放、凭据使用、验证码破解或认证绕过。
+- **范围守卫**：`deny_*` 优先级最高；`allow_*` 非空时种子必须落入允许范围；默认排除共享托管/SaaS 根域；出站请求只允许 `http`/`https`，拒绝 URL 内嵌凭据，并在每次重定向跳转后再次检查。允许列表约束的是调查对象，不会阻止查询 RDAP、crt.sh 等公开数据提供方。
+- **限速与礼貌抓取**：每主机令牌桶（默认 1 次/秒），全局并发受限；429/5xx 指数退避并尊重 `Retry-After`；响应正文超过上限即截断丢弃。
+- **代理**：仅在显式配置 `network.proxy` 或 `--proxy` 时使用，不隐式读取环境代理；报告中只记录隐藏凭据后的 `scheme://host:port`。
+- **离线与缓存**：`--offline` 不打开任何套接字，缺少缓存时返回明确的离线缺失错误；过期缓存在离线模式下可继续使用并标记 `stale_cache`。5xx/408/429 不写入缓存。
+- **人工核验队列**：`GATED_MANUAL` 是给人类调查员的入口，不是确认结论；请遵守目标平台条款与所在地法律，仅用于合法授权的调查、防御性研究或公开信息核查。
+
+---
+
+## 开发与测试
+
+```bash
+bundle install
+bundle exec rake test          # 全部离线 Minitest：143+ 用例、1,750+ 断言
+make test-file FILE=test/tui_test.rb
+make lint                      # 对 lib/exe/tools/test 全部 Ruby 文件执行 ruby -c
+make check                     # 语法 + 测试 + gem build
+make preview                   # 用真实 TUI 渲染器重新生成 docs/assets/*.png（需要 Chrome/Chromium）
+bundle exec ruby -Ilib exe/huntian --lang en --no-color doctor
+```
+
+测试覆盖：规范化/种子/配置/语言键一致性、SQLite 存储与生命周期、HTTP 客户端（本地 WEBrick 服务器验证重定向、重试、Retry-After、超时、截断、缓存、离线/过期、取消）、Sherlock 加载与三种判定、WAF 门禁、`{?}` 展开、声明式收集器、10 个中国平台状态机、OSINT Framework 目录、RDAP/DNS/CT/HostSearch/OTX/Wayback/GitHub/GitLab/Gitee/包注册表/邮件 DNS/邮箱格式/HIBP/Gravatar、IP/ASN 情报与托管分类、图谱关联、差异对比、真实流水线（含两轮升级/降级差异与子域名解析到 IP 的链路）、JSON/CSV/Markdown/终端报告、全部 CLI 子命令（包括从预填 SQLite 缓存离线完成端到端扫描并导出报告）、TUI 帧几何与全部页面交互。TUI 另外在伪终端中做过真实按键冒烟测试。
+
+---
+
+## 打包与发布
+
+- **gem**：`huntian.gemspec` 通过 `git ls-files` 收集文件；从源码压缩包构建时自动退回文件系统扫描，排除测试、文档、打包脚本与截图。运行时依赖：`sqlite3`、`csv`、`socksify`、`tty-reader`、`tty-screen`、`tty-cursor`。
+- **CI**（`.github/workflows/ci.yml`）：Ubuntu / macOS / Windows × Ruby 3.2 / 3.3 / 3.4 运行离线测试、gem build 与 CLI 冒烟；Ubuntu 额外构建 `.deb` 工件。
+- **Release**（`.github/workflows/release.yml`）：推送 `v*` 标签后运行测试、构建 gem 与 `.deb`；配置 `RUBYGEMS_API_KEY` 时执行 `gem push`；创建附带 `.gem` 与 `.deb` 的 GitHub Release；计算源码包 `sha256` 并更新 `Formula/huntian.rb`。
+- **Homebrew / Chocolatey / Termux**：公式与脚本已随仓库提供，首次发布前请按上文使用本地构建；发布到公共仓库需要维护者账号与 token，不依赖任何 AI 生成或自动署名。
+
+---
+
+## 已知限制
+
+- 受登录墙、验证码、反爬策略保护的平台（微博访客墙、小红书、抖音、知乎、贴吧、CSDN、掘金昵称）有意只输出 `GATED_MANUAL` 与人工链接；这是被动设计，不是缺陷。
+- 微信个人账号没有公开检索入口；模块只生成搜狗微信的公众号/文章搜索链接。
+- 公共接口存在配额与稳定性差异：GitHub 匿名 60 次/小时（可用 `GITHUB_TOKEN` 提高）、Gitee、HackerTarget、crt.sh、Wayback 可能限流或返回维护页，此时会得到 `GATED_MANUAL` 或 `ERROR`。
+- `data/sites.json` 与 `data/osint_framework.json` 为 2026-12-20 快照，平台页面结构与站点清单会随时间变化；可通过 `sites_file` 替换清单。
+- PyPI 用户页对所有匿名请求统一返回 JavaScript 挑战，无法可靠区分存在/不存在，因此未内置 PyPI 收集器；包注册表覆盖 npm、crates.io 与 Docker Hub。
+- 首次发布到 RubyGems / Homebrew tap / Chocolatey 社区 / 发行版仓库需要仓库维护者完成账号配置；仓库已包含全部打包配置与自动化流程。
+
+---
+
+## 第三方数据与许可
+
+- **OSINT Framework**：<https://osintframework.com/>，上游 `lockfale/OSINT-Framework`（MIT）。目录快照 33 个分类、1,170 个工具，详见 [`data/README.md`](data/README.md)。
+- **Sherlock**：<https://github.com/sherlock-project/sherlock>（MIT）。`data/sites.json` 为 2026-12-20 的清单快照，481 个站点。
+- 各公开 API 与网站（GitHub、GitLab、Gitee、Bilibili、微博、crt.sh、Wayback Machine、RDAP、ipwho.is、ipinfo.io、HackerTarget、Gravatar、Have I Been Pwned、AlienVault OTX、npm、crates.io、Docker Hub 等）归各自所有者，使用时应遵守其条款与速率限制。
+- HunTian（混天绫）自身以 MIT 许可发布，见 [`LICENSE.txt`](LICENSE.txt)。
+
+---
+
+## 许可
+
+[MIT](LICENSE.txt) © 2026 哪吒网络安全的钟智强

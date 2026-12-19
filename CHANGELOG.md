@@ -1,5 +1,29 @@
-## [Unreleased]
+# 更新日志
+
+本项目遵循语义化版本；所有说明以中文为主，英文版见 `README_EN.md`。
 
 ## [0.1.0] - 2026-12-20
 
-- Initial release
+### 新增
+
+- 完整的 Ruby 3.2+ 被动式 OSINT 调查流水线：六大一级分类（username、domain_dns、ip_infra、archives、public_code、email_metadata）、并发工作线程池、协作取消与阶段式扩展。
+- 兼容 Sherlock 的全球社交清单加载器与并发检查引擎：481 个站点、三种判定方式、POST/JSON 请求体、HEAD 回退 GET、`{?}` 分隔符展开、WAF/登录墙降级为 `GATED_MANUAL`。
+- 中国平台模块：微博（UID 归一化与访客墙识别）、微信（仅生成搜狗微信链接，不抓取私域账号）、小红书（24 位 ID 映射与登录墙识别）、抖音（sec_uid/UID 映射与网页门禁）、哔哩哔哩（公开 card/搜索 API）、知乎、百度贴吧、掘金、CSDN、Gitee。
+- 声明式 YAML/JSON 收集器加载器，无需重新编译即可新增公开 API 查询。
+- 内置 OSINT Framework 快照（33 个分类、1,170 个工具）与离线目录浏览、报告下一步线索推荐。
+- SQLite 溯源工作区：运行、结果、跨运行观测（first_seen/last_seen）、实体关系图、原始 HTTP 响应缓存。
+- 实体-关系关联引擎：8 种节点、5 种关系边、身份聚类与高置信度跨实体线索（个人网站、公司、Twitter、公开邮箱、Gravatar 关联账号、仓库首页与描述等）。
+- 运行差异对比：全新发现、`GATED_MANUAL → FOUND` 升级、降级或消失。
+- 报告导出：JSON（`huntian.report.v1`）、CSV、双语 Markdown 简报、终端分组摘要。
+- 双语 CLI：`init`、`scan`、`tui`、`sites`、`catalog`、`history`、`graph`、`collectors`、`config`、`db`、`doctor`；首次交互运行询问中文/English 并持久化，后续界面自动沿用。
+- 全屏 TUI：扫描表单、实时进度与发现流、结果筛选与详情、高置信度关联图谱、历史运行加载与导出、OSINT Framework 目录浏览、设置页与语言即时切换；非 TTY 自动退化为行式控制台。
+- 行动安全：按主机令牌桶限速、指数退避与 Retry-After、HTTP/HTTPS/SOCKS5 代理、响应正文截断、离线模式只读缓存、范围守卫允许/拒绝列表与默认排除的第三方 SaaS 根域。
+- 跨平台分发材料：gem 构建、Homebrew 公式、Debian 打包脚本、Chocolatey 包定义、Termux 安装脚本、GitHub Actions CI 与发布工作流。
+- Carbon 风格 TUI 截图生成工具与中英文完整技术文档。
+
+### 已知限制
+
+- 受登录墙、验证码或反爬机制保护的平台（微博访客墙、小红书、抖音、知乎、贴吧、CSDN、掘金昵称等）只能给出 `GATED_MANUAL` 与人工核验链接，这是有意的被动设计，不是缺陷。
+- 微信个人账号没有公开检索入口，模块只生成搜狗微信的公众号/文章搜索链接。
+- GitHub、Gitee、HackerTarget、HIBP 等公开接口存在匿名配额；可选环境变量密钥只从环境读取，不写入配置或报告。
+- OSINT Framework 与 Sherlock 站点数据为 2026-12-20 快照，平台页面结构变化可能导致个别站点需要人工核验。

@@ -207,17 +207,22 @@ module HunTian
         [pane_line(bg, top)] + body + [bottom]
       end
 
+      # 顶边由左侧圆角、标题文字（亮色加粗）、填充线、右侧计数标签与右侧圆角组成。
+      # 标题与边框分开着色，既保留卡片轮廓又让每个面板的名称清晰可读。
       def box_top(title, width, border, extra)
         inner = width - 2
-        left_plain = "─ #{title} "
         right_plain = extra ? "─ #{extra} ─" : "─"
-        if visible_width(left_plain) + visible_width(right_plain) + 1 > inner
-          allowed = [inner - visible_width(right_plain) - 1, 4].max
-          title = fit(title, [allowed - 3, 1].max)
-          left_plain = "─ #{title} "
-        end
-        fill = [inner - visible_width(left_plain) - visible_width(right_plain), 1].max
-        "#{sgr('╭', fg: border)}#{sgr(left_plain, fg: border)}#{sgr('─' * fill, fg: border)}#{sgr(right_plain, fg: border)}#{sgr('╮', fg: border)}"
+        allowed_title = inner - 4 - visible_width(right_plain) - 1
+        title = fit(title, [allowed_title, 1].max)
+        left_width = 2 + visible_width(title) + 1
+        fill = [inner - left_width - visible_width(right_plain), 1].max
+        left = "#{sgr('─ ', fg: border)}#{sgr(title, fg: TEXT, bold: true)} "
+        right = if extra
+                  "#{sgr('─ ', fg: border)}#{sgr(extra, fg: MUTED)}#{sgr(' ─', fg: border)}"
+                else
+                  sgr('─', fg: border)
+                end
+        "#{sgr('╭', fg: border)}#{left}#{sgr('─' * fill, fg: border)}#{right}#{sgr('╮', fg: border)}"
       end
 
       def blank_lines(count)

@@ -1,10 +1,10 @@
-# Code of Conduct
+# 行为准则
 
-"HongLing" follows [The Ruby Community Conduct Guideline](https://www.ruby-lang.org/en/conduct) in all "collaborative space", which is defined as community communications channels (such as mailing lists, submitted patches, commit comments, etc.):
+HunTian（混天绫）沿用 [Ruby 社区行为准则](https://www.ruby-lang.org/en/conduct) 的基本约定：
 
-* Participants will be tolerant of opposing views.
-* Participants must ensure that their language and actions are free of personal attacks and disparaging personal remarks.
-* When interpreting the words and actions of others, participants should always assume good intentions.
-* Behaviour which can be reasonably considered harassment will not be tolerated.
+- 参与者应尊重不同观点与经验背景，使用友善、专业的语言。
+- 不接受人身攻击、侮辱、骚扰、歧视或泄露他人隐私信息。
+- 讨论漏洞、数据来源与平台规则时，请遵守所在地法律与目标平台条款，只用于合法授权的被动调查与防御性研究。
+- 维护者有权删除不当内容并处理违规行为。
 
-If you have any concerns about behaviour within this project, please contact us at ["johnmelodymel@qq.com"](mailto:"johnmelodymel@qq.com").
+如遇问题，请联系维护者：johnmelodymel@qq.com。
