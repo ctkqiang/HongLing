@@ -36,6 +36,7 @@ module HunTian
         "max_body_bytes" => 2_097_152,
         "cache_ttl" => 43_200,
         "offline" => false,
+        "refresh" => false,
         "dns_servers" => []
       },
       "scan" => {
