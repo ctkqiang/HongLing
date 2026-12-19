@@ -62,6 +62,13 @@ require_relative "huntian/pipeline/diff"
 require_relative "huntian/correlation/graph_builder"
 require_relative "huntian/correlation/analyzer"
 require_relative "huntian/pipeline/engine"
+require_relative "huntian/ui/theme"
+require_relative "huntian/ui/renderer"
+require_relative "huntian/report/json_report"
+require_relative "huntian/report/csv_report"
+require_relative "huntian/report/markdown_report"
+require_relative "huntian/report/exporter"
+require_relative "huntian/report/terminal_report"
 
 module HunTian
   # 便捷入口，CLI 与测试都可以直接调用；真正的命令分发在 Application::Main 中实现。
