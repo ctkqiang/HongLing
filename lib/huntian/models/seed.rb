@@ -43,10 +43,12 @@ module HunTian
       def self.from_h(hash)
         hash = hash.transform_keys(&:to_s)
         explicit = hash["explicit_domain"]
-        # 旧记录只保存了推导后的域名时，无法区分来源；优先信任 explicit_domain 字段。
+        # 域名由邮箱推导时，记录中的 explicit_domain 为 nil 且 domain_derived 为 true；
+        # 此时不能再把 domain 当作显式种子传回去，否则免费邮箱判断会失效。
+        derived_domain = hash["domain_derived"] == true
         new(
           username: hash["username"],
-          domain: explicit.nil? ? hash["domain"] : explicit,
+          domain: (explicit.nil? && derived_domain) ? nil : (explicit || hash["domain"]),
           email: hash["email"],
           org: hash["org"],
           asn: hash["asn"]
