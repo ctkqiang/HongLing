@@ -32,7 +32,8 @@ module HunTian
         version = t.paint("v#{HunTian::VERSION}", :muted)
         ops = t.paint(" #{badge} ", :ops)
         lines = []
-        lines.concat(banner(title))
+        banner_lines = banner(title)
+        lines.concat(banner_lines) if banner_lines
         lines << "  #{badge_text}  #{version}  #{ops}".rstrip
         lines << "  #{t.paint(tagline, :muted)}" if tagline && !tagline.empty?
         if strip && !strip.empty?

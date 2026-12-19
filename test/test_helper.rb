@@ -134,11 +134,11 @@ module HunTianTestHelpers
     workspace&.close
   end
 
-  def capture_cli(argv, stdin: +"", env: {})
+  def capture_cli(argv, stdin: +"", env: {}, tty: nil)
     stdout = StringIO.new
     stderr = StringIO.new
     input = StringIO.new(stdin)
-    status = HunTian::Application::Main.new(argv, stdin: input, stdout: stdout, stderr: stderr, env: env).call
+    status = HunTian::Application::Main.new(argv, stdin: input, stdout: stdout, stderr: stderr, env: env, tty: tty).call
     [status, stdout.string, stderr.string]
   end
 end
