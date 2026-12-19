@@ -117,7 +117,12 @@ module HunTian
           evidence: { "gate_reason" => reason, "manual_verification" => true }.compact.merge(evidence),
           dorks: dorks,
           tags: tags,
-          raw_meta: { "probe_performed" => false, "gate_reason" => reason }.compact.merge(raw_meta)
+          # 如果 raw_meta 里带有 request_url，说明本次门禁判断来自真实 HTTP 响应；
+          # 仅生成链接、未发起请求的结果才标记 probe_performed=false。
+          raw_meta: {
+            "gate_reason" => reason,
+            "probe_performed" => raw_meta.key?("probe_performed") ? raw_meta["probe_performed"] : raw_meta.key?("request_url")
+          }.compact.merge(raw_meta)
         )
       end
     end

@@ -27,6 +27,18 @@ require_relative "huntian/collectors/declarative"
 require_relative "huntian/collectors/registry"
 require_relative "huntian/collectors/social/manifest"
 require_relative "huntian/collectors/social/checker"
+require_relative "huntian/collectors/cn_social/platform"
+require_relative "huntian/collectors/cn_social/weibo"
+require_relative "huntian/collectors/cn_social/wechat"
+require_relative "huntian/collectors/cn_social/xiaohongshu"
+require_relative "huntian/collectors/cn_social/douyin"
+require_relative "huntian/collectors/cn_social/bilibili"
+require_relative "huntian/collectors/cn_social/zhihu"
+require_relative "huntian/collectors/cn_social/tieba"
+require_relative "huntian/collectors/cn_social/juejin"
+require_relative "huntian/collectors/cn_social/csdn"
+require_relative "huntian/collectors/cn_social/gitee"
+require_relative "huntian/collectors/cn_social/registry"
 
 module HunTian
   # 便捷入口，CLI 与测试都可以直接调用；真正的命令分发在 Application::Main 中实现。
