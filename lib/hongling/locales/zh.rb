@@ -522,6 +522,8 @@ module HongLing
       "tui.results.header.run" => "运行 %{run_id}",
       "tui.results.header.filter" => "筛选",
       "tui.results.filter.all" => "全部",
+      "tui.results.filter.actionable" => "重点发现",
+      "tui.results.not_found_hint" => "否定结果：该站点返回 404 / 不存在，表示此用户名未在该站注册；这是多数站点的正常结果，不是请求失败。",
       "tui.results.count" => "显示 %{shown} / 共 %{total}",
       "tui.results.detail_title" => "结果详情",
       "tui.results.no_selection" => "未选择结果",

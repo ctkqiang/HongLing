@@ -189,6 +189,13 @@ class TuiRendererTest < Minitest::Test
       assert_includes plain, "confidence"
       assert_includes plain, "http_status"
 
+      # 默认只展示重点发现（FOUND + GATED_MANUAL），不把 404/NOT_FOUND 等否定结果铺满列表。
+      assert_equal :actionable, HongLing::TUI::Model::STATUS_FILTERS[model.filter_index]
+      assert_equal 5, model.filtered_results.length
+      assert model.filtered_results.all?(&:actionable?)
+      assert_includes plain, "KEY FINDINGS"
+      refute_includes plain, "github_api"
+
       model.handle_key("f")
       assert_equal "FOUND", HongLing::TUI::Model::STATUS_FILTERS[model.filter_index]
       assert_equal 3, model.filtered_results.length
@@ -205,6 +212,21 @@ class TuiRendererTest < Minitest::Test
       assert_operator model.detail_scroll, :>=, 8
       model.handle_key("y")
       refute_nil model.flash
+
+      model.handle_key("f")
+      assert_equal "NOT_FOUND", HongLing::TUI::Model::STATUS_FILTERS[model.filter_index]
+      assert_equal 1, model.filtered_results.length
+      plain = strip_ansi(render_frame(model))
+      assert_includes plain, "Negative result"
+      assert_includes plain, "request failure"
+      model.handle_key("f")
+      assert_equal "ERROR", HongLing::TUI::Model::STATUS_FILTERS[model.filter_index]
+      model.handle_key("f")
+      assert_equal "SKIPPED", HongLing::TUI::Model::STATUS_FILTERS[model.filter_index]
+      assert_empty model.filtered_results
+      model.handle_key("f")
+      assert_nil HongLing::TUI::Model::STATUS_FILTERS[model.filter_index]
+      assert_equal 7, model.filtered_results.length
       ws.close
     end
   end

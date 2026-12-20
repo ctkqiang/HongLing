@@ -91,7 +91,7 @@ Once a scan starts the left pane switches to a **This investigation** summary li
 
 ![TUI results view (English)](docs/assets/results-en.png)
 
-The results header shows run ID, seeds, new-findings badge, previous run, status counters and the active filter. The left list is colour-coded by semantic status; the right detail pane shows status, platform/source, links, kind, a confidence bar, evidence fields, ready-to-open manual-verification dorks and raw HTTP metadata. `f` cycles filters, `y` copies the primary link with a cross-platform clipboard helper.
+The results header shows run ID, seeds, new-findings badge, previous run, localized status counters and the active filter. **The default filter is "Key findings" (FOUND + GATED_MANUAL)**, so hundreds of negative `NOT_FOUND` rows (normal 404 / handle-not-registered responses) do not bury the useful results; `f` cycles `Key findings → FOUND → GATED_MANUAL → NOT_FOUND → ERROR → SKIPPED → ALL` (and still works from an empty filter). The left list is colour-coded by semantic status; the right detail pane shows status, platform/source, links, kind, a confidence bar, evidence fields, ready-to-open manual-verification dorks and raw HTTP metadata, plus an explanation that a 404 NOT_FOUND is a normal negative result rather than a request failure. `y` copies the primary link with a cross-platform clipboard helper.
 
 ### Identity clusters and entity graph
 
@@ -637,7 +637,7 @@ Claude Desktop / Cursor configuration example (more in [`mcp/config/`](mcp/confi
 
 ```bash
 bundle install
-bundle exec rake test          # fully offline Minitest suite (161 tests, 2,276 assertions)
+bundle exec rake test          # fully offline Minitest suite (161 tests, 2,295 assertions)
 make test-file FILE=test/tui_test.rb
 make lint                      # ruby -c over lib, exe, tools and test
 make check                     # lint + tests + gem build

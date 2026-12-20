@@ -91,7 +91,7 @@
 
 ![TUI 结果页（中文）](docs/assets/results-zh.png)
 
-结果页顶部是运行编号、种子、新增徽标与上一运行，以及 FOUND / GATED_MANUAL / NOT_FOUND / ERROR / SKIPPED 计数与筛选器。左侧结果列表用语义色区分状态；右侧详情展示状态、平台/来源、链接、类型、置信度条、证据字段、可点击的人工核验 dork 与原始 HTTP 元数据。`f` 循环筛选，`y` 复制当前主链接到剪贴板。
+结果页顶部是运行编号、种子、新增徽标与上一运行，以及按语言显示的状态计数与筛选器。**默认筛选为「重点发现」（已找到 + 待人工核验）**，不会把一次扫描中数百条 `NOT_FOUND`（站点返回 404 / 用户名未注册的正常否定结果）铺满列表；按 `f` 依次切换 `重点发现 → 已找到 → 待人工核验 → 未找到 → 错误 → 已跳过 → 全部`（使用时间最长的负结果放在后面，空筛选时仍可继续按 `f` 切走）。左侧结果列表用语义色区分状态；右侧详情展示状态、平台/来源、链接、类型、置信度条、证据字段、可点击的人工核验 dork 与原始 HTTP 元数据；查看「未找到」时详情会说明这是 404 否定结果而非请求失败。`y` 复制当前主链接到剪贴板。
 
 ### 身份聚类与实体关系
 
@@ -637,7 +637,7 @@ Claude Desktop / Cursor 配置示例（完整文件见 [`mcp/config/`](mcp/confi
 
 ```bash
 bundle install
-bundle exec rake test          # 全部离线 Minitest：161 个用例、2,276 个断言
+bundle exec rake test          # 全部离线 Minitest：161 个用例、2,295 个断言
 make test-file FILE=test/tui_test.rb
 make lint                      # 对 lib/exe/tools/test 全部 Ruby 文件执行 ruby -c
 make check                     # 语法 + 测试 + gem build

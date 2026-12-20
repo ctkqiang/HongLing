@@ -708,6 +708,14 @@ module HongLing
         UI::Renderer.new.format_bytes(bytes)
       end
 
+      def filter_label(filter)
+        case filter
+        when nil then t("tui.results.filter.all")
+        when :actionable then t("tui.results.filter.actionable")
+        else status_label(filter)
+        end
+      end
+
       def summary_chips(counts, offline_misses: 0)
         chips = [
           sgr("● #{status_label('FOUND')} #{counts['found']}", fg: GREEN, bold: true),
@@ -734,7 +742,7 @@ module HongLing
         prev_text = run.previous_run_id ? "← #{run.previous_run_id}" : t("tui.results.no_previous")
         top1 = left_right(" #{sgr("◆ #{t('tui.results.header.run', run_id: run.id)}", fg: GOLD, bold: true)}  #{sgr(run.seed_summary, fg: TEXT)}",
                           "#{new_badge}  #{sgr(prev_text, fg: MUTED)} ", @cols)
-        filter_name = Model::STATUS_FILTERS[@model.filter_index] || t("tui.results.filter.all")
+        filter_name = filter_label(Model::STATUS_FILTERS[@model.filter_index])
         total_results = outcome.results.length
         list = @model.filtered_results
         misses = @model.offline_cache_miss_count(outcome)
@@ -820,6 +828,9 @@ module HongLing
         end
         lines << fit("#{sgr(result.kind, fg: GOLD)} · #{sgr(result.category, fg: MUTED)} · #{sgr(result.target_type, fg: MUTED)}=#{sgr(result.target_value, fg: TEXT)}", width)
         lines << "#{sgr(t('common.confidence'), fg: MUTED)} #{confidence_bar(result.confidence, 10)} #{sgr(format('%.2f', result.confidence), fg: TEXT, bold: true)}"
+        if result.not_found?
+          wrap_text(t("tui.results.not_found_hint"), width).first(4).each { |part| lines << sgr(part, fg: MUTED) }
+        end
 
         evidence = result.evidence || {}
         unless evidence.empty?

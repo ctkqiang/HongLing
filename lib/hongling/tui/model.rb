@@ -13,7 +13,9 @@ module HongLing
       FORM_TOGGLES = { 6 => :cn_social, 7 => :global_social, 8 => :include_nsfw, 9 => :offline }.freeze
       FORM_RUN_INDEX = 10
       FORM_ITEM_COUNT = 11
-      STATUS_FILTERS = [nil, "FOUND", "GATED_MANUAL", "NOT_FOUND", "ERROR", "SKIPPED"].freeze
+      # 结果页默认只展示“重点发现”（FOUND + GATED_MANUAL）；NOT_FOUND/ERROR/SKIPPED 等否定结果
+      # 需要按 f 切换到对应筛选或“全部”查看，避免一次扫描后用 400+ 条 404/NOT_FOUND 刷屏。
+      STATUS_FILTERS = [:actionable, "FOUND", "GATED_MANUAL", "NOT_FOUND", "ERROR", "SKIPPED", nil].freeze
       CATEGORIES = Collectors::CATEGORIES
       SPINNER = %w[⠋ ⠙ ⠹ ⠸ ⠼ ⠴ ⠦ ⠧ ⠇ ⠏].freeze
 
@@ -423,8 +425,12 @@ module HongLing
       def filtered_results
         return [] unless @outcome
 
-        status = STATUS_FILTERS[@filter_index]
-        status.nil? ? @outcome.results : @outcome.results.select { |result| result.status == status }
+        filter = STATUS_FILTERS[@filter_index]
+        case filter
+        when nil then @outcome.results
+        when :actionable then @outcome.results.select(&:actionable?)
+        else @outcome.results.select { |result| result.status == filter }
+        end
       end
 
       def selected_result
@@ -694,7 +700,8 @@ module HongLing
 
       def handle_results_key(key)
         list = filtered_results
-        return if list.empty? && !%i[pgup pgdn].include?(key)
+        # 空筛选（例如 SKIPPED）时仍允许用 f 继续切换筛选，否则用户会被困在空列表里。
+        return if list.empty? && !%i[pgup pgdn].include?(key) && key != "f"
 
         case key
         when :up, "k"

@@ -522,6 +522,8 @@ module HongLing
       "tui.results.header.run" => "Run %{run_id}",
       "tui.results.header.filter" => "Filter",
       "tui.results.filter.all" => "ALL",
+      "tui.results.filter.actionable" => "KEY FINDINGS",
+      "tui.results.not_found_hint" => "Negative result: this site returned 404 / not-found, meaning the handle is not registered there. This is normal for most sites, not a request failure.",
       "tui.results.count" => "%{shown} of %{total}",
       "tui.results.detail_title" => "Finding detail",
       "tui.results.no_selection" => "No result selected",
