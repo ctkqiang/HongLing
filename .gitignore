@@ -12,3 +12,5 @@
 .DS_Store
 Gemfile.lock
 test-output.log
+/dist/
+/release-binaries/

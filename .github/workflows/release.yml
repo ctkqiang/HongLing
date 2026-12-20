@@ -19,8 +19,59 @@ jobs:
           bundler-cache: true
       - run: bundle exec rake test
 
+  binaries:
+    name: Binary (${{ matrix.target }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            target: linux-x86_64
+          - runner: ubuntu-24.04-arm
+            target: linux-arm64
+          - runner: macos-15-intel
+            target: macos-x86_64
+          - runner: macos-15
+            target: macos-arm64
+          - runner: windows-latest
+            target: windows-x86_64
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify tag matches version
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(sed -n 's/.*VERSION = "\([^"]*\)".*/\1/p' lib/hongling/version.rb | head -n 1)"
+          test "v${version}" = "${GITHUB_REF_NAME}" || {
+            echo "::error::tag ${GITHUB_REF_NAME} does not match version v${version} in lib/hongling/version.rb"
+            exit 1
+          }
+      - uses: tamatebako/setup-tebako@v1
+        with:
+          version: "2.8.106"
+      - name: Build self-contained binary
+        shell: bash
+        env:
+          TEBAKO_RUBY: "3.3.14"
+        run: bash packaging/binary/build.sh --target "${{ matrix.target }}" --output-dir dist/binaries
+      - name: Smoke test binary
+        shell: bash
+        run: |
+          set -euo pipefail
+          bin="$(find dist/binaries -maxdepth 1 -type f -name "hongling-*-${{ matrix.target }}*" | head -n 1)"
+          test -n "$bin"
+          bash packaging/binary/smoke.sh "$bin"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: binary-${{ matrix.target }}
+          path: dist/binaries/*
+          if-no-files-found: error
+          retention-days: 7
+
   release:
-    needs: test
+    needs: [test, binaries]
     runs-on: ubuntu-latest
     # GitHub 不允许在步骤的 if 中直接引用 secrets；先提升为作业级环境变量再判断。
     env:
@@ -33,6 +84,13 @@ jobs:
         with:
           ruby-version: "3.4"
           bundler-cache: true
+      - name: Verify tag matches version
+        run: |
+          version="$(ruby -Ilib -e 'require "hongling/version"; print HongLing::VERSION')"
+          test "v${version}" = "${GITHUB_REF_NAME}" || {
+            echo "::error::tag ${GITHUB_REF_NAME} does not match version v${version}"
+            exit 1
+          }
       - name: Build gem
         id: gem
         run: |
@@ -44,6 +102,21 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y dpkg-dev
           bash packaging/debian/build.sh
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: binary-*
+          path: release-binaries
+          merge-multiple: true
+      - name: Assemble release assets and checksums
+        run: |
+          set -euo pipefail
+          mkdir -p dist/release
+          cp "${{ steps.gem.outputs.file }}" dist/release/
+          cp dist/*.deb dist/release/
+          cp release-binaries/* dist/release/
+          ls -lh dist/release
+          (cd dist/release && sha256sum hongling-* hongling_* > /tmp/hongling-SHA256SUMS && mv /tmp/hongling-SHA256SUMS SHA256SUMS)
+          cat dist/release/SHA256SUMS
       - name: Publish to RubyGems
         if: env.GEM_HOST_API_KEY != ''
         run: gem push "${{ steps.gem.outputs.file }}"
@@ -52,8 +125,7 @@ jobs:
         with:
           generate_release_notes: true
           files: |
-            ${{ steps.gem.outputs.file }}
-            dist/*.deb
+            dist/release/*
       - name: Update Homebrew formula checksum
         env:
           VERSION: ${{ steps.gem.outputs.version }}

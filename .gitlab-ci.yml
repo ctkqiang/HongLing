@@ -4,6 +4,8 @@
 #   - Ruby 3.2 / 3.3 / 3.4 三个版本的离线测试矩阵；
 #   - Ruby 语法检查、CI YAML 解析与文档站关键文件完整性检查；
 #   - gem 构建、CLI 冒烟（帮助、目录搜索、离线自检）与 .deb 打包产物；
+#   - 标签 v* 上的跨平台发布：Tebako 自包含 Linux x86_64 二进制 + GitHub Release 同标签
+#     的 Linux arm64 / macOS / Windows 二进制，汇总为 GitLab Release 与 Generic Package；
 #   - 默认分支上的 GitLab Pages 发布：把 docs/ 的静态站点复制为 public/；
 #   - GitLab Observability 自动导出 CI/CD 流水线 traces / metrics / logs。
 #
@@ -25,6 +27,7 @@ stages:
   - test
   - build
   - package
+  - release
   - deploy
 
 variables:
@@ -38,6 +41,10 @@ variables:
   # 若实例开启 ingest token 强制校验，请在项目 CI/CD Variables 中设置 Masked 的
   # GITLAB_OBSERVABILITY_TOKEN；任何 token 都不应写入仓库。
   GITLAB_OBSERVABILITY_EXPORT: "traces,metrics,logs"
+  # 预编译二进制：GitLab 共享 Runner 原生构建 Linux x86_64；其余平台从同一标签的 GitHub Release 镜像。
+  TEBAKO_VERSION: "2.8.106"
+  TEBAKO_RUBY: "3.3.14"
+  GITHUB_RELEASE_REPO: "ctkqiang/HongLing"
 
 default:
   image: ruby:3.3-bookworm
@@ -139,6 +146,130 @@ package:debian:
     expire_in: 1 week
     paths:
       - dist/*.deb
+
+build:binary:linux-x86_64:
+  stage: build
+  image: ruby:3.3-bookworm
+  interruptible: true
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /^v/'
+    - if: '$CI_PIPELINE_SOURCE == "web"'
+  before_script:
+    - apt-get update
+    - apt-get install -y --no-install-recommends curl ca-certificates
+    - curl -fsSL https://tebako.org/install.sh -o /tmp/tebako-install.sh
+    - TEBAKO_VERSION="${TEBAKO_VERSION}" TEBAKO_INSTALL_DEST=/usr/local/bin sh /tmp/tebako-install.sh
+  script:
+    - bash packaging/binary/build.sh --target linux-x86_64 --output-dir dist/binaries --ruby-version "${TEBAKO_RUBY}"
+    - BIN="$(find dist/binaries -maxdepth 1 -type f -name 'hongling-*-linux-x86_64' | head -n 1)"
+    - test -n "$BIN"
+    - bash packaging/binary/smoke.sh "$BIN"
+  artifacts:
+    expire_in: 1 week
+    paths:
+      - dist/binaries/
+
+release:gitlab:
+  stage: release
+  image: ruby:3.3-bookworm
+  timeout: 30m
+  interruptible: false
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /^v/'
+  before_script:
+    - apt-get update
+    - apt-get install -y --no-install-recommends curl ca-certificates
+  script:
+    - |
+      set -euo pipefail
+      VERSION="$(sed -n 's/.*VERSION = "\([^"]*\)".*/\1/p' lib/hongling/version.rb | head -n 1)"
+      test "v${VERSION}" = "${CI_COMMIT_TAG}" || {
+        echo "GitLab tag ${CI_COMMIT_TAG} does not match version v${VERSION} in lib/hongling/version.rb" >&2
+        exit 1
+      }
+      rm -rf dist/release
+      mkdir -p dist/release
+      cp hongling-*.gem dist/release/hongling.gem
+      DEB="$(ls dist/*.deb | head -n 1)"
+      cp "$DEB" dist/release/hongling.deb
+      cp "dist/binaries/hongling-${VERSION}-linux-x86_64" dist/release/hongling-linux-x86_64
+      GITHUB_BASE="https://github.com/${GITHUB_RELEASE_REPO}/releases/download/${CI_COMMIT_TAG}"
+      REMOTE_ASSETS=(
+        "hongling-${VERSION}-linux-arm64:hongling-linux-arm64"
+        "hongling-${VERSION}-macos-x86_64:hongling-macos-x86_64"
+        "hongling-${VERSION}-macos-arm64:hongling-macos-arm64"
+        "hongling-${VERSION}-windows-x86_64.exe:hongling-windows-x86_64.exe"
+      )
+      complete=0
+      for attempt in $(seq 1 60); do
+        missing=0
+        for pair in "${REMOTE_ASSETS[@]}"; do
+          src="${pair%%:*}"
+          dst="${pair##*:}"
+          [ -s "dist/release/${dst}" ] && continue
+          if curl -fsSL --retry 3 --retry-delay 3 --connect-timeout 15 -o "dist/release/${dst}.part" "${GITHUB_BASE}/${src}"; then
+            mv "dist/release/${dst}.part" "dist/release/${dst}"
+          else
+            rm -f "dist/release/${dst}.part"
+            missing=1
+          fi
+        done
+        if [ "${missing}" -eq 0 ]; then
+          complete=1
+          break
+        fi
+        echo "[gitlab-release] waiting for GitHub Release ${CI_COMMIT_TAG} assets (attempt ${attempt}/60)…"
+        sleep 15
+      done
+      if [ "${complete}" -ne 1 ]; then
+        echo "缺少 GitHub Release 资产：请先把 ${CI_COMMIT_TAG} 推送到 GitHub 并等待二进制构建完成。" >&2
+        exit 1
+      fi
+      (
+        cd dist/release
+        sha256sum hongling-linux-x86_64 hongling-linux-arm64 hongling-macos-x86_64 hongling-macos-arm64 hongling-windows-x86_64.exe hongling.gem hongling.deb > SHA256SUMS
+      )
+      PACKAGE_URL="${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/hongling/${CI_COMMIT_TAG}"
+      for file in dist/release/*; do
+        name="$(basename "$file")"
+        echo "[gitlab-release] uploading ${name}"
+        curl --fail --silent --show-error --request PUT --header "JOB-TOKEN: ${CI_JOB_TOKEN}" --upload-file "$file" "${PACKAGE_URL}/${name}" >/dev/null
+      done
+      ls -lh dist/release
+      cat dist/release/SHA256SUMS
+  release:
+    tag_name: '$CI_COMMIT_TAG'
+    name: 'HongLing $CI_COMMIT_TAG'
+    description: |
+      自包含跨平台二进制（内置 Ruby 3.3.14 运行时），支持 Linux x86_64、Linux arm64、macOS x86_64、macOS arm64 与 Windows x86_64，无需安装 Ruby。
+      同时附带 RubyGem、Debian 包与 SHA256SUMS 校验文件。
+      Linux x86_64 二进制由 GitLab CI 原生构建；其余平台二进制来自同一标签的 GitHub Release 构建并镜像到 GitLab Generic Package Registry。
+    assets:
+      links:
+        - name: 'Linux x86_64 binary'
+          url: '${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/hongling/${CI_COMMIT_TAG}/hongling-linux-x86_64'
+          link_type: package
+        - name: 'Linux arm64 binary'
+          url: '${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/hongling/${CI_COMMIT_TAG}/hongling-linux-arm64'
+          link_type: package
+        - name: 'macOS x86_64 binary'
+          url: '${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/hongling/${CI_COMMIT_TAG}/hongling-macos-x86_64'
+          link_type: package
+        - name: 'macOS arm64 binary'
+          url: '${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/hongling/${CI_COMMIT_TAG}/hongling-macos-arm64'
+          link_type: package
+        - name: 'Windows x86_64 binary'
+          url: '${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/hongling/${CI_COMMIT_TAG}/hongling-windows-x86_64.exe'
+          link_type: package
+        - name: 'RubyGem package'
+          url: '${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/hongling/${CI_COMMIT_TAG}/hongling.gem'
+          link_type: package
+        - name: 'Debian package'
+          url: '${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/hongling/${CI_COMMIT_TAG}/hongling.deb'
+          link_type: package
+        - name: 'SHA256SUMS'
+          url: '${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/hongling/${CI_COMMIT_TAG}/SHA256SUMS'
+          link_type: package
 
 pages:
   stage: deploy

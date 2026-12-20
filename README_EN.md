@@ -233,7 +233,38 @@ gem install hongling
 hongling init
 ```
 
-`.github/workflows/release.yml` runs tests on a `v*` tag, builds the gem, performs `gem push` when `RUBYGEMS_API_KEY` is configured, and creates a GitHub Release carrying the `.gem` and `.deb`. Until the first maintainer release is published, use `gem build && gem install ./hongling-*.gem` from the checkout.
+`.github/workflows/release.yml` runs tests on a `v*` tag, builds the gem, performs `gem push` when `RUBYGEMS_API_KEY` is configured, and creates a GitHub Release carrying the `.gem`, `.deb`, cross-platform binaries and `SHA256SUMS`. Until the first maintainer release is published, use `gem build && gem install ./hongling-*.gem` from the checkout.
+
+### Prebuilt binaries (GitHub / GitLab Releases)
+
+On a `v*` tag push, both GitHub Releases and GitLab Releases carry **self-contained cross-platform binaries** packaged with [Tebako](https://tebako.org/) (Ruby 3.3.14 runtime, SQLite driver and all runtime gems bundled — no Ruby/Bundler installation required):
+
+| Platform | Example asset name |
+| --- | --- |
+| Linux x86_64 (glibc) | `hongling-0.1.0-linux-x86_64` |
+| Linux arm64 (glibc) | `hongling-0.1.0-linux-arm64` |
+| macOS Apple Silicon | `hongling-0.1.0-macos-arm64` |
+| macOS Intel | `hongling-0.1.0-macos-x86_64` |
+| Windows x86_64 | `hongling-0.1.0-windows-x86_64.exe` |
+
+```bash
+# Linux / macOS: make executable and run (CLI / TUI / MCP all work)
+chmod +x hongling-0.1.0-linux-x86_64
+./hongling-0.1.0-linux-x86_64 --help
+
+# macOS
+xattr -dr com.apple.quarantine ./hongling-0.1.0-macos-arm64 2>/dev/null || true
+./hongling-0.1.0-macos-arm64 --help
+```
+
+```powershell
+# Windows PowerShell
+.\hongling-0.1.0-windows-x86_64.exe --help
+```
+
+- **GitHub Release**: the `binaries` matrix builds natively with Tebako and smoke-tests (version, help, offline `phone_metadata` scan and JSON export) on five runners — Linux x86_64, Linux arm64, macOS x86_64, macOS arm64 and Windows x86_64 — then uploads the binaries, gem, `.deb` and `SHA256SUMS`.
+- **GitLab Release**: GitLab.com shared runners do not provide native macOS/Windows/ARM64 hosts, so `build:binary:linux-x86_64` builds and smoke-tests the Linux x86_64 binary natively on GitLab, while `release:gitlab` collects the local gem, `.deb` and Linux binary and downloads the other four platform binaries from the **GitHub Release for the same `v*` tag** (waiting up to 15 minutes), generates `SHA256SUMS`, uploads everything to the GitLab Generic Package Registry and creates a GitLab Release linking all assets. Push the same tag to both GitHub and GitLab; override the GitHub repository with the GitLab CI variable `GITHUB_RELEASE_REPO` (default `ctkqiang/HongLing`).
+- Tags must match `lib/hongling/version.rb` (`v0.1.0` ↔ `0.1.0`); both release jobs verify this first. Binaries are not OpenPGP-signed; verify downloads with `SHA256SUMS`. See [`packaging/binary/README.md`](packaging/binary/README.md) for build and smoke-test details.
 
 ### Homebrew (macOS / Linuxbrew)
 
@@ -756,7 +787,7 @@ Coverage includes canonicalisation/seeds (including Chinese mainland and interna
 - **gem**: `hongling.gemspec` uses `git ls-files` and falls back to a filesystem scan when built from a source archive, excluding tests, docs, packaging scripts and screenshots. Runtime dependencies: `sqlite3`, `csv`, `socksify`, `tty-reader`, `tty-screen`, `tty-cursor`.
 - **CI/CD** (`.github/workflows/ci.yml`, `.github/workflows/pages.yml` + `.gitlab-ci.yml`): GitHub Actions runs the offline suite, gem build and CLI smoke tests on Ubuntu / macOS / Windows × Ruby 3.2 / 3.3 / 3.4, builds a `.deb` artifact on Ubuntu and deploys GitHub Pages. GitLab CI runs Ruby syntax and docs asset checks, the offline test matrix on `ruby:3.2-bookworm` / `ruby:3.3-bookworm` / `ruby:3.4-bookworm`, gem build, CLI smoke, `.deb` packaging and a `pages` job that deploys GitLab Pages on the default branch. Both pipelines trigger on merge requests, pushes and tags and match the local offline test suite.
 - **GitLab Observability (pipeline telemetry)**: `.gitlab-ci.yml` sets `GITLAB_OBSERVABILITY_EXPORT=traces,metrics,logs`, so once Observability is enabled for the GitLab project, CI/CD traces, metrics and logs are exported automatically with no extra job or application code changes. The endpoint and ingestion settings are managed from [GitLab Observability setup](https://gitlab.com/ctkqiang/hongling/-/observability/setup). If the instance enforces ingest tokens, add a Masked `GITLAB_OBSERVABILITY_TOKEN` under **Settings → CI/CD → Variables**; no token is ever stored in the repository. This telemetry covers the CI/CD pipeline only — the HongLing CLI/TUI runtime remains zero-telemetry.
-- **Release** (`.github/workflows/release.yml`): on `v*` tags runs tests, builds the gem and `.deb`, runs `gem push` when `RUBYGEMS_API_KEY` is set, creates a GitHub Release with `.gem` and `.deb`, computes the source-tarball `sha256` and updates `Formula/hongling.rb`.
+- **Release** (`.github/workflows/release.yml` + `.gitlab-ci.yml`): on `v*` tags runs tests, builds and smoke-tests Tebako self-contained binaries on five platforms, builds the gem and `.deb`, runs `gem push` when `RUBYGEMS_API_KEY` is set, creates a GitHub Release with the gem, `.deb`, five platform binaries and `SHA256SUMS`, computes the source-tarball `sha256` and updates `Formula/hongling.rb`; the GitLab Release builds Linux x86_64 natively, mirrors the other four binaries from the same GitHub tag, uploads all assets to the GitLab Generic Package Registry and creates a GitLab Release.
 - **Homebrew / Chocolatey / Termux**: formulas and scripts are included in the repository. Use local builds before the first release; publishing to public registries requires maintainer accounts/tokens.
 
 ---

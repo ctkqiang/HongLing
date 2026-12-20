@@ -1,0 +1,10 @@
+# 预编译二进制打包专用 Gemfile：Tebako 不支持 Gemfile 里的 gemspec 指令，
+# 因此这里显式列出 hongling.gemspec 中的运行时依赖；升级运行时依赖时需同步修改两处。
+source "https://rubygems.org"
+
+gem "csv", "~> 3.0"
+gem "socksify", "~> 1.8"
+gem "sqlite3", ">= 1.7", "< 3"
+gem "tty-cursor", "~> 0.7"
+gem "tty-reader", "~> 0.9"
+gem "tty-screen", "~> 0.8"
