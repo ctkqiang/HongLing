@@ -78,7 +78,7 @@ Unlike a username scanner that only answers “where does this handle exist?”,
 - **Declarative extension**: drop a YAML/JSON file into the collectors directory to add a public-API collector without editing Ruby or reinstalling.
 - **Bilingual and persistent**: the first interactive run asks for 中文 or English and saves the choice to `config.yaml`; CLI, TUI, terminal reports and Markdown briefs follow it. The TUI Settings tab switches language live.
 - **Responsive TUI for every window size**: three-tier adaptive layout (full dual-column → single-column compact → minimal status frame), five instantly switchable persisted colour themes, hexagon link chart, recent-post details, live scan progress, confirmed-only default result filter, `/` live search, `s` sorting, `e` export, offline/blocked guidance, auto-sized keyboard help and full keyboard control.
-- **Termux / narrow terminal friendly**: the full dual-column layout starts at 72×28 (72–95 columns use a condensed header that drops the long tagline while keeping all 1–6 tabs); narrow dual-column side panels compute heights and label widths from content, and list rows shorten platform/target columns so titles stay readable; tall portrait compact layouts add a Scope & workspace summary card below the form, wrap mixed Chinese/English hints properly and choose one- or two-column category chips based on the longest localized label; when the soft keyboard reduces height below 28 rows, the TUI falls back to the scrollable compact form.
+- **Termux / narrow terminal friendly**: the full dual-column layout starts at 72×28 (72–95 columns use a condensed header that drops the long tagline while keeping all 1–6 tabs); narrow dual-column side panels compute heights and label widths from content, and list rows shorten platform/target columns so titles stay readable; tall portrait compact layouts add a Scope & workspace summary card below the form, wrap mixed Chinese/English hints properly and choose one- or two-column category chips based on the longest localized label; compact Results and Graph panes now compose their detail panels correctly (fixing garbled output and blank space on phone portrait screens), status chips wrap to terminal width instead of truncating error/skipped counts, short result lists yield spare height to the detail pane, and the footer switches to concise narrow-screen hints; when the soft keyboard reduces height below 28 rows, the TUI falls back to the scrollable compact form.
 - **MCP server for LLMs**: `hongling mcp` (or `mcp/server.rb`) exposes 8 tools, 7 resources and 3 prompts over stdio MCP so Claude Desktop, Cursor, VS Code and other LLM clients can run scans, read diffs and graphs, and organise manual verification while guidance forbids presenting `GATED_MANUAL` as confirmed accounts.
 
 ---
@@ -736,7 +736,7 @@ Claude Desktop / Cursor configuration example (more in [`mcp/config/`](mcp/confi
 
 ```bash
 bundle install
-bundle exec rake test          # fully offline Minitest suite (193 tests, 3,841 assertions)
+bundle exec rake test          # fully offline Minitest suite (194 tests, 3,991 assertions)
 make test-file FILE=test/tui_test.rb
 make lint                      # ruby -c over lib, exe, tools and test
 make check                     # lint + tests + gem build

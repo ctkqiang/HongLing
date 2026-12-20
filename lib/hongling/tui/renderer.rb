@@ -274,7 +274,10 @@ module HongLing
         filter = filter_label(Model::STATUS_FILTERS[@model.filter_index])
         fixed = []
         fixed << fit(" #{sgr(t('tui.results.header.filter'), fg: MUTED)} #{sgr("‹ #{filter} ›", fg: CYAN, bold: true)}  #{sgr(t('tui.results.count', shown: list.length, total: outcome.results.length), fg: MUTED)}", @cols)
-        fixed << fit(" #{summary_chips(counts, offline_misses: misses, short: true)}", @cols)
+        # 紧凑布局按终端宽度自动换行状态摘要，50 列手机终端不再把错误/跳过计数截成省略号。
+        summary_chip_lines([@cols - 2, 10].max, counts, offline_misses: misses, short: true).each do |line|
+          fixed << fit(" #{line}", @cols)
+        end
         if results_search_active?
           fixed << results_toolbar_line(@cols)
         elsif misses.positive? && body_h - fixed.length >= 8
@@ -283,12 +286,16 @@ module HongLing
         remaining = body_h - fixed.length
         return fixed.first(body_h) if remaining < 4
 
-        detail_h = if remaining >= 12
-                     [[(remaining * 0.45).round, 5].max, remaining - 6].min
-                   else
-                     0
-                   end
-        list_h = remaining - (detail_h.positive? ? detail_h + 1 : 0)
+        # 列表较短时按实际行数收缩列表卡片，把剩余高度交给详情面板；结果很多时最多占 55%，
+        # 保证详情面板在手机竖屏上始终可见（至少 5 行）而不是把整屏都留给列表。
+        detail_h = 0
+        list_h = remaining
+        if remaining >= 12
+          max_list_h = [[(remaining * 0.55).round, 5].max, remaining - 6].min
+          desired_list_h = [list.length + 2, 5].max
+          list_h = [desired_list_h, max_list_h].min
+          detail_h = remaining - 1 - list_h
+        end
         list_h = [list_h, 3].max
         list_inner_h = [list_h - 2, 1].max
         list_lines = []
@@ -317,15 +324,16 @@ module HongLing
                            scroll = [[@model.detail_scroll, 0].max, [all.length - detail_inner, 0].max].min
                            visible = all[scroll, detail_inner].to_a
                            if visible.any? && scroll + detail_inner < all.length
-                             visible[-1] = sgr("… +#{all.length - scroll - detail_inner + 1} more", fg: MUTED)
+                             rest = all.length - scroll - detail_inner
+                             visible[-1] = sgr(t("tui.results.more", count: rest), fg: MUTED)
                            end
                            visible
                          else
                            [sgr(t("tui.results.no_selection"), fg: MUTED)]
                          end
           out << ""
-          out << box(title: t("tui.results.detail_title"), width: @cols, height: detail_h, lines: detail_lines, bg: SURFACE,
-                     extra: selected ? selected.kind : nil)
+          out.concat(box(title: t("tui.results.detail_title"), width: @cols, height: detail_h, lines: detail_lines, bg: SURFACE,
+                         extra: selected && @cols >= 42 ? selected.kind : nil))
         end
         out.first(body_h)
       end
@@ -337,21 +345,24 @@ module HongLing
         graph = outcome.graph
         nodes = @model.graph_visible_nodes
         selected = @model.selected_graph_node
-        detail_h = if body_h >= 14
-                     [[(body_h * 0.34).round, 5].max, body_h - 8].min
-                   else
-                     0
-                   end
-        chart_h = body_h - (detail_h.positive? ? detail_h + 1 : 0)
-        chart_h = [chart_h, 5].max
+        # 手机竖屏高窗口下图谱卡片最多保留 22 行（足够放下六边形画布与图例），
+        # 其余高度交给选中节点详情，避免图谱下方大片空白或详情被挤到屏幕外。
+        if body_h >= 16
+          max_chart_h = [22, body_h - 7].min
+          chart_h = [[(body_h * 0.40).round, 10].max, max_chart_h].min
+          detail_h = body_h - chart_h - 1
+        else
+          chart_h = body_h
+          detail_h = 0
+        end
         chart_lines = hexagon_chart_lines(graph, @cols - 4, [chart_h - 2, 1].max, nodes: nodes, selected_id: selected&.id)
         out = box(title: t("tui.graph.chart_title"), width: @cols, height: chart_h, lines: chart_lines, active: true, bg: SURFACE,
                   extra: "#{t('tui.graph.nodes_total', count: graph.nodes.size)} · #{t('tui.graph.edges_total', count: graph.edges.size)}")
         if detail_h >= 5
           detail = graph_node_detail_lines(graph, @cols - 4, [detail_h - 2, 1].max)
           out << ""
-          out << box(title: t("tui.graph.node_title"), width: @cols, height: detail_h, lines: detail, bg: SURFACE,
-                     extra: selected ? "#{@model.graph_cursor + 1}/#{nodes.length}" : nil)
+          out.concat(box(title: t("tui.graph.node_title"), width: @cols, height: detail_h, lines: detail, bg: SURFACE,
+                         extra: selected ? "#{@model.graph_cursor + 1}/#{nodes.length}" : nil))
         end
         out.first(body_h)
       end
@@ -679,6 +690,8 @@ module HongLing
                  t("tui.footer.help")
                elsif @model.searching || @model.editing || @model.settings_editing
                  t(@model.searching ? "tui.footer.searching" : "tui.footer.editing")
+               elsif @cols < 72
+                 t("tui.footer.compact.#{@model.tab}")
                else
                  t("tui.footer.#{@model.tab}")
                end
@@ -1095,7 +1108,7 @@ module HongLing
         end
       end
 
-      def summary_chips(counts, offline_misses: 0, short: false)
+      def summary_chip_items(counts, offline_misses: 0, short: false)
         label = lambda { |status| status_label(status, short: short) }
         chips = [
           sgr("● #{label.call('FOUND')} #{counts['found']}", fg: GREEN, bold: true),
@@ -1110,7 +1123,29 @@ module HongLing
         end
         # 窄屏/紧凑布局下省略为 0 的 SKIPPED 以腾出宽度，非零时仍然完整显示。
         chips << sgr("– #{label.call('SKIPPED')} #{counts['skipped']}", fg: MUTED) unless short && counts["skipped"].to_i.zero?
-        chips.join("  ")
+        chips
+      end
+
+      def summary_chips(counts, offline_misses: 0, short: false)
+        summary_chip_items(counts, offline_misses: offline_misses, short: short).join("  ")
+      end
+
+      # 把状态摘要按可用宽度拆成多行：每个 chip 保持完整颜色与文字，行间不切断 ANSI 序列。
+      def summary_chip_lines(width, counts, offline_misses: 0, short: false)
+        lines = []
+        current = +""
+        summary_chip_items(counts, offline_misses: offline_misses, short: short).each do |chip|
+          if current.empty?
+            current = chip.dup
+          elsif visible_width("#{current}  #{chip}") <= width
+            current << "  " << chip
+          else
+            lines << current
+            current = chip.dup
+          end
+        end
+        lines << current unless current.empty?
+        lines
       end
 
       def render_results(body_h)

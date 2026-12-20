@@ -665,6 +665,48 @@ class TuiRendererTest < Minitest::Test
     end
   end
 
+  def test_compact_results_and_graph_render_detail_panels_without_array_garbage
+    with_tmpdir do |dir|
+      model, ws, = new_model(dir, cols: 50, rows: 57, lang: "zh")
+      outcome = demo_outcome(lang: "zh")
+      outcome.run.summary.merge!(
+        "found" => 87, "gated_manual" => 141, "not_found" => 251,
+        "error" => 21, "skipped" => 1, "total" => 501
+      )
+      model.adopt_outcome(outcome)
+      frame = render_frame(model)
+      assert_frame_geometry(frame, 50, 57)
+      plain = strip_ansi(frame)
+      # 修复紧凑结果页把详情盒数组当字符串渲染导致的 ["\e[... 乱码，同时详情面板可见。
+      refute_includes plain, "\\e["
+      refute_includes plain, "[\""
+      assert_includes plain, "结果详情"
+      assert_includes plain, "证据字段"
+      assert_includes plain, "Blue Investigator"
+      # 状态摘要在 50 列下自动分行，错误与跳过计数不再被截断为省略号。
+      assert_includes plain, "已找到 87"
+      assert_includes plain, "受阻 141"
+      assert_includes plain, "未找到 251"
+      assert_includes plain, "错误 21"
+      assert_includes plain, "跳过 1"
+      refute_includes plain, "错误 21…"
+      # 底部栏切换为窄屏精简提示。
+      assert_includes plain, "↑↓ 移动 · f 筛选 · / 搜索 · s 排序 · ? · q"
+
+      # 紧凑关系图同样需要正常拼接节点详情盒，而不是输出数组字符串。
+      model.switch_tab(:graph)
+      graph_frame = render_frame(model)
+      assert_frame_geometry(graph_frame, 50, 57)
+      graph_plain = strip_ansi(graph_frame)
+      refute_includes graph_plain, "\\e["
+      refute_includes graph_plain, "[\""
+      assert_includes graph_plain, "选中节点"
+      assert_includes graph_plain, "关联关系 (3)"
+      assert_includes graph_plain, "HAS_PROFILE"
+      ws.close
+    end
+  end
+
   def test_theme_setting_cycles_palette_immediately_and_persists
     with_tmpdir do |dir|
       model, ws, config = new_model(dir)
