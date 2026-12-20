@@ -48,7 +48,7 @@ help: ## 显示本帮助（默认目标）。
 	done
 	@printf '\n%b\n' '$(C_YELLOW)常用变量$(C_OFF)  $(C_GREEN)ARGS$(C_OFF)="scan --username blue"  $(C_GREEN)FILE$(C_OFF)=test/cli_test.rb  $(C_GREEN)COLOR$(C_OFF)=1'
 
-.PHONY: help setup test test-file run scan tui build install-gem lint preview smoke check clean
+.PHONY: help setup test test-file run scan tui build install install-gem lint preview smoke check clean
 
 setup: ## 安装 Ruby 依赖（bundle install）。
 	@$(call banner,安装 Ruby 依赖)
@@ -79,9 +79,11 @@ build: ## 构建 gem：hongling-<version>.gem。
 	@$(call banner,构建 gem)
 	@$(call exec,$(GEM) build $(GEMSPEC))
 
-install-gem: ## 构建并安装 gem 到当前 Ruby 环境。
+install: ## 构建并安装 gem 到当前 Ruby 环境（之后可直接运行 hongling）。
 	@$(call banner,构建并安装 gem)
 	@$(call exec,$(BUNDLE) exec rake install)
+
+install-gem: install ## 兼容旧入口：等价于 make install。
 
 lint: ## 对所有 Ruby 文件执行语法检查（ruby -c）。
 	@$(call banner,检查 Ruby 语法)

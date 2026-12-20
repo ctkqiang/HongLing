@@ -135,12 +135,14 @@
 ```bash
 git clone https://github.com/ctkqiang/HongLing.git
 cd HongLing
-bundle install
+make setup          # 等价于 bundle install
 bundle exec ruby -Ilib exe/hongling --help
-# 或者构建并安装本地 gem
-gem build hongling.gemspec
-gem install ./hongling-0.1.0.gem
+# 或者构建并安装本地 gem 到当前 Ruby 环境
+make install
 hongling --help
+# 也可以手动构建后安装
+make build
+gem install ./hongling-0.1.0.gem
 ```
 
 ### RubyGems（`gem install`）

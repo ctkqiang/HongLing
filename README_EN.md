@@ -135,12 +135,14 @@ When stdin/stdout is not a real TTY, `--plain` is passed, or `NO_COLOR` is honou
 ```bash
 git clone https://github.com/ctkqiang/HongLing.git
 cd HongLing
-bundle install
+make setup          # same as bundle install
 bundle exec ruby -Ilib exe/hongling --help
-# or build and install the local gem
-gem build hongling.gemspec
-gem install ./hongling-0.1.0.gem
+# or build and install the local gem into the current Ruby
+make install
 hongling --help
+# or build and install manually
+make build
+gem install ./hongling-0.1.0.gem
 ```
 
 ### RubyGems (`gem install`)
