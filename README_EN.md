@@ -21,6 +21,8 @@ Unlike a username scanner that only answers “where does this handle exist?”,
 - [Why not another Sherlock](#why-not-another-sherlock)
 - [Features](#features)
 - [TUI console](#tui-console)
+- [CLI console](#cli-console)
+- [Documentation site](#documentation-site)
 - [Installation](#installation)
 - [Quick start](#quick-start)
 - [Language and first run](#language-and-first-run)
@@ -137,6 +139,65 @@ The "Offline cache only" switch in the scan form is off by default; when enabled
 The TUI adapts with a three-tier layout: at ≥ 92 columns and ≥ 28 rows it renders the full two-column interface; smaller windows switch to a single-column compact layout (two-line compact header, scrollable form keeping the focused control visible, results list/detail stacked vertically, auto-scaled hexagon chart, single-column runs/catalog lists, usable down to 36×10); extremely tiny windows (< 36 columns or < 10 rows) render a minimal status frame (brand, active tab, mode, summary, footer) instead of a hard "terminal too small" error.
 
 When stdin/stdout is not a real TTY, `--plain` is passed, or `NO_COLOR` is honoured, `hongling tui` falls back to a bilingual line console (scan wizard, latest report, graph, history, OSINT Framework search, sites, language switch, help) that is equally scriptable.
+
+---
+
+## CLI console
+
+Alongside the full-screen TUI, HongLing ships a complete non-interactive CLI that plugs directly into shell scripts, CI, cron and pipes without a TTY. The CLI shares the same pipeline, scope guard, SQLite workspace, run diffing and report exporter as the TUI, outputs Chinese or English, and uses explicit exit codes (`0` success, `1` runtime error, `2` usage / scope / seed error, `130` interrupted).
+
+![HongLing CLI terminal summary (English)](docs/assets/cli-scan-en.png)
+
+### Typical workflow
+
+```bash
+# First-run setup: choose and persist 中文 or English
+hongling init
+
+# Username + domain scan with China handlers and the unified platform manifest
+hongling scan --username blue --domain example.com --categories all --cn-social --output json,md
+
+# Fast username-only scan against GitHub and GitLab (China handlers disabled)
+hongling scan --username blue --categories username --no-cn-social --sites GitHub,GitLab --output json,md
+
+# Offline phone metadata for Chinese mainland mobile/landline or international E.164 numbers
+hongling scan --phone 13800138000 --categories phone_metadata --output json,md
+hongling scan --phone "+44 20 7946 0958" --categories phone_metadata --output json,md
+
+# Inspect history, diff the previous run, export the graph and check diagnostics offline
+hongling history show "$(hongling history --json | ruby -rjson -e 'puts JSON.parse(STDIN.read).first["id"]')"
+hongling history diff <run_id>
+hongling graph <run_id> --format dot | dot -Tsvg > graph.svg
+hongling doctor
+```
+
+A single `hongling scan` prints the run header panel and `FOUND / GATED_MANUAL / NOT_FOUND / ERROR` badges, “new since previous run” (new findings and `GATED_MANUAL → FOUND` upgrades), the `FOUND` table, the latest 5 public posts for confirmed social profiles, the `GATED_MANUAL` manual-verification table, `ERROR` / `NOT_FOUND` / `SKIPPED` summaries and report paths. Pass `--output json,md,csv` to write the complete evidence and ready-to-open dorks. See the [CLI reference](#cli-reference) for every subcommand and option.
+
+### Scripting and automation
+
+- **Stable exit codes**: `0` success; `1` runtime error (validation checksum, corrupt manifest); `2` usage / config / scope / seed / category error; `130` interrupted.
+- **Non-interactive friendly**: no live progress lines when stdout is not a TTY or `--quiet` is passed, making it safe for pipes, CI and cron. Responses are cached in local SQLite; `--offline` reproduces a run from cache only.
+- **Machine-readable output**: `hongling sites --json`, `hongling collectors --json`, `hongling history --json`, `hongling doctor --json` and `scan --output json` expose stable JSON fields for downstream tooling.
+- **Offline and reproducible**: `--offline` opens zero sockets and `--refresh` bypasses fresh cache entries; failed phone metadata or recent-post lookups never destabilise the main result.
+- **MCP integration**: `hongling mcp` exposes the same investigation capabilities as 8 tools, 7 resources and 3 prompts over stdio for LLM clients (see [MCP server](#mcp-server-for-llm-assistants)).
+
+---
+
+## Documentation site
+
+Online docs (static HTML / CSS / JavaScript, deployed with GitHub Pages):
+<https://www.ctkqiang.xin/HongLing/en/>
+
+Chinese docs: <https://www.ctkqiang.xin/HongLing/>
+
+The site presents HongLing's features, TUI gallery, CLI terminal summary, six-stage pipeline, installation methods and support/donation entry in the same near-black and crimson palette, with scroll-reveal, animated counters, a keyword marquee, tabbed showcases, a screenshot lightbox, one-click command copy and mobile navigation. It needs no frontend build tool or external CDN. Source lives in [`docs/`](docs/); preview locally with:
+
+```bash
+python3 -m http.server 8000 -d docs
+# open http://localhost:8000/en/ (Chinese: http://localhost:8000/)
+```
+
+Pushing to `main` with changes under `docs/**` triggers `.github/workflows/pages.yml` to upload and deploy the `docs/` directory. On first use, set **Settings → Pages → Source** to **GitHub Actions**. The site and README share the real TUI/CLI screenshots under `docs/assets/`, regenerated with `make preview`. See [`docs/README.md`](docs/README.md).
 
 ---
 
@@ -673,7 +734,7 @@ bundle exec rake test          # fully offline Minitest suite (186 tests, 3,495 
 make test-file FILE=test/tui_test.rb
 make lint                      # ruby -c over lib, exe, tools and test
 make check                     # lint + tests + gem build
-make preview                   # regenerate docs/assets/*.png with the real TUI renderer (needs Chrome/Chromium)
+make preview                   # regenerate docs/assets/*.png with the real TUI / CLI renderers (needs Chrome/Chromium)
 bundle exec ruby -Ilib exe/hongling --lang en --no-color doctor
 ```
 
@@ -699,6 +760,28 @@ Coverage includes canonicalisation/seeds (including Chinese mainland and interna
 - `data/platforms.yaml` (482 global rules + 10 Chinese platforms) and `data/osint_framework.json` are 2026-12-20 snapshots; site structures and site lists drift over time. Adjust or add platforms via `platforms.yaml` in the config directory or `platforms_file`. `data/sites.json` is only the raw upstream Sherlock snapshot used to rebuild the manifest.
 - PyPI user pages return a JavaScript challenge for all anonymous requests, making existence indistinguishable, so no PyPI collector is bundled; package registries cover npm, crates.io and Docker Hub.
 - Publishing to RubyGems, a Homebrew tap, Chocolatey Community or distro repositories requires the repository owner's accounts and tokens; all packaging configuration and automation are already included.
+
+---
+
+<div align="center">
+
+<h2>Support</h2>
+
+<p>If you find this project useful, you are welcome to buy me a coffee</p>
+<p><sub>Your support keeps this project maintained and improving</sub></p>
+
+<br/>
+
+<strong>WeChat donation QR code</strong><br/><br/>
+<img src="docs/assets/wechat-donation.png"
+     alt="WeChat donation QR code"
+     width="240"
+     style="border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.15);" />
+
+<br/>
+<br/>
+
+</div>
 
 ---
 

@@ -94,10 +94,12 @@ lint: ## 对所有 Ruby 文件执行语法检查（ruby -c）。
 	done; \
 	if [ $$status -eq 0 ]; then printf '%b\n' '$(C_GREEN)✔ '$$count' 个 Ruby 文件语法正确$(C_OFF)'; else exit 1; fi
 
-preview: ## 重新生成 README 使用的 Carbon 风格 TUI 截图（需要 Chrome/Chromium）。
-	@$(call banner,渲染 TUI 截图到 docs/assets)
+preview: ## 重新生成 README 与文档站使用的 Carbon 风格 TUI / CLI 截图（需要 Chrome/Chromium）。
+	@$(call banner,渲染 TUI 与 CLI 截图到 docs/assets)
 	@$(call exec,$(BUNDLE) exec $(RUBY) -Ilib tools/tui_preview.rb tmp/tui-frames)
+	@$(call exec,$(BUNDLE) exec $(RUBY) -Ilib tools/cli_preview.rb tmp/cli-frames)
 	@$(call exec,python3 tools/carbon_render.py tmp/tui-frames docs/assets)
+	@$(call exec,python3 tools/carbon_render.py tmp/cli-frames docs/assets)
 
 smoke: ## 运行离线 CLI 冒烟检查（帮助、版本、站点清单、环境自检）。
 	@$(call banner,离线 CLI 冒烟检查)

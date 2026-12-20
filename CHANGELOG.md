@@ -27,6 +27,9 @@
 - TUI 视觉主题刷新：近黑背景与高对比红/象牙白配色、方角面板与红色 `▸` 标题定位符、条码式品牌栏与红色分段强调线、`▰`/`▱` 进度条与置信度条、深红选中行与页脚红色定位条；CLI 面板同步改用方角边框，并重新生成全部中英文 TUI 截图。
 
 - Makefile 提供 `make install`（构建并安装 gem 到当前 Ruby 环境，`make install-gem` 作为兼容别名）并写入中英文安装文档；Carbon 风格 TUI 截图生成工具与中英文完整技术文档。
+- README 新增独立的 CLI 命令行章节（对应 TUI 章节的完整展示）：提供 `docs/assets/cli-scan-zh.png` 与 `cli-scan-en.png` 真实 CLI 终端摘要截图、典型工作流命令、脚本/自动化说明与退出码；新增 `tools/cli_preview.rb`，`make preview` 同时重新生成 TUI 与 CLI 的 Carbon 风格窗口截图（`tools/carbon_render.py` 支持按帧指定窗口高度）。README 保留原有“命令行参考”作为完整子命令与选项表。
+- 新增静态文档站 `docs/`（纯 HTML/CSS/JavaScript，无前端构建依赖）：`docs/index.html` 中文首页、`docs/en/index.html` 英文首页、`docs/site.css` 与 `docs/site.js`，包含近黑猩红主题、滚动显现、数字递增、关键词滚动条、标签页 TUI 画廊、CLI 展示、六阶段流水线、安装方式标签页、MCP 集成、截图灯箱、命令一键复制、移动端导航与支持/微信捐赠二维码；配套 `.nojekyll`、`docs/README.md` 与 `.github/workflows/pages.yml`（推送 `docs/**` 自动部署 GitHub Pages）。README 中英文版新增“文档站”章节与在线地址。
+- README 中英文版末尾新增“支持 / Support”微信扫码捐赠区块，使用与 PwnCamera 相同的微信捐赠二维码图片（本地保存为 `docs/assets/wechat-donation.png`），并移除“第三方数据与许可 / Third-party data and licences”章节。
 
 ### 修复
 

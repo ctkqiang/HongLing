@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""把 tools/tui_preview.rb 生成的 ANSI 帧渲染成 Carbon 风格的窗口截图。
+"""把 tools/tui_preview.rb 与 tools/cli_preview.rb 生成的 ANSI 帧渲染成 Carbon 风格的窗口截图。
 
 仅依赖 Python 标准库与系统里已安装的 Google Chrome；不访问网络。
 """
@@ -174,7 +174,7 @@ def main():
         subprocess.run(
             [
                 chrome, "--headless=new", "--disable-gpu", "--hide-scrollbars",
-                "--force-device-scale-factor=2", "--window-size=1224,760",
+                "--force-device-scale-factor=2", "--window-size=" + item.get("window_size", "1224,760"),
                 "--default-background-color=0b0d13ff",
                 f"--screenshot={png_path}", "file://" + os.path.abspath(html_path),
             ],

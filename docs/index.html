@@ -1,0 +1,745 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>红绫 HongLing · 严格被动 OSINT 调查与关联分析</title>
+  <meta name="description" content="HongLing 红绫是纯 Ruby 实现的严格被动 OSINT 调查与关联分析流水线：支持用户名、域名、邮箱、电话号码、机构与 ASN，内置双语 TUI 与 CLI、SQLite 溯源、实体关系图、运行差异和 MCP 服务器。">
+  <meta name="theme-color" content="#07080c">
+  <meta property="og:title" content="红绫 HongLing · 严格被动 OSINT 调查与关联分析">
+  <meta property="og:description" content="把公开线索织成一张关系网。命令行 + 全屏 TUI + MCP，支持电话号码离线元数据与社交档案最近 5 条公开动态。">
+  <meta property="og:type" content="website">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="stylesheet" href="site.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到主要内容</a>
+  <div class="scroll-progress" aria-hidden="true"></div>
+  <div class="aurora" aria-hidden="true"><span class="a1"></span><span class="a2"></span><span class="a3"></span></div>
+
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="brand" href="#top" aria-label="HongLing 红绫首页">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M6 5h2.4v14H6zM10.8 3h2.8v18h-2.8zM16 8h2.4v10H16z" fill="#fff"/><circle cx="19" cy="5.5" r="1.8" fill="#f5c451"/></svg>
+        </span>
+        <span class="brand-text"><strong>红绫 HongLing</strong><span>passive OSINT pipeline</span></span>
+      </a>
+
+      <nav class="nav-links" aria-label="主导航">
+        <a href="#features">功能特性</a>
+        <a href="#tui">TUI</a>
+        <a href="#cli">CLI</a>
+        <a href="#pipeline">架构</a>
+        <a href="#mcp">MCP</a>
+        <a href="#install">安装</a>
+        <a href="#support">支持</a>
+      </nav>
+
+      <div class="nav-actions">
+        <a class="lang-link" href="en/" hreflang="en" lang="en">EN</a>
+        <a class="btn btn-primary btn-sm" href="https://github.com/ctkqiang/HongLing" target="_blank" rel="noopener noreferrer">
+          GitHub
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>
+        </a>
+        <button class="nav-toggle" type="button" aria-label="打开导航菜单" aria-expanded="false" aria-controls="mobile-menu"><span></span><span></span><span></span></button>
+      </div>
+    </div>
+    <nav class="mobile-menu" id="mobile-menu" aria-label="移动端导航">
+      <a href="#features">功能特性 <span>→</span></a>
+      <a href="#tui">TUI 控制台 <span>→</span></a>
+      <a href="#cli">CLI 命令行 <span>→</span></a>
+      <a href="#pipeline">流水线架构 <span>→</span></a>
+      <a href="#mcp">MCP 服务器 <span>→</span></a>
+      <a href="#install">安装 <span>→</span></a>
+      <a href="#support">支持与捐赠 <span>→</span></a>
+      <a href="en/" hreflang="en" lang="en">English <span>EN</span></a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="top">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <div class="hero-kicker">
+            <span class="badge badge-crimson"><span class="pulse-dot" aria-hidden="true"></span> 严格被动 · 无登录 · 无验证码绕过</span>
+            <span class="badge">Ruby 3.2+</span>
+          </div>
+          <h1>
+            <span class="line">把公开线索，</span>
+            <span class="line gradient-text">织成一张关系网。</span>
+          </h1>
+          <p class="hero-sub">
+            <strong>HongLing 红绫</strong> 是一个严格被动、纯 Ruby 实现的 OSINT 调查与关联分析流水线：把用户名、域名、邮箱、电话号码、机构与 ASN 的公开证据收束进同一张实体关系图，并在下一次运行时告诉你新增了什么、什么从人工核验升级为已确认、什么消失了。
+          </p>
+          <div class="hero-cta">
+            <a class="btn btn-primary" href="#install">
+              快速开始
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </a>
+            <a class="btn btn-secondary" href="#features">探索能力</a>
+          </div>
+          <div class="hero-command">
+            <span class="prompt" aria-hidden="true">$</span>
+            <code>gem install hongling</code>
+            <button class="copy-btn" type="button" data-copied="已复制" aria-label="复制安装命令">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>
+              <span data-copy-label>复制</span>
+            </button>
+          </div>
+          <div class="hero-note">
+            <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.3 2.3 4.7-5"/></svg> 只访问公开来源与本地缓存</span>
+            <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.3 2.3 4.7-5"/></svg> 双语 CLI / TUI / 报告</span>
+            <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.3 2.3 4.7-5"/></svg> 无遥测，本地 SQLite 溯源</span>
+          </div>
+        </div>
+
+        <div class="hero-visual">
+          <div class="hero-glow" aria-hidden="true"></div>
+          <div class="float-chip chip-a">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="2.2"/><circle cx="5" cy="18" r="2.2"/><circle cx="19" cy="18" r="2.2"/><path d="M10.5 6.8L6.4 16M13.5 6.8L17.6 16M7.2 18h9.6"/></svg>
+            <span><small>Entity Graph</small>9 类节点 · 5 种关系边</span>
+          </div>
+          <div class="hero-shot" data-lightbox data-caption="HongLing TUI 调查结果页：已确认筛选、最近 5 条动态与人工核验入口">
+            <img src="assets/results-zh.png" alt="HongLing TUI 结果页（中文）" width="1224" height="760">
+          </div>
+          <div class="float-chip chip-b">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>
+            <span><small>Recent Posts</small>每平台最新 5 条公开动态</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="stats-strip" aria-label="项目数据">
+      <div class="container">
+        <div class="stats-grid">
+          <div class="stat-card reveal">
+            <div class="stat-value"><span data-count="7">0</span></div>
+            <div class="stat-label">一级情报分类</div>
+            <div class="stat-meta">username · domain · phone …</div>
+          </div>
+          <div class="stat-card reveal" style="--delay:70ms">
+            <div class="stat-value"><span data-count="28">0</span></div>
+            <div class="stat-label">内置收集器</div>
+            <div class="stat-meta">启用 OTX 时 29 个</div>
+          </div>
+          <div class="stat-card reveal" style="--delay:140ms">
+            <div class="stat-value"><span data-count="492">0</span></div>
+            <div class="stat-label">平台规则</div>
+            <div class="stat-meta">482 全球 + 10 中国处理器</div>
+          </div>
+          <div class="stat-card reveal" style="--delay:210ms">
+            <div class="stat-value"><span data-count="1170">0</span></div>
+            <div class="stat-label">OSINT Framework 工具</div>
+            <div class="stat-meta">33 个分类 · 离线快照</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="marquee" aria-hidden="true">
+      <div class="marquee-track">
+        <div class="marquee-group">
+          <span class="marquee-item">Strictly Passive</span>
+          <span class="marquee-item">OSINT Framework</span>
+          <span class="marquee-item">Ruby 3.2+</span>
+          <span class="marquee-item">SQLite Provenance</span>
+          <span class="marquee-item">Entity Graph</span>
+          <span class="marquee-item">Run Diffing</span>
+          <span class="marquee-item">Full-screen TUI</span>
+          <span class="marquee-item">Scriptable CLI</span>
+          <span class="marquee-item">MCP stdio Server</span>
+          <span class="marquee-item">Phone Metadata</span>
+          <span class="marquee-item">Latest 5 Posts</span>
+          <span class="marquee-item">EN / 中文</span>
+        </div>
+        <div class="marquee-group">
+          <span class="marquee-item">Strictly Passive</span>
+          <span class="marquee-item">OSINT Framework</span>
+          <span class="marquee-item">Ruby 3.2+</span>
+          <span class="marquee-item">SQLite Provenance</span>
+          <span class="marquee-item">Entity Graph</span>
+          <span class="marquee-item">Run Diffing</span>
+          <span class="marquee-item">Full-screen TUI</span>
+          <span class="marquee-item">Scriptable CLI</span>
+          <span class="marquee-item">MCP stdio Server</span>
+          <span class="marquee-item">Phone Metadata</span>
+          <span class="marquee-item">Latest 5 Posts</span>
+          <span class="marquee-item">EN / 中文</span>
+        </div>
+      </div>
+    </div>
+
+    <section class="section" id="features">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow">WHY HONGLING</span>
+          <h2>为被动调查而生的完整工作台。</h2>
+          <p>不是又一份站点清单，而是从输入、范围守卫、公开来源查询、证据落库、关系关联到差异对比的完整链路。每一项能力都可以在 CLI、TUI、报告与 MCP 中复用。</p>
+        </div>
+
+        <div class="bento">
+          <article class="card span-7 reveal">
+            <div class="card-head-row">
+              <div class="card-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>
+              </div>
+              <span class="badge badge-crimson">CORE PRINCIPLE</span>
+            </div>
+            <h3>严格被动，是所有能力的底线。</h3>
+            <p>只访问公开页面、公开 JSON API、公共 DNS、证书透明日志与网页归档。不会自动登录、保存或重放 Cookie、使用凭据、破解验证码，也不会抓取微信私域账号。</p>
+            <ul class="check-list">
+              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.3 2.3 4.7-5"/></svg> <span>被登录墙、验证码或反爬策略拦截时输出结构化 <strong>GATED_MANUAL</strong>，绝不当作已确认发现。</span></li>
+              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.3 2.3 4.7-5"/></svg> <span>只有 <strong>404 / 410</strong> 才判定为不存在；限流、风控与异常 4xx 自动降级为人工核验。</span></li>
+              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.3 2.3 4.7-5"/></svg> <span>范围守卫在请求发出前检查域名、用户名、ASN 与 URL 协议，默认排除共享托管根域。</span></li>
+              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.3 2.3 4.7-5"/></svg> <span>每条结果带来源、置信度、<code class="inline-code">raw_meta</code> 与 <code class="inline-code">first_seen / last_seen</code>，完整响应保存在本地 SQLite。</span></li>
+            </ul>
+            <div class="chip-row">
+              <span class="chip"><b>GATED_MANUAL</b> 人工核验队列</span>
+              <span class="chip"><b>ScopeGuard</b> 请求前拦截</span>
+              <span class="chip"><b>http_cache</b> 原始正文与响应头</span>
+            </div>
+          </article>
+
+          <article class="card span-5 reveal" style="--delay:80ms">
+            <div class="card-icon cyan">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M10 6h4"/><circle cx="12" cy="17.5" r="1"/></svg>
+            </div>
+            <span class="card-tag">PHONE METADATA · 离线</span>
+            <h3>中国 + 国际电话号码解析</h3>
+            <p>把手机号、城市座机与国际 E.164 号码规范化为统一格式，离线识别国家/地区、运营商、归属城市与号码类型，不调用任何号码查询接口。</p>
+            <div class="phone-stack">
+              <div class="phone-row">
+                <div><div class="num">+86 138 0013 8000</div><div class="meta">中国移动 · 手机 · 中国</div></div>
+                <span class="flag flag-cn">+86</span>
+              </div>
+              <div class="phone-row">
+                <div><div class="num">+86 755 1234 5678</div><div class="meta">座机 · 深圳（0755）</div></div>
+                <span class="flag flag-cn">座机</span>
+              </div>
+              <div class="phone-row">
+                <div><div class="num">+44 20 7946 0958</div><div class="meta">United Kingdom · international</div></div>
+                <span class="flag flag-intl">E.164</span>
+              </div>
+            </div>
+            <div class="chip-row">
+              <span class="chip"><b>205</b> 主区号</span>
+              <span class="chip"><b>55</b> 手机号段</span>
+              <span class="chip"><b>40</b> 城市区号</span>
+            </div>
+          </article>
+
+          <article class="card span-5 reveal">
+            <div class="card-icon gold">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-8.5 8.3 9 9 0 0 1-3.8-.8L3 21l1.7-4.6A8.2 8.2 0 0 1 4 11.5 8.4 8.4 0 0 1 12.5 3 8.4 8.4 0 0 1 21 11.5z"/><path d="M8.5 10.5h7M8.5 14h4.5"/></svg>
+            </div>
+            <span class="card-tag">LATEST 5 PUBLIC POSTS</span>
+            <h3>已确认社交档案的最近动态</h3>
+            <p>对已确认的 GitHub、微博、哔哩哔哩、Hacker News 与 Reddit 档案，读取公开 JSON 端点并在证据中保留最新 5 条动态；失败或受限时静默跳过。</p>
+            <div class="post-list">
+              <div class="post-item"><span class="post-index">1</span><span class="post-title">pushed to blue/hongling · fix scope guard</span><span class="post-date">12-18</span></div>
+              <div class="post-item"><span class="post-index">2</span><span class="post-title">pushed to blue/hongling · add phone metadata</span><span class="post-date">12-16</span></div>
+              <div class="post-item"><span class="post-index">3</span><span class="post-title">starred ctkqiang/HongLing</span><span class="post-date">12-14</span></div>
+              <div class="post-item"><span class="post-index">4</span><span class="post-title">opened issue #42 · passive mode notes</span><span class="post-date">12-11</span></div>
+              <div class="post-item"><span class="post-index">5</span><span class="post-title">published release v0.1.0</span><span class="post-date">12-08</span></div>
+            </div>
+            <div class="chip-row">
+              <span class="chip"><b>GitHub</b></span>
+              <span class="chip"><b>微博</b></span>
+              <span class="chip"><b>哔哩哔哩</b></span>
+              <span class="chip"><b>Hacker News</b></span>
+              <span class="chip"><b>Reddit</b></span>
+            </div>
+          </article>
+
+          <article class="card span-7 reveal" style="--delay:80ms">
+            <div class="card-head-row">
+              <div class="card-icon green">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="2.3"/><circle cx="5" cy="18" r="2.3"/><circle cx="19" cy="18" r="2.3"/><path d="M10.5 6.8L6.4 16M13.5 6.8L17.6 16M7.2 18h9.6"/></svg>
+              </div>
+              <span class="badge badge-cyan">9 NODE TYPES · 5 EDGE TYPES</span>
+            </div>
+            <h3>实体关系图与运行差异</h3>
+            <p>把公开邮箱、个人网站、公司、Twitter、Gravatar 关联账号、代码仓库、域名、IP、ASN 与电话号码串联为同一张图；下一次运行自动与同一身份的上一次运行对比。</p>
+            <div class="graph-visual">
+              <svg viewBox="0 0 560 208" role="img" aria-label="红绫实体关系图示意：用户名连接到 GitHub、微博、电话号码、域名、机构与仓库节点">
+                <line class="graph-edge accent" x1="280" y1="104" x2="138" y2="52"></line>
+                <line class="graph-edge accent" x1="280" y1="104" x2="430" y2="46"></line>
+                <line class="graph-edge" x1="280" y1="104" x2="468" y2="130"></line>
+                <line class="graph-edge" x1="280" y1="104" x2="392" y2="176"></line>
+                <line class="graph-edge" x1="280" y1="104" x2="170" y2="166"></line>
+                <line class="graph-edge" x1="280" y1="104" x2="88" y2="118"></line>
+                <line class="graph-edge" x1="138" y1="52" x2="430" y2="46"></line>
+                <line class="graph-edge" x1="170" y1="166" x2="392" y2="176"></line>
+                <line class="graph-edge accent" x1="468" y1="130" x2="392" y2="176"></line>
+
+                <g class="graph-node">
+                  <circle cx="280" cy="104" r="22" fill="#2a0b13" stroke="#ff3b5c" stroke-width="1.6"></circle>
+                  <circle cx="280" cy="104" r="14" fill="none" stroke="rgba(255,59,92,.35)" stroke-width="1"></circle>
+                  <text x="280" y="107" text-anchor="middle" fill="#ffd7de" font-size="8.5" font-family="JetBrains Mono, monospace">blue</text>
+                </g>
+                <g class="graph-node">
+                  <circle cx="138" cy="52" r="15" fill="#0c1c22" stroke="#58d6e8" stroke-width="1.4"></circle>
+                  <text class="graph-label" x="138" y="70" text-anchor="middle">GitHub</text>
+                </g>
+                <g class="graph-node">
+                  <circle cx="430" cy="46" r="14" fill="#211a09" stroke="#f5c451" stroke-width="1.4"></circle>
+                  <text class="graph-label" x="430" y="66" text-anchor="middle">微博</text>
+                </g>
+                <g class="graph-node">
+                  <circle cx="468" cy="130" r="15" fill="#251016" stroke="#ff7388" stroke-width="1.4"></circle>
+                  <text class="graph-label" x="468" y="151" text-anchor="middle">Phone</text>
+                </g>
+                <g class="graph-node">
+                  <circle cx="392" cy="176" r="14" fill="#0b1f16" stroke="#4ade80" stroke-width="1.4"></circle>
+                  <text class="graph-label" x="392" y="197" text-anchor="middle">Domain</text>
+                </g>
+                <g class="graph-node">
+                  <circle cx="170" cy="166" r="14" fill="#171226" stroke="#b794f6" stroke-width="1.4"></circle>
+                  <text class="graph-label" x="170" y="190" text-anchor="middle">Profile</text>
+                </g>
+                <g class="graph-node">
+                  <circle cx="88" cy="118" r="13" fill="#111520" stroke="#a5a1af" stroke-width="1.4"></circle>
+                  <text class="graph-label" x="88" y="140" text-anchor="middle">Org</text>
+                </g>
+              </svg>
+            </div>
+            <div class="chip-row">
+              <span class="chip"><b>Username</b></span>
+              <span class="chip"><b>Profile</b></span>
+              <span class="chip"><b>Phone</b></span>
+              <span class="chip"><b>Domain</b></span>
+              <span class="chip"><b>Org</b></span>
+              <span class="chip"><b>Repo</b></span>
+              <span class="chip"><b>+3</b></span>
+            </div>
+          </article>
+
+          <article class="card span-4 reveal">
+            <div class="card-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 4.8-9 4.8-9-4.8L12 3z"/><path d="M3 12l9 4.8 9-4.8M3 16.5l9 4.8 9-4.8"/></svg>
+            </div>
+            <h3>统一平台清单</h3>
+            <p>492 个平台条目全部由 <code class="inline-code">data/platforms.yaml</code> 声明：482 个全球规则与 10 个中国处理器，可在用户目录按 <code class="inline-code">id</code> 深度合并覆盖。</p>
+            <div class="code-card">
+              <div class="code-bar"><span>platforms.yaml</span></div>
+              <pre><span class="c-muted">platforms:</span>
+  <span class="c-crimson">- id:</span> github
+    group: global
+  <span class="c-crimson">- id:</span> weibo
+    group: cn_social
+    handler: weibo</pre>
+            </div>
+            <div class="chip-row">
+              <span class="chip"><b>--platforms-file</b></span>
+              <span class="chip"><b>enabled: false</b></span>
+            </div>
+          </article>
+
+          <article class="card span-4 reveal" style="--delay:70ms">
+            <div class="card-icon cyan">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h8l4 4v14H7z"/><path d="M15 3v4h4M10 12h6M10 16h6"/></svg>
+            </div>
+            <h3>可验证的报告与差异</h3>
+            <p>一次运行同时输出终端摘要、Markdown 简报、CSV 与 <code class="inline-code">hongling.report.v1</code> JSON；新发现、升级与降级一目了然。</p>
+            <div class="code-card">
+              <div class="code-bar"><span>run diff</span></div>
+              <pre><span class="c-green">+ FOUND</span>        phone  +8613800138000
+<span class="c-green">+ GATED_MANUAL</span> weibo  blue
+<span class="c-cyan">↑ GATED_MANUAL → FOUND</span> github
+<span class="c-muted">base: run_20261219T180000Z</span></pre>
+            </div>
+            <div class="chip-row">
+              <span class="chip"><b>JSON</b></span>
+              <span class="chip"><b>CSV</b></span>
+              <span class="chip"><b>Markdown</b></span>
+              <span class="chip"><b>Terminal</b></span>
+            </div>
+          </article>
+
+          <article class="card span-4 reveal" style="--delay:140ms">
+            <div class="card-icon gold">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 9l2.5 2.5L8 14M13 14h3"/><path d="M8 21h8"/></svg>
+            </div>
+            <h3>自适应全屏 TUI</h3>
+            <p>从 92×28 双栏到 36×10 单栏紧凑布局，更小窗口输出极简信息帧；5 套可即时切换并持久化的配色主题。</p>
+            <div class="theme-swatches" aria-label="五套 TUI 配色主题">
+              <span class="swatch crimson" title="crimson"></span>
+              <span class="swatch matrix" title="matrix"></span>
+              <span class="swatch amber" title="amber"></span>
+              <span class="swatch ice" title="ice"></span>
+              <span class="swatch mono" title="mono"></span>
+            </div>
+            <div class="key-hints">
+              <kbd>Tab</kbd><kbd>↑↓</kbd><kbd>f 筛选</kbd><kbd>Ctrl+R</kbd><kbd>PgUp/PgDn</kbd><kbd>y 复制</kbd>
+            </div>
+          </article>
+
+          <article class="card mcp-card span-12 reveal" id="mcp">
+            <div>
+              <div class="card-icon green">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></svg>
+              </div>
+              <span class="card-tag">MCP · LLM INTEGRATION</span>
+              <h3>把红绫接进你的 LLM 工作流。</h3>
+              <p>零额外依赖的 Model Context Protocol stdio 服务器，让 Claude Desktop、Cursor、VS Code 等客户端直接调用扫描、历史、差异、图谱与目录工具。结果附带 <code class="inline-code">guidance</code>，明确要求模型把 <code class="inline-code">GATED_MANUAL</code> 当作人工核验入口而非已确认账号。</p>
+              <div class="mcp-stats">
+                <div class="mcp-stat"><strong>8</strong><span>Tools</span></div>
+                <div class="mcp-stat"><strong>7</strong><span>Resources</span></div>
+                <div class="mcp-stat"><strong>3</strong><span>Prompts</span></div>
+                <div class="mcp-stat"><strong>2025-06-18</strong><span>Protocol</span></div>
+              </div>
+            </div>
+            <div class="code-card">
+              <div class="code-bar">
+                <span>claude_desktop_config.json</span>
+                <button class="copy-btn" type="button" data-copied="已复制" aria-label="复制 MCP 配置">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>
+                  <span data-copy-label>复制</span>
+                </button>
+              </div>
+              <pre>{
+  <span class="c-cyan">"mcpServers"</span>: {
+    <span class="c-cyan">"hongling"</span>: {
+      "command": "hongling",
+      "args": ["mcp"],
+      "env": { "HONGLING_LANG": "zh" }
+    }
+  }
+}</pre>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="tui">
+      <div class="container">
+        <div class="section-head center reveal">
+          <span class="eyebrow">TUI CONSOLE</span>
+          <h2>终端里的完整调查控制台。</h2>
+          <p>纯 Ruby 全屏 TUI 采用高对比深色猩红主题：方角面板、条码品牌栏与分段进度条。结果默认只显示已确认发现，按 <kbd>f</kbd> 可切换受阻未判定、未找到、错误、已跳过与全部。</p>
+        </div>
+
+        <div class="showcase-frame reveal" data-tabs>
+          <div class="tabs" role="tablist" aria-label="TUI 界面">
+            <button class="tab-btn" type="button" role="tab" id="tui-tab-1" aria-selected="true" aria-controls="tui-panel-1" data-tab="scan"><span class="num">01</span> 扫描表单</button>
+            <button class="tab-btn" type="button" role="tab" id="tui-tab-2" aria-selected="false" aria-controls="tui-panel-2" data-tab="results" tabindex="-1"><span class="num">02</span> 结果详情</button>
+            <button class="tab-btn" type="button" role="tab" id="tui-tab-3" aria-selected="false" aria-controls="tui-panel-3" data-tab="graph" tabindex="-1"><span class="num">03</span> 关系图谱</button>
+            <button class="tab-btn" type="button" role="tab" id="tui-tab-4" aria-selected="false" aria-controls="tui-panel-4" data-tab="catalog" tabindex="-1"><span class="num">04</span> 工具目录</button>
+          </div>
+
+          <div class="tab-panel is-active" id="tui-panel-1" role="tabpanel" aria-labelledby="tui-tab-1" data-panel="scan">
+            <div class="shot-wrap" data-lightbox data-caption="TUI 新建被动调查：用户名、域名、邮箱、电话号码、机构、ASN 字段与七个分类芯片">
+              <img src="assets/scan-zh.png" alt="HongLing TUI 扫描页（中文）" width="1224" height="760" loading="lazy">
+              <span class="zoom-hint">点击放大</span>
+            </div>
+            <div class="shot-caption">
+              <div><strong>新建被动调查</strong> · 七个分类芯片、离线缓存警告与工作区统计</div>
+              <code>hongling tui</code>
+            </div>
+          </div>
+
+          <div class="tab-panel" id="tui-panel-2" role="tabpanel" aria-labelledby="tui-tab-2" data-panel="results" hidden>
+            <div class="shot-wrap" data-lightbox data-caption="TUI 结果页：默认筛选已确认结果，详情包含证据字段、最近 5 条动态与人工核验链接">
+              <img src="assets/results-zh.png" alt="HongLing TUI 结果页（中文）" width="1224" height="760" loading="lazy">
+              <span class="zoom-hint">点击放大</span>
+            </div>
+            <div class="shot-caption">
+              <div><strong>调查结果与人工核验</strong> · 默认仅展示 FOUND，按 <code>f</code> 切换筛选</div>
+              <code>f · PgDn · y</code>
+            </div>
+          </div>
+
+          <div class="tab-panel" id="tui-panel-3" role="tabpanel" aria-labelledby="tui-tab-3" data-panel="graph" hidden>
+            <div class="shot-wrap" data-lightbox data-caption="TUI 关系图页：六边形关联图谱、身份聚类、高置信度跨实体线索与节点详情">
+              <img src="assets/graph-zh.png" alt="HongLing TUI 关系图页（中文）" width="1224" height="760" loading="lazy">
+              <span class="zoom-hint">点击放大</span>
+            </div>
+            <div class="shot-caption">
+              <div><strong>身份聚类与实体关系</strong> · 六边形链路图与选中节点详情</div>
+              <code>↑↓ / j k · PgUp/PgDn</code>
+            </div>
+          </div>
+
+          <div class="tab-panel" id="tui-panel-4" role="tabpanel" aria-labelledby="tui-tab-4" data-panel="catalog" hidden>
+            <div class="shot-wrap" data-lightbox data-caption="TUI OSINT Framework 工具目录：33 个一级分类与 1,170 个可搜索工具">
+              <img src="assets/catalog-zh.png" alt="HongLing TUI 工具目录页（中文）" width="1224" height="760" loading="lazy">
+              <span class="zoom-hint">点击放大</span>
+            </div>
+            <div class="shot-caption">
+              <div><strong>OSINT Framework 目录</strong> · 离线浏览 33 个分类与 1,170 个工具</div>
+              <code>hongling catalog</code>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="cli">
+      <div class="container">
+        <div class="cli-grid">
+          <div class="reveal">
+            <span class="eyebrow">CLI CONSOLE</span>
+            <h2 style="font-size: clamp(2rem, 4.2vw, 2.9rem); line-height: 1.1; letter-spacing: -0.035em;">无需 TTY，直接嵌入脚本与 CI。</h2>
+            <p class="muted" style="margin-top:16px; font-size:16px; line-height:1.75;">红绫同时提供完整的非交互式命令行界面，与 TUI 共用同一条流水线、范围守卫、SQLite 工作区、差异对比和报告导出。适合管道、定时任务与自动化流程。</p>
+            <div class="cli-points">
+              <div class="cli-point">
+                <span class="dot" aria-hidden="true"></span>
+                <div><strong>稳定退出码</strong><p><code>0</code> 成功 · <code>1</code> 运行时错误 · <code>2</code> 用法 / 范围 / 种子错误 · <code>130</code> 中断</p></div>
+              </div>
+              <div class="cli-point">
+                <span class="dot" aria-hidden="true"></span>
+                <div><strong>非交互友好</strong><p>非 TTY 或 <code>--quiet</code> 时不输出实时进度行，可直接接入脚本、CI 与 cron。</p></div>
+              </div>
+              <div class="cli-point">
+                <span class="dot" aria-hidden="true"></span>
+                <div><strong>结构化输出</strong><p><code>sites --json</code>、<code>collectors --json</code>、<code>history --json</code>、<code>doctor --json</code> 与 <code>scan --output json</code>。</p></div>
+              </div>
+              <div class="cli-point">
+                <span class="dot" aria-hidden="true"></span>
+                <div><strong>离线可复现</strong><p><code>--offline</code> 不打开任何套接字；<code>--refresh</code> 忽略未过期缓存；报告包含完整证据与 dork。</p></div>
+              </div>
+            </div>
+            <div class="hero-cta" style="margin-top:24px;">
+              <a class="btn btn-secondary" href="https://github.com/ctkqiang/HongLing#命令行参考" target="_blank" rel="noopener noreferrer">完整命令行参考</a>
+            </div>
+          </div>
+
+          <div class="cli-shot-wrap reveal" style="--delay:100ms">
+            <div class="shot-wrap" data-lightbox data-caption="HongLing CLI 终端摘要：运行面板、历史差异、FOUND 结果、最近 5 条动态与报告路径">
+              <img src="assets/cli-scan-zh.png" alt="HongLing CLI 终端摘要（中文）" width="1224" height="1140" loading="lazy">
+              <span class="zoom-hint">点击放大</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="cli-command-grid">
+          <div class="mini-command reveal">
+            <div class="label"><span>username scan</span><button class="copy-btn" type="button" data-copied="已复制" aria-label="复制用户名扫描命令"><span data-copy-label>复制</span></button></div>
+            <code><span class="p">$</span> hongling scan --username blue --categories username --output json,md</code>
+          </div>
+          <div class="mini-command reveal" style="--delay:70ms">
+            <div class="label"><span>phone metadata</span><button class="copy-btn" type="button" data-copied="已复制" aria-label="复制电话号码扫描命令"><span data-copy-label>复制</span></button></div>
+            <code><span class="p">$</span> hongling scan --phone 13800138000 --categories phone_metadata --output json,md</code>
+          </div>
+          <div class="mini-command reveal" style="--delay:140ms">
+            <div class="label"><span>history &amp; graph</span><button class="copy-btn" type="button" data-copied="已复制" aria-label="复制历史与图谱命令"><span data-copy-label>复制</span></button></div>
+            <code><span class="p">$</span> hongling history diff &lt;run_id&gt; &amp;&amp; hongling graph &lt;run_id&gt; --format dot</code>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="pipeline">
+      <div class="container">
+        <div class="section-head center reveal">
+          <span class="eyebrow">PIPELINE</span>
+          <h2>六个阶段，一条可复现的调查链路。</h2>
+          <p>每个阶段都写入同一条运行记录：输入先经过范围守卫，任何结果都携带来源与响应元数据，图谱与差异可以随时从 SQLite 中重新生成。</p>
+        </div>
+        <div class="pipeline-grid">
+          <article class="pipeline-step reveal">
+            <span class="step-num">01</span>
+            <h3>输入与范围守卫</h3>
+            <p>规范化用户名、域名、邮箱、电话号码、机构与 ASN；在发出任何请求前执行域名、用户名、ASN 与 SaaS 根域规则。</p>
+          </article>
+          <article class="pipeline-step reveal" style="--delay:60ms">
+            <span class="step-num">02</span>
+            <h3>并发收集器引擎</h3>
+            <p>固定工作线程池消费 <code>Thread::Queue</code>，每主机令牌桶限速、指数退避、<code>Retry-After</code> 与协作式取消。</p>
+          </article>
+          <article class="pipeline-step reveal" style="--delay:120ms">
+            <span class="step-num">03</span>
+            <h3>规范化、去重与指纹</h3>
+            <p>状态机统一为 FOUND / GATED_MANUAL / NOT_FOUND / ERROR / SKIPPED；按来源、平台、目标和 slug 生成稳定指纹。</p>
+          </article>
+          <article class="pipeline-step reveal" style="--delay:60ms">
+            <span class="step-num">04</span>
+            <h3>实体关系图</h3>
+            <p>已确认结果进入 9 类节点、5 种边的图谱；公开邮箱、个人站点、公司、社交账号与电话号码串联为关联线索。</p>
+          </article>
+          <article class="pipeline-step reveal" style="--delay:120ms">
+            <span class="step-num">05</span>
+            <h3>运行差异对比</h3>
+            <p>按种子身份指纹匹配上一次运行，计算新增、<code>GATED_MANUAL → FOUND</code> 升级、降级与消失。</p>
+          </article>
+          <article class="pipeline-step reveal" style="--delay:180ms">
+            <span class="step-num">06</span>
+            <h3>报告与导出</h3>
+            <p>保存 SQLite 后同步输出终端摘要、Markdown、CSV 与 JSON 报告，并恢复完整的人工核验 dork。</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="install">
+      <div class="container">
+        <div class="section-head center reveal">
+          <span class="eyebrow">INSTALL</span>
+          <h2>选择你的安装方式。</h2>
+          <p>要求 Ruby 3.2 或更高版本，运行时依赖 <code class="inline-code">sqlite3</code>、<code class="inline-code">socksify</code> 与 <code class="inline-code">tty-*</code> 系列 gem。首次交互运行会询问并保存界面语言。</p>
+        </div>
+
+        <div class="install-box reveal" data-tabs>
+          <div class="tabs" role="tablist" aria-label="安装方式">
+            <button class="tab-btn" type="button" role="tab" id="install-tab-1" aria-selected="true" aria-controls="install-panel-1" data-tab="gem"><span class="num">01</span> RubyGems</button>
+            <button class="tab-btn" type="button" role="tab" id="install-tab-2" aria-selected="false" aria-controls="install-panel-2" data-tab="source" tabindex="-1"><span class="num">02</span> 源码构建</button>
+            <button class="tab-btn" type="button" role="tab" id="install-tab-3" aria-selected="false" aria-controls="install-panel-3" data-tab="brew" tabindex="-1"><span class="num">03</span> Homebrew</button>
+            <button class="tab-btn" type="button" role="tab" id="install-tab-4" aria-selected="false" aria-controls="install-panel-4" data-tab="deb" tabindex="-1"><span class="num">04</span> Debian / Ubuntu</button>
+            <button class="tab-btn" type="button" role="tab" id="install-tab-5" aria-selected="false" aria-controls="install-panel-5" data-tab="windows" tabindex="-1"><span class="num">05</span> Windows</button>
+            <button class="tab-btn" type="button" role="tab" id="install-tab-6" aria-selected="false" aria-controls="install-panel-6" data-tab="termux" tabindex="-1"><span class="num">06</span> Termux</button>
+          </div>
+
+          <div class="tab-panel install-panel is-active" id="install-panel-1" role="tabpanel" aria-labelledby="install-tab-1" data-panel="gem">
+            <div class="code-card">
+              <div class="code-bar">
+                <span>RubyGems</span>
+                <button class="copy-btn" type="button" data-copied="已复制" aria-label="复制 RubyGems 安装命令"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg><span data-copy-label>复制</span></button>
+              </div>
+              <pre>gem install hongling
+hongling init
+hongling tui</pre>
+            </div>
+            <p class="install-note">首次发布前可使用下方的源码构建或本地 <code>make install</code>。发布流水线会在推送 <code>v*</code> 标签后构建 gem 与 Debian 包。</p>
+          </div>
+
+          <div class="tab-panel install-panel" id="install-panel-2" role="tabpanel" aria-labelledby="install-tab-2" data-panel="source" hidden>
+            <div class="code-card">
+              <div class="code-bar">
+                <span>Source checkout</span>
+                <button class="copy-btn" type="button" data-copied="已复制" aria-label="复制源码安装命令"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg><span data-copy-label>复制</span></button>
+              </div>
+              <pre>git clone https://github.com/ctkqiang/HongLing.git
+cd HongLing
+make setup          # 等价于 bundle install
+bundle exec ruby -Ilib exe/hongling --help
+make install        # 构建并安装本地 gem 到当前 Ruby 环境</pre>
+            </div>
+            <p class="install-note">需要 Ruby 3.2+、RubyGems、Bundler；Linux 上编译 <code>sqlite3</code> 可能需要 <code>build-essential</code> 与 <code>libsqlite3-dev</code>。</p>
+          </div>
+
+          <div class="tab-panel install-panel" id="install-panel-3" role="tabpanel" aria-labelledby="install-tab-3" data-panel="brew" hidden>
+            <div class="code-card">
+              <div class="code-bar">
+                <span>Homebrew</span>
+                <button class="copy-btn" type="button" data-copied="已复制" aria-label="复制 Homebrew 安装命令"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg><span data-copy-label>复制</span></button>
+              </div>
+              <pre>brew tap ctkqiang/tap
+brew install hongling</pre>
+            </div>
+            <p class="install-note">仓库提供 <code>Formula/hongling.rb</code>；首次发布前可用 <code>brew install --build-from-source ./Formula/hongling.rb</code> 本地验证。</p>
+          </div>
+
+          <div class="tab-panel install-panel" id="install-panel-4" role="tabpanel" aria-labelledby="install-tab-4" data-panel="deb" hidden>
+            <div class="code-card">
+              <div class="code-bar">
+                <span>Debian / Ubuntu</span>
+                <button class="copy-btn" type="button" data-copied="已复制" aria-label="复制 Debian 安装命令"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg><span data-copy-label>复制</span></button>
+              </div>
+              <pre>sudo apt-get install -y ruby ruby-bundler dpkg-dev
+bash packaging/debian/build.sh
+sudo apt install ./dist/hongling_0.1.0_all.deb
+hongling init</pre>
+            </div>
+            <p class="install-note">构建脚本把运行时 gem 安装到 <code>/usr/lib/hongling/vendor/bundle</code>，<code>/usr/bin/hongling</code> 通过 Bundler 启动。</p>
+          </div>
+
+          <div class="tab-panel install-panel" id="install-panel-5" role="tabpanel" aria-labelledby="install-tab-5" data-panel="windows" hidden>
+            <div class="code-card">
+              <div class="code-bar">
+                <span>Chocolatey</span>
+                <button class="copy-btn" type="button" data-copied="已复制" aria-label="复制 Windows 安装命令"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg><span data-copy-label>复制</span></button>
+              </div>
+              <pre>choco install ruby
+choco pack packaging/chocolatey/hongling.nuspec
+choco install hongling -s . --version 0.1.0</pre>
+            </div>
+            <p class="install-note">包定义位于 <code>packaging/chocolatey</code>；首次发布前请按本地版本号打包，发布新版本时同步更新 nuspec 与安装脚本。</p>
+          </div>
+
+          <div class="tab-panel install-panel" id="install-panel-6" role="tabpanel" aria-labelledby="install-tab-6" data-panel="termux" hidden>
+            <div class="code-card">
+              <div class="code-bar">
+                <span>Termux</span>
+                <button class="copy-btn" type="button" data-copied="已复制" aria-label="复制 Termux 安装命令"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg><span data-copy-label>复制</span></button>
+              </div>
+              <pre>pkg install git ruby
+git clone https://github.com/ctkqiang/HongLing.git
+cd HongLing
+bash packaging/termux/install.sh</pre>
+            </div>
+            <p class="install-note">安装脚本会补齐 <code>sqlite</code>、<code>libffi</code>、<code>clang</code>、<code>make</code> 与 <code>pkg-config</code>，然后从当前源码构建或从 RubyGems 安装。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="support">
+      <div class="container">
+        <div class="card support-card reveal">
+          <div class="support-copy">
+            <span class="eyebrow">SUPPORT</span>
+            <h2>如果红绫对你有帮助。</h2>
+            <p>红绫以 MIT 许可开源，无遥测、无外部账号依赖，所有调查结果与缓存都留在你的本地 SQLite 工作区。如果这个项目对你的授权调查或防御性研究有帮助，欢迎请我喝杯咖啡。</p>
+            <div class="chip-row">
+              <span class="chip"><b>MIT License</b></span>
+              <span class="chip"><b>本地 SQLite</b></span>
+              <span class="chip"><b>零遥测</b></span>
+            </div>
+            <div class="support-links">
+              <a class="btn btn-secondary btn-sm" href="https://github.com/ctkqiang/HongLing" target="_blank" rel="noopener noreferrer">GitHub 仓库</a>
+              <a class="btn btn-secondary btn-sm" href="https://github.com/ctkqiang/HongLing/blob/main/README.md" target="_blank" rel="noopener noreferrer">README</a>
+              <a class="btn btn-secondary btn-sm" href="https://github.com/ctkqiang/HongLing/blob/main/mcp/README.md" target="_blank" rel="noopener noreferrer">MCP 文档</a>
+            </div>
+          </div>
+          <div class="support-qr">
+            <div class="qr-shell">
+              <img src="assets/wechat-donation.png" alt="微信扫码捐赠" width="188" height="188" loading="lazy">
+            </div>
+            <p class="qr-caption">微信扫码捐赠</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand" href="#top" aria-label="回到顶部">
+            <span class="brand-mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none"><path d="M6 5h2.4v14H6zM10.8 3h2.8v18h-2.8zM16 8h2.4v10H16z" fill="#fff"/><circle cx="19" cy="5.5" r="1.8" fill="#f5c451"/></svg>
+            </span>
+            <span class="brand-text"><strong>红绫 HongLing</strong><span>passive OSINT pipeline</span></span>
+          </a>
+          <p>严格被动的 OSINT 调查与关联分析流水线：只访问公开来源，不登录、不破解验证码、不抓取私域账号。请仅用于合法授权的调查与防御性研究。</p>
+        </div>
+        <div class="footer-col">
+          <h4>文档</h4>
+          <a href="#features">功能特性</a>
+          <a href="#tui">TUI 全屏控制台</a>
+          <a href="#cli">CLI 命令行</a>
+          <a href="#pipeline">流水线架构</a>
+          <a href="#install">安装方式</a>
+        </div>
+        <div class="footer-col">
+          <h4>项目</h4>
+          <a href="https://github.com/ctkqiang/HongLing" target="_blank" rel="noopener noreferrer">GitHub 仓库</a>
+          <a href="https://github.com/ctkqiang/HongLing/blob/main/README.md" target="_blank" rel="noopener noreferrer">中文 README</a>
+          <a href="en/" hreflang="en" lang="en">English Docs</a>
+          <a href="https://github.com/ctkqiang/HongLing/blob/main/LICENSE.txt" target="_blank" rel="noopener noreferrer">MIT License</a>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 哪吒网络安全 · 钟智强</span>
+        <span><code>passive-only</code> · <code>no-login</code> · <code>local-sqlite</code> · <code>en / 中文</code></span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="site.js"></script>
+</body>
+</html>

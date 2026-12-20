@@ -21,6 +21,8 @@
 - [为什么不是另一个 Sherlock](#为什么不是另一个-sherlock)
 - [功能特性](#功能特性)
 - [TUI 全屏控制台](#tui-全屏控制台)
+- [CLI 命令行](#cli-命令行)
+- [文档站](#文档站)
 - [安装](#安装)
 - [快速开始](#快速开始)
 - [语言与首次运行](#语言与首次运行)
@@ -137,6 +139,65 @@
 TUI 会按终端尺寸自动切换三级自适应布局：宽度 ≥ 92 列且高度 ≥ 28 行时使用完整双栏界面；更小的窗口自动切换为单栏紧凑布局（两行紧凑标题栏、可滚动且保持焦点可见的表单、结果列表/详情上下排列、六边形图谱自动缩放、历史与目录单栏列表，最低 36×10 仍可操作）；更极端的极小窗口（< 36 列或 < 10 行）输出极简信息帧（品牌、当前页、模式、摘要、底部提示），不再出现“终端窗口过小”的硬性错误。
 
 当标准输入/输出不是真实 TTY、传入 `--plain`，或环境变量 `NO_COLOR` 生效时，`hongling tui` 会退化为同一语言的行式控制台（扫描向导、查看最近报告、关系图、历史、OSINT Framework 搜索、站点清单、语言切换、帮助），同样可通过管道脚本驱动。
+
+---
+
+## CLI 命令行
+
+除了全屏 TUI，红绫同时提供完整的非交互式命令行界面：可直接接入 shell 脚本、CI、cron 与管道，不需要 TTY；CLI 与 TUI 共用同一条流水线、范围守卫、SQLite 工作区、运行差异与报告导出，支持中文 / English 输出以及明确退出码（`0` 成功、`1` 运行时错误、`2` 用法 / 范围 / 种子错误、`130` 中断）。
+
+![HongLing CLI 终端摘要（中文）](docs/assets/cli-scan-zh.png)
+
+### 典型工作流
+
+```bash
+# 首次初始化：询问并保存界面语言（中文 / English）
+hongling init
+
+# 用户名 + 域名调查：启用中国平台与统一平台清单，导出 JSON 与 Markdown 报告
+hongling scan --username blue --domain example.com --categories all --cn-social --output json,md
+
+# 快速只检查 GitHub 与 GitLab（关闭中国平台处理器）
+hongling scan --username blue --categories username --no-cn-social --sites GitHub,GitLab --output json,md
+
+# 电话号码离线元数据：支持中国大陆手机号、座机与国际 E.164 号码
+hongling scan --phone 13800138000 --categories phone_metadata --output json,md
+hongling scan --phone "+44 20 7946 0958" --categories phone_metadata --output json,md
+
+# 扫描后的历史简报、差异对比、关系图与离线自检
+hongling history show "$(hongling history --json | ruby -rjson -e 'puts JSON.parse(STDIN.read).first["id"]')"
+hongling history diff <run_id>
+hongling graph <run_id> --format dot | dot -Tsvg > graph.svg
+hongling doctor
+```
+
+一次 `hongling scan` 会依次输出：运行面板与 `FOUND / GATED_MANUAL / NOT_FOUND / ERROR` 状态徽章、“自上次运行以来的新增发现”（全新发现与 `GATED_MANUAL → FOUND` 升级）、`FOUND` 结果表、社交媒体最近 5 条公开动态、`GATED_MANUAL` 人工核验表、`ERROR` / `NOT_FOUND` / `SKIPPED` 汇总以及报告文件路径；`--output json,md,csv` 可同步落盘完整证据与人工核验 dork。完整的子命令与选项表见[命令行参考](#命令行参考)。
+
+### 脚本与自动化
+
+- **稳定退出码**：`0` 成功；`1` 运行时错误（如校验和、清单损坏）；`2` 用法 / 配置 / 范围 / 种子 / 分类错误；`130` 中断。
+- **非交互友好**：非 TTY 或 `--quiet` 时不打印实时进度行，适合管道、CI 与 cron；响应默认写入本地 SQLite 缓存，可用 `--offline` 仅读缓存复现结果。
+- **机器可读输出**：`hongling sites --json`、`hongling collectors --json`、`hongling history --json`、`hongling doctor --json` 与 `scan --output json` 提供稳定 JSON 字段，便于二次处理。
+- **离线与可复现**：`--offline` 不打开任何套接字，`--refresh` 忽略未过期缓存；电话号码元数据与最近动态采集失败时保持主结果稳定。
+- **与 MCP 联动**：`hongling mcp` 通过 stdio 暴露 8 个工具、7 个资源与 3 个提示词，供 LLM 客户端调用同一套调查能力（见 [MCP](#mcp-llm-集成)）。
+
+---
+
+## 文档站
+
+在线文档（纯静态 HTML / CSS / JavaScript，部署在 GitHub Pages）：
+<https://www.ctkqiang.xin/HongLing/>
+
+英文文档：<https://www.ctkqiang.xin/HongLing/en/>
+
+站点以近黑与猩红主色呈现红绫的功能特性、TUI 画廊、CLI 终端摘要、六阶段流水线、安装方式与支持/捐赠入口，包含滚动显现、数字递增、关键词滚动条、标签页切换、截图灯箱、命令复制与移动端导航等交互；不依赖前端构建工具或外部 CDN。源码在 [`docs/`](docs/)，本地预览：
+
+```bash
+python3 -m http.server 8000 -d docs
+# 打开 http://localhost:8000/ （英文版 http://localhost:8000/en/）
+```
+
+推送到 `main` 且改动涉及 `docs/**` 时，`.github/workflows/pages.yml` 会自动上传并部署 `docs/` 目录；首次启用需在仓库 **Settings → Pages** 将 **Source** 设为 **GitHub Actions**。站点与 README 共用 `docs/assets/` 下的真实 TUI/CLI 截图，可用 `make preview` 重新生成。详见 [`docs/README.md`](docs/README.md)。
 
 ---
 
@@ -673,7 +734,7 @@ bundle exec rake test          # 全部离线 Minitest：186 个用例、3,495 �
 make test-file FILE=test/tui_test.rb
 make lint                      # 对 lib/exe/tools/test 全部 Ruby 文件执行 ruby -c
 make check                     # 语法 + 测试 + gem build
-make preview                   # 用真实 TUI 渲染器重新生成 docs/assets/*.png（需要 Chrome/Chromium）
+make preview                   # 用真实 TUI / CLI 渲染器重新生成 docs/assets/*.png（需要 Chrome/Chromium）
 bundle exec ruby -Ilib exe/hongling --lang en --no-color doctor
 ```
 
@@ -699,6 +760,28 @@ bundle exec ruby -Ilib exe/hongling --lang en --no-color doctor
 - `data/platforms.yaml`（482 个全球规则 + 10 个中国平台）与 `data/osint_framework.json` 为 2026-12-20 快照，平台页面结构与站点清单会随时间变化；可通过用户配置目录的 `platforms.yaml` 或 `platforms_file` 调整/新增平台。`data/sites.json` 仅为上游 Sherlock 原始快照，供维护者重建清单使用。
 - PyPI 用户页对所有匿名请求统一返回 JavaScript 挑战，无法可靠区分存在/不存在，因此未内置 PyPI 收集器；包注册表覆盖 npm、crates.io 与 Docker Hub。
 - 首次发布到 RubyGems / Homebrew tap / Chocolatey 社区 / 发行版仓库需要仓库维护者完成账号配置；仓库已包含全部打包配置与自动化流程。
+
+---
+
+<div align="center">
+
+<h2>支持</h2>
+
+<p>如果您觉得本项目对您有帮助，欢迎请我喝杯咖啡</p>
+<p><sub>您的支持是我持续维护和改进的动力</sub></p>
+
+<br/>
+
+<strong>微信扫码捐赠</strong><br/><br/>
+<img src="docs/assets/wechat-donation.png"
+     alt="微信扫码捐赠"
+     width="240"
+     style="border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.15);" />
+
+<br/>
+<br/>
+
+</div>
 
 ---
 
