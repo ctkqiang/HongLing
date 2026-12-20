@@ -31,7 +31,7 @@ Gem::Specification.new do |spec|
   end
   spec.files = tracked.reject do |file|
     file == gemspec ||
-      file.start_with?(*%w[bin/ test/ spec/ features/ .github/ packaging/ tools/ docs/ Formula/ tmp/])
+      file.start_with?(*%w[bin/ test/ spec/ features/ .github/ packaging/ tools/ docs/ Formula/ tmp/ mcp/])
   end
   spec.bindir = "exe"
   spec.executables = spec.files.grep(%r{\Aexe/}) { |file| File.basename(file) }

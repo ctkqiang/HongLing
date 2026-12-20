@@ -34,6 +34,7 @@
 - [配置说明](#配置说明)
 - [声明式收集器开发](#声明式收集器开发)
 - [范围守卫、被动原则与-OPSEC](#范围守卫被动原则与-opsec)
+- [MCP（LLM 集成）](#mcp-llm-集成)
 - [开发与测试](#开发与测试)
 - [打包与发布](#打包与发布)
 - [已知限制](#已知限制)
@@ -69,6 +70,7 @@
 - **Sherlock 兼容**：`data/sites.json` 保持上游字段与判定语义，支持 `status_code`、`message`、`response_url`、POST JSON 请求体、`regexCheck`、`isNSFW` 与 `{?}` 分隔符展开。
 - **声明式扩展**：把 YAML/JSON 放进收集器目录即可新增公开 API 收集器，无需改 Ruby 代码或重新安装。
 - **双语且记住选择**：首次交互运行询问中文或 English 并写入 `config.yaml`，之后 CLI、TUI、终端报告与 Markdown 简报都沿用该语言；TUI 设置页可即时切换。
+- **MCP 服务器（LLM 集成）**：`hongling mcp`（或 `mcp/server.rb`）通过 stdio 暴露 8 个工具、7 个资源与 3 个提示词，让 Claude Desktop、Cursor、VS Code 等 LLM 客户端直接调用红绫完成扫描、历史差异、图谱关联与人工核验整理，同时用 `guidance` 约束模型不得把 `GATED_MANUAL` 当成确认结果。
 
 ---
 
@@ -256,6 +258,7 @@ hongling graph <run_id> --format dot | dot -Tsvg > graph.svg
 | `hongling config <path\|show\|get\|set\|keys>` | 查看或修改持久化配置 |
 | `hongling db <path\|stats\|reset --yes>` | 查看或重置本地工作区 |
 | `hongling doctor [--json]` | 离线环境自检（配置、数据目录、数据库完整性、清单、目录、收集器、代理） |
+| `hongling mcp [--help]` | 在 stdin/stdout 上运行 stdio Model Context Protocol 服务器，供 LLM 客户端调用工具、资源与提示词 |
 | `hongling help [<命令>]` | 总帮助或子命令帮助 |
 
 ### `hongling scan` 主要选项
@@ -377,7 +380,9 @@ HongLing/
 │   ├── store/                          # database schema run/result/graph/cache repositories workspace
 │   ├── report/                         # json_report csv_report markdown_report exporter terminal_report
 │   ├── ui/                             # theme.rb renderer.rb（CJK 宽度、圆角面板、表格、徽章）
-│   └── tui/                            # model.rb renderer.rb app.rb（全屏控制台）
+│   ├── tui/                            # model.rb renderer.rb app.rb（全屏控制台）
+│   └── mcp/                            # tools.rb resources.rb prompts.rb server.rb（LLM 用 MCP stdio 服务器）
+├── mcp/                                # 独立启动脚本 server.rb、客户端配置示例、中英文 MCP 文档
 ├── data/                               # sites.json osint_framework.json README.md
 ├── configs/                            # config.yaml collectors.d/example.yaml
 ├── docs/assets/                        # Carbon 风格 TUI 截图（中英文）
@@ -537,11 +542,43 @@ dorks:
 
 ---
 
+## MCP（LLM 集成）
+
+红绫提供零额外依赖的 **Model Context Protocol（MCP）stdio 服务器**，让 Claude Desktop、Cursor、VS Code、Cline、Continue 等 LLM 客户端把红绫当作调查工具调用。详细说明、客户端配置与协议细节见 [`mcp/README.md`](mcp/README.md)（English: [`mcp/README_EN.md`](mcp/README_EN.md)）。
+
+```bash
+hongling mcp        # 已安装 gem 时：在 stdin/stdout 上运行 MCP 服务器
+ruby mcp/server.rb  # 从源码目录直接运行（自动加载 Bundler 与 lib/）
+```
+
+Claude Desktop / Cursor 配置示例（完整文件见 [`mcp/config/`](mcp/config)）：
+
+```json
+{
+  "mcpServers": {
+    "hongling": {
+      "command": "hongling",
+      "args": ["mcp"],
+      "env": { "HONGLING_LANG": "zh" }
+    }
+  }
+}
+```
+
+- **8 个工具**：`hongling_scan`（完整被动扫描，返回压缩摘要、FOUND / GATED_MANUAL / 可选 NOT_FOUND、错误、身份聚类、图谱统计与可选报告路径）、`hongling_history`（列表 / 详情 / 差异）、`hongling_graph`（summary / json / dot）、`hongling_sites`、`hongling_catalog`、`hongling_collectors`、`hongling_doctor`、`hongling_config`（get / set / keys / path；仅在用户明确要求时修改配置）。
+- **7 个资源**：`hongling://guide`（双语操作指南）、`hongling://config`、`hongling://sites/cn`、`hongling://catalog/categories`，以及模板 `hongling://runs/{run_id}`、`/graph`、`/markdown`。
+- **3 个提示词**：`plan_osint_investigation`、`review_gated_findings`、`explain_latest_diff`，把 LLM 引导到“小范围扫描 → 区分已确认与待人工核验 → 图谱关联 → 差异解读 → OSINT Framework 下一步”的流程。
+- **对模型的约束**：工具结果同时返回文本 JSON 与 `structuredContent`，并在 `guidance` 中明确说明 `GATED_MANUAL` 不是已确认账号、必须把 `url` 与 `dorks` 交给用户人工核验，禁止建议登录自动化、绕过验证码/付费墙或抓取私有账号。MCP 不暴露任意 shell、SQL 或文件读取工具；所有扫描仍经过 `ScopeGuard`。
+- **适合 LLM 上下文**：`hongling_scan` 默认最多返回 40 条发现（`max_findings` 最大 200，可用 `offset` 翻页），错误单独最多 10 条；更多结果用 `hongling_history show` 读取，避免把 481 个站点和全部原始响应塞进上下文。
+- **协议**：按行分隔 JSON-RPC 2.0（stdio），支持 `initialize`、`tools/*`、`resources/*`、`prompts/*`、`ping`、`logging/setLevel`；协议版本 `2025-06-18`，兼容 `2025-03-26` / `2024-11-05`；`-32700/-32600/-32601/-32602/-32002/-32603` 错误码；通知不写响应；日志只写 stderr（`HONGLING_MCP_DEBUG=1` 时）。
+
+---
+
 ## 开发与测试
 
 ```bash
 bundle install
-bundle exec rake test          # 全部离线 Minitest：143+ 用例、1,750+ 断言
+bundle exec rake test          # 全部离线 Minitest：148 个用例、1,950+ 断言
 make test-file FILE=test/tui_test.rb
 make lint                      # 对 lib/exe/tools/test 全部 Ruby 文件执行 ruby -c
 make check                     # 语法 + 测试 + gem build
@@ -549,7 +586,7 @@ make preview                   # 用真实 TUI 渲染器重新生成 docs/assets
 bundle exec ruby -Ilib exe/hongling --lang en --no-color doctor
 ```
 
-测试覆盖：规范化/种子/配置/语言键一致性、SQLite 存储与生命周期、HTTP 客户端（本地 WEBrick 服务器验证重定向、重试、Retry-After、超时、截断、缓存、离线/过期、取消）、Sherlock 加载与三种判定、WAF 门禁、`{?}` 展开、声明式收集器、10 个中国平台状态机、OSINT Framework 目录、RDAP/DNS/CT/HostSearch/OTX/Wayback/GitHub/GitLab/Gitee/包注册表/邮件 DNS/邮箱格式/HIBP/Gravatar、IP/ASN 情报与托管分类、图谱关联、差异对比、真实流水线（含两轮升级/降级差异与子域名解析到 IP 的链路）、JSON/CSV/Markdown/终端报告、全部 CLI 子命令（包括从预填 SQLite 缓存离线完成端到端扫描并导出报告）、TUI 帧几何与全部页面交互。TUI 另外在伪终端中做过真实按键冒烟测试。
+测试覆盖：规范化/种子/配置/语言键一致性、SQLite 存储与生命周期、HTTP 客户端（本地 WEBrick 服务器验证重定向、重试、Retry-After、超时、截断、缓存、离线/过期、取消）、Sherlock 加载与三种判定、WAF 门禁、`{?}` 展开、声明式收集器、10 个中国平台状态机、OSINT Framework 目录、RDAP/DNS/CT/HostSearch/OTX/Wayback/GitHub/GitLab/Gitee/包注册表/邮件 DNS/邮箱格式/HIBP/Gravatar、IP/ASN 情报与托管分类、图谱关联、差异对比、真实流水线（含两轮升级/降级差异与子域名解析到 IP 的链路）、JSON/CSV/Markdown/终端报告、全部 CLI 子命令（包括从预填 SQLite 缓存离线完成端到端扫描并导出报告）、TUI 帧几何与全部页面交互；MCP 服务器另有独立测试文件 `test/mcp_test.rb`，覆盖协议握手、工具/资源/提示词、预填缓存的离线端到端扫描与独立 `mcp/server.rb` 子进程。TUI 另外在伪终端中做过真实按键冒烟测试。
 
 ---
 

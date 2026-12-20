@@ -8,7 +8,7 @@ module HongLing
     # 然后把剩余参数分发给对应子命令。所有面向用户的错误都按当前语言本地化并以语义化退出码返回：
     # 0 成功、1 运行时错误、2 用法/配置/范围错误、130 用户中断。
     class Main
-      COMMAND_ORDER = %w[init scan tui sites catalog history graph collectors config db doctor help].freeze
+      COMMAND_ORDER = %w[init scan tui sites catalog history graph collectors config db doctor mcp help].freeze
       COMMANDS = {
         "init" => Commands::Init,
         "scan" => Commands::Scan,
@@ -23,6 +23,7 @@ module HongLing
         "config" => Commands::ConfigCommand,
         "db" => Commands::Db,
         "doctor" => Commands::Doctor,
+        "mcp" => Commands::Mcp,
         "help" => nil,
         "version" => nil
       }.freeze

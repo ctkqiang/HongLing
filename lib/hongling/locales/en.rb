@@ -91,6 +91,7 @@ module HongLing
       "help.command.config" => "Show, get, or set persistent configuration values",
       "help.command.db" => "Inspect or reset the local SQLite workspace",
       "help.command.doctor" => "Run offline diagnostics on config, manifest, catalog, and database",
+      "help.command.mcp" => "Run the stdio Model Context Protocol (MCP) server so LLM assistants can call HongLing tools, resources, and prompts",
       "help.command.version" => "Print the HongLing version",
       "help.command.help" => "Show help for HongLing or a specific command",
       "help.global.config" => "Path to config.yaml (env HONGLING_CONFIG)",

@@ -34,6 +34,7 @@ Unlike a username scanner that only answers “where does this handle exist?”,
 - [Configuration](#configuration)
 - [Declarative collectors](#declarative-collectors)
 - [Scope guard, passivity and OPSEC](#scope-guard-passivity-and-opsec)
+- [MCP server for LLM assistants](#mcp-server-for-llm-assistants)
 - [Development and testing](#development-and-testing)
 - [Packaging and release](#packaging-and-release)
 - [Known limitations](#known-limitations)
@@ -69,6 +70,7 @@ Unlike a username scanner that only answers “where does this handle exist?”,
 - **Sherlock compatibility**: `data/sites.json` keeps upstream fields and semantics: `status_code`, `message`, `response_url`, POST JSON payloads, `regexCheck`, `isNSFW` and `{?}` delimiter expansion.
 - **Declarative extension**: drop a YAML/JSON file into the collectors directory to add a public-API collector without editing Ruby or reinstalling.
 - **Bilingual and persistent**: the first interactive run asks for 中文 or English and saves the choice to `config.yaml`; CLI, TUI, terminal reports and Markdown briefs follow it. The TUI Settings tab switches language live.
+- **MCP server for LLMs**: `hongling mcp` (or `mcp/server.rb`) exposes 8 tools, 7 resources and 3 prompts over stdio MCP so Claude Desktop, Cursor, VS Code and other LLM clients can run scans, read diffs and graphs, and organise manual verification while guidance forbids presenting `GATED_MANUAL` as confirmed accounts.
 
 ---
 
@@ -256,6 +258,7 @@ Global options may appear before or after the command:
 | `hongling config <path\|show\|get\|set\|keys>` | Read or modify persistent settings |
 | `hongling db <path\|stats\|reset --yes>` | Inspect or reset the SQLite workspace |
 | `hongling doctor [--json]` | Offline diagnostics: config, data dir, DB integrity, manifest, catalog, collectors, proxy |
+| `hongling mcp [--help]` | Run the stdio Model Context Protocol server exposing tools, resources and prompts to LLM clients |
 | `hongling help [<command>]` | Global or per-command help |
 
 ### `hongling scan` options
@@ -377,7 +380,9 @@ HongLing/
 │   ├── store/                          # database schema run/result/graph/cache repositories workspace
 │   ├── report/                         # json_report csv_report markdown_report exporter terminal_report
 │   ├── ui/                             # theme.rb renderer.rb (CJK widths, rounded panels, tables, badges)
-│   └── tui/                            # model.rb renderer.rb app.rb (full-screen console)
+│   ├── tui/                            # model.rb renderer.rb app.rb (full-screen console)
+│   └── mcp/                            # tools.rb resources.rb prompts.rb server.rb (LLM stdio MCP server)
+├── mcp/                                # standalone server.rb, client config examples, Chinese/English MCP docs
 ├── data/                               # sites.json osint_framework.json README.md
 ├── configs/                            # config.yaml collectors.d/example.yaml
 ├── docs/assets/                        # Carbon-style TUI screenshots (English and Chinese)
@@ -537,11 +542,43 @@ dorks:
 
 ---
 
+## MCP server for LLM assistants
+
+HongLing includes a zero-extra-dependency **Model Context Protocol (MCP) stdio server** so Claude Desktop, Cursor, VS Code, Cline, Continue and other LLM clients can use it as an investigation tool. Full client setup, tool reference and protocol details live in [`mcp/README_EN.md`](mcp/README_EN.md) (Chinese: [`mcp/README.md`](mcp/README.md)).
+
+```bash
+hongling mcp        # installed gem: run the MCP server on stdin/stdout
+ruby mcp/server.rb  # run directly from a source checkout (loads Bundler and lib/)
+```
+
+Claude Desktop / Cursor configuration example (more in [`mcp/config/`](mcp/config)):
+
+```json
+{
+  "mcpServers": {
+    "hongling": {
+      "command": "hongling",
+      "args": ["mcp"],
+      "env": { "HONGLING_LANG": "en" }
+    }
+  }
+}
+```
+
+- **8 tools**: `hongling_scan` (full passive scan returning a compact summary, FOUND / GATED_MANUAL / optional NOT_FOUND findings, errors, identity clusters, graph statistics and optional report paths), `hongling_history` (list / show / diff), `hongling_graph` (summary / json / dot), `hongling_sites`, `hongling_catalog`, `hongling_collectors`, `hongling_doctor`, and `hongling_config` (get / set / keys / path; change settings only when the user asks).
+- **7 resources**: `hongling://guide` (bilingual playbook), `hongling://config`, `hongling://sites/cn`, `hongling://catalog/categories`, plus templates `hongling://runs/{run_id}`, `/graph` and `/markdown`.
+- **3 prompts**: `plan_osint_investigation`, `review_gated_findings`, `explain_latest_diff`, steering the model through a focused scan, separation of confirmed vs manual-verification findings, graph highlights, diff explanations and OSINT Framework next pivots.
+- **Model guardrails**: tool results provide both text JSON and `structuredContent`; `guidance` states that `GATED_MANUAL` is not a confirmed account and that `url` and `dorks` belong in a manual browser checklist. No login automation, CAPTCHA bypass, paywall bypass or private-account scraping is suggested. MCP exposes no arbitrary shell, SQL or file-read tool; every scan still passes through `ScopeGuard`.
+- **Context-friendly**: `hongling_scan` returns at most 40 findings by default (`max_findings` up to 200, paginate with `offset`), with up to 10 errors separately; use `hongling_history show` for more instead of flooding the model with 481 sites and raw bodies.
+- **Protocol**: newline-delimited JSON-RPC 2.0 over stdio with `initialize`, `tools/*`, `resources/*`, `prompts/*`, `ping`, `logging/setLevel`; protocol `2025-06-18` with `2025-03-26` / `2024-11-05` negotiation; error codes `-32700/-32600/-32601/-32602/-32002/-32603`; notifications receive no response; logs go to stderr only (`HONGLING_MCP_DEBUG=1`).
+
+---
+
 ## Development and testing
 
 ```bash
 bundle install
-bundle exec rake test          # fully offline Minitest suite (143+ tests, 1,750+ assertions)
+bundle exec rake test          # fully offline Minitest suite (148 tests, 1,950+ assertions)
 make test-file FILE=test/tui_test.rb
 make lint                      # ruby -c over lib, exe, tools and test
 make check                     # lint + tests + gem build
@@ -549,7 +586,7 @@ make preview                   # regenerate docs/assets/*.png with the real TUI 
 bundle exec ruby -Ilib exe/hongling --lang en --no-color doctor
 ```
 
-Coverage includes canonicalisation/seeds/config/locale key parity, SQLite storage and lifecycle, HTTP client behaviour against a local WEBrick server (redirects, retries, Retry-After, timeout, truncation, cache, offline/stale, cancellation), Sherlock loading and all three evaluation modes, WAF gating, `{?}` expansion, declarative collectors, the 10 China platform state machines, OSINT Framework catalog, RDAP/DNS/CT/HostSearch/OTX/Wayback/GitHub/GitLab/Gitee/package registries/email DNS/email format/HIBP/Gravatar, IP/ASN intelligence and hosting classification, graph correlation, diffing, real pipeline runs (two-run upgrade/downgrade diff and subdomain-to-IP enrichment), JSON/CSV/Markdown/terminal reports, every CLI subcommand (including an end-to-end offline scan from a prefilled SQLite cache that writes reports and then drives history/graph), and TUI frame geometry plus every tab interaction. The TUI was additionally smoke-tested with real keypresses in a pseudo-terminal.
+Coverage includes canonicalisation/seeds/config/locale key parity, SQLite storage and lifecycle, HTTP client behaviour against a local WEBrick server (redirects, retries, Retry-After, timeout, truncation, cache, offline/stale, cancellation), Sherlock loading and all three evaluation modes, WAF gating, `{?}` expansion, declarative collectors, the 10 China platform state machines, OSINT Framework catalog, RDAP/DNS/CT/HostSearch/OTX/Wayback/GitHub/GitLab/Gitee/package registries/email DNS/email format/HIBP/Gravatar, IP/ASN intelligence and hosting classification, graph correlation, diffing, real pipeline runs (two-run upgrade/downgrade diff and subdomain-to-IP enrichment), JSON/CSV/Markdown/terminal reports, every CLI subcommand (including an end-to-end offline scan from a prefilled SQLite cache that writes reports and then drives history/graph), and TUI frame geometry plus every tab interaction; the MCP server has its own `test/mcp_test.rb` covering handshake, tools/resources/prompts, an offline end-to-end scan from a prefilled cache and the standalone `mcp/server.rb` subprocess. The TUI was additionally smoke-tested with real keypresses in a pseudo-terminal.
 
 ---
 

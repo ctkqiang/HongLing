@@ -91,6 +91,7 @@ module HongLing
       "help.command.config" => "查看、读取或设置持久化配置项",
       "help.command.db" => "查看或重置本地 SQLite 工作区",
       "help.command.doctor" => "对配置、站点清单、目录与数据库执行离线自检",
+      "help.command.mcp" => "启动 stdio Model Context Protocol（MCP）服务器，让 LLM 助手调用红绫的工具、资源与提示词",
       "help.command.version" => "输出版本号",
       "help.command.help" => "显示总帮助或某个命令的帮助",
       "help.global.config" => "config.yaml 路径（环境变量 HONGLING_CONFIG）",

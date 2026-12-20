@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "hongling": {
+      "command": "ruby",
+      "args": ["/absolute/path/to/HongLing/mcp/server.rb"],
+      "env": {
+        "HONGLING_LANG": "zh"
+      }
+    }
+  }
+}

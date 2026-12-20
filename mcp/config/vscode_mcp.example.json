@@ -1,0 +1,12 @@
+{
+  "servers": {
+    "hongling": {
+      "type": "stdio",
+      "command": "hongling",
+      "args": ["mcp"],
+      "env": {
+        "HONGLING_LANG": "zh"
+      }
+    }
+  }
+}

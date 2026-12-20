@@ -87,6 +87,11 @@ require_relative "hongling/commands/doctor"
 require_relative "hongling/commands/history"
 require_relative "hongling/commands/graph"
 require_relative "hongling/commands/interactive"
+require_relative "hongling/mcp/tools"
+require_relative "hongling/mcp/resources"
+require_relative "hongling/mcp/prompts"
+require_relative "hongling/mcp/server"
+require_relative "hongling/commands/mcp"
 require_relative "hongling/application"
 
 module HongLing
