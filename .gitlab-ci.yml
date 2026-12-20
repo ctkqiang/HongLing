@@ -13,7 +13,8 @@
 # 普通分支 push 不重复跑，提交 MR 时才执行。
 #
 # RubyGems 发布与 GitHub Release 仍由 .github/workflows/release.yml 负责；
-# GitLab 侧承担验证、打包产物与 Pages 部署，避免两套发布源互相覆盖。
+# GitLab 侧承担验证、打包产物、GitLab Release（镜像同标签 GitHub Release 的
+# 其余平台二进制）与 Pages 部署，避免两套发布源互相覆盖。
 
 workflow:
   rules:
@@ -42,7 +43,8 @@ variables:
   # GITLAB_OBSERVABILITY_TOKEN；任何 token 都不应写入仓库。
   GITLAB_OBSERVABILITY_EXPORT: "traces,metrics,logs"
   # 预编译二进制：GitLab 共享 Runner 原生构建 Linux x86_64；其余平台从同一标签的 GitHub Release 镜像。
-  TEBAKO_VERSION: "2.8.106"
+  # tebako 安装脚本要求带 v 前缀的发布标签（资源文件名为 tebako-2.8.106-<platform>）
+  TEBAKO_VERSION: "v2.8.106"
   TEBAKO_RUBY: "3.3.14"
   GITHUB_RELEASE_REPO: "ctkqiang/HongLing"
 

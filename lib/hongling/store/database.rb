@@ -15,10 +15,9 @@ module HongLing
         @path = path
         @monitor = Monitor.new
         FileUtils.mkdir_p(File.dirname(path))
-        @db = SQLite3::Database.new(path)
+        @db = open_database
         @db.results_as_hash = true
         @db.busy_timeout = 5000
-        @db.execute("PRAGMA journal_mode=WAL")
         @db.execute("PRAGMA synchronous=NORMAL")
         @db.execute("PRAGMA foreign_keys=ON")
         Schema.new(self).apply!
@@ -71,6 +70,42 @@ module HongLing
 
       def closed?
         @monitor.synchronize { @db.closed? }
+      end
+
+      private
+
+      # 优先使用 WAL 日志模式以提升多进程读写并发；如果底层 VFS 无法启用 WAL
+      # （例如网络文件系统，或 Tebako 预编译二进制在 Linux 上的 libtfs-preload
+      # 截断了 fcntl 的指针参数导致 POSIX 锁返回 EFAULT），则退回 SQLite 的
+      # unix-dotfile VFS：它用独立的 .lock 文件完成进程间互斥，不依赖 fcntl，
+      # 代价是失去 WAL 并发并改为 rollback journal，但读写与持久化仍然完整可用。
+      def open_database
+        db = nil
+        begin
+          db = SQLite3::Database.new(@path)
+          db.execute("PRAGMA journal_mode=WAL")
+          return db
+        rescue SQLite3::Exception => wal_error
+          db.close if db && !db.closed?
+          fallback = open_dotfile_database
+          return fallback if fallback
+
+          raise wal_error
+        end
+      end
+
+      # 仅当当前 sqlite3 gem 的 Database.new 支持 zvfs 参数（2.x 新增）时使用回退；
+      # 老版本不支持指定 VFS，直接返回 nil 让调用方重新抛出原始 WAL 错误。
+      def open_dotfile_database
+        parameters = SQLite3::Database.instance_method(:initialize).parameters
+        return nil unless parameters.any? { |_kind, name| name == :zvfs }
+
+        db = SQLite3::Database.new(@path, {}, "unix-dotfile")
+        db.execute("PRAGMA journal_mode=DELETE")
+        db
+      rescue SQLite3::Exception
+        db.close if db && !db.closed?
+        nil
       end
     end
   end

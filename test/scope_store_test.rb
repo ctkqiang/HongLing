@@ -219,3 +219,47 @@ class StoreTest < Minitest::Test
     )
   end
 end
+
+class DatabaseVfsFallbackTest < Minitest::Test
+  # 模拟 Linux 预编译二进制里 fcntl POSIX 锁不可用（PRAGMA journal_mode=WAL 抛 disk I/O error）的场景，
+  # 验证数据库会切换到 unix-dotfile VFS 并继续完成建表、写入、读取与完整性检查。
+  def test_falls_back_to_dotfile_vfs_when_wal_is_unavailable
+    skip "unix-dotfile VFS is only available on Unix-like systems" if Gem.win_platform?
+
+    with_tmpdir do |dir|
+      path = File.join(dir, "fallback.sqlite3")
+      calls = []
+      original_new = SQLite3::Database.method(:new)
+      fake_new = lambda do |file, options = {}, zvfs = nil|
+        calls << { options: options, zvfs: zvfs }
+        db = original_new.call(file, options, zvfs)
+        if zvfs.nil?
+          real_execute = db.method(:execute)
+          db.define_singleton_method(:execute) do |sql, *args, &block|
+            raise SQLite3::Exception, "disk I/O error" if sql.to_s.include?("journal_mode=WAL")
+
+            real_execute.call(sql, *args, &block)
+          end
+        end
+        db
+      end
+
+      SQLite3::Database.stub(:new, fake_new) do
+        database = HongLing::Store::Database.new(path)
+        begin
+          assert_equal "delete", database.scalar("PRAGMA journal_mode")
+          database.execute("CREATE TABLE fallback_check (value INTEGER)")
+          database.execute("INSERT INTO fallback_check VALUES (42)")
+          assert_equal 42, database.scalar("SELECT value FROM fallback_check")
+          assert_equal "ok", database.integrity_check
+        ensure
+          database.close
+        end
+      end
+
+      assert_equal 2, calls.size
+      assert_nil calls.first[:zvfs]
+      assert_equal "unix-dotfile", calls.last[:zvfs]
+    end
+  end
+end

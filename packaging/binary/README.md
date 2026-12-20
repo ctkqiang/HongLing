@@ -39,6 +39,7 @@ tebako press -r <stage> -e entry.rb -o dist/binaries/hongling-<version>-<target>
 - `-m self-contained`：把 Ruby 运行时与 gem 一起嵌入单文件，首次运行无需联网下载运行时。
 - `--quiet-notices`：关闭运行时的 “runtime cached / unsigned package” 提示，避免污染 CLI 的 JSON/管道输出。
 - 二进制目前未做 Tebako OpenPGP 签名，但发布时会附带 `SHA256SUMS` 校验和；如需签名发布可配置 `tebako press --sign` 并把公钥放入仓库/发布页。
+- **Linux 与 SQLite**：Tebako v2 的 `libtfs-preload` 在 Linux 上会把 `fcntl` 的指针参数截断为 32 位，导致 SQLite 的 POSIX 文件锁与 WAL 初始化报 `disk I/O error`。HongLing 的数据库层会自动回退到 SQLite 的 `unix-dotfile` VFS（使用 `.lock` 文件互斥、关闭 WAL，改回 rollback journal），建表、读写、完整性与多进程互斥仍正常工作，冒烟测试也会在 Linux 二进制里实际执行一次离线扫描验证这条回退路径。若把原先由源码安装创建的 WAL 模式数据库迁给 Linux 二进制使用，请先用源码版或 `sqlite3` 执行 `PRAGMA journal_mode=DELETE;`（关闭 WAL）再运行二进制。macOS 与 Windows 不受该问题影响，继续使用默认 VFS 与 WAL。
 
 ## 发布流程
 

@@ -40,6 +40,7 @@
 
 ### 修复
 
+- Linux 预编译二进制 SQLite 兼容：Tebako v2 的 `libtfs-preload` 会把 Linux 上的 `fcntl` 指针参数截断为 32 位，导致 SQLite 初始化 WAL 时 POSIX 锁返回 `EFAULT` 并报 `disk I/O error`。`Store::Database` 现在在 WAL 初始化失败时自动回退到 SQLite `unix-dotfile` VFS（`.lock` 文件互斥、rollback journal），保留读写与完整性检查能力；新增 `DatabaseVfsFallbackTest` 覆盖回退建表/写入/读取/完整性检查。`packaging/binary/smoke.sh` 改为捕获并打印失败命令输出、使用字面量匹配避免管道提前关闭；`.gitlab-ci.yml` 的 `TEBAKO_VERSION` 修正为安装脚本要求的 `v2.8.106`；`packaging/binary/README.md` 补充该已知限制与迁移说明。
 - 兼容 Ruby 3.2 / 3.3：`Resolv::DNS::Resource::IN::CAA` 在这些版本的标准库中不存在，`dns_resolver.rb` 现在会在缺失时注册一个最小 CAA（RFC 8659，类型 257）资源类与解码器，Ruby 4.0+ 已有原生类时直接复用；修复 GitHub Actions 在 Ruby 3.2.11 上 `require "hongling"` 时的 `NameError`。
 - TUI 离线模式提示与防误操作：开启「仅使用本地缓存（离线）」开关时表单内直接显示琥珀色警告；本地缓存为空时阻止离线扫描并提示先关闭开关；结果页把离线缓存缺失从红色 `ERROR` 中拆分显示为琥珀色 `⊘ OFFLINE MISS` 计数/图标，并在顶部说明这些请求因离线模式被跳过（不是站点或网络故障），关闭开关重新扫描即可实时抓取。
 - GitHub Actions：CI 的 CLI smoke test 改用 `bundle exec ruby` 以加载 Bundler 缓存中的 `sqlite3` 等依赖；`release.yml` 将 `RUBYGEMS_API_KEY` 提升为作业级环境变量后再在步骤 `if` 中判断，避免 GitHub 禁止在 `if` 直接引用 `secrets` 导致的 workflow 校验失败。
