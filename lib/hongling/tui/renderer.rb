@@ -678,7 +678,13 @@ module HongLing
                        end
         right_box = box(title: t("tui.results.detail_title"), width: right_w, height: panes_h, lines: detail_lines, bg: SURFACE,
                         extra: selected ? selected.kind : nil)
-        [top1, top2, ""] + hcat(left_box, right_box, left_w, right_w)
+        misses = @model.offline_cache_miss_count
+        notice = if misses.positive?
+                   fit(" #{sgr('⚠', fg: AMBER, bold: true)} #{sgr(t('tui.results.offline_notice', count: misses), fg: AMBER, bold: true)}", @cols)
+                 else
+                   ""
+                 end
+        [top1, top2, notice] + hcat(left_box, right_box, left_w, right_w)
       end
 
       def window_start(cursor, length, visible)

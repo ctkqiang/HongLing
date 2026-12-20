@@ -191,6 +191,31 @@ class TuiRendererTest < Minitest::Test
     end
   end
 
+  def test_offline_toggle_warns_and_results_explain_offline_cache_misses
+    with_tmpdir do |dir|
+      model, ws, = new_model(dir)
+      9.times { model.handle_key("\e[B") }
+      assert_equal 9, model.form_cursor
+      model.handle_key(" ")
+      assert_equal true, model.toggles[:offline]
+      assert_includes model.flash[:text], "Offline cache only"
+      plain = strip_ansi(render_frame(model))
+      assert_includes plain, "Offline cache only is ON"
+
+      outcome = demo_outcome
+      outcome.results.last.evidence["offline_cache_miss"] = true
+      outcome.results.last.evidence["error"] = "offline mode: no cached response for https://api.github.com/users/blue"
+      model.adopt_outcome(outcome)
+      assert_equal 1, model.offline_cache_miss_count
+      frame = render_frame(model)
+      assert_frame_geometry(frame, 112, 34)
+      plain = strip_ansi(frame)
+      assert_includes plain, "Offline cache only was ON"
+      assert_includes plain, "not a site/network failure"
+      ws.close
+    end
+  end
+
   def test_graph_runs_catalog_settings_help_and_small_terminal
     with_tmpdir do |dir|
       model, ws, config = new_model(dir)

@@ -303,6 +303,8 @@ module HongLing
             "include_nsfw" => @toggles[:include_nsfw] == true
           }
         }
+        # 离线模式不会发起任何请求，缓存未命中时所有结果都会是 ERROR；在启动时明确提示用户。
+        set_flash(t("tui.scan.toast.offline_mode"), :warn) if @toggles[:offline]
         effective = @config.with(overrides, env: @env)
         @events_queue = Thread::Queue.new
         @scanning = true
@@ -392,8 +394,20 @@ module HongLing
         @engine = nil
         @scan_status = outcome.run.status.to_sym
         adopt_outcome(outcome, switch: true)
+        misses = offline_cache_miss_count(outcome)
+        set_flash(t("tui.results.toast.offline_misses", count: misses), :warn) if misses.positive?
         if @quit_after_scan
           @quit = true
+        end
+      end
+
+      # 统计某次运行中因离线模式而无法读取缓存的请求数，用于结果页提示用户关闭离线开关后重试。
+      def offline_cache_miss_count(outcome = @outcome)
+        return 0 unless outcome
+
+        outcome.results.count do |result|
+          evidence = result.evidence
+          evidence.is_a?(Hash) && evidence["offline_cache_miss"] == true
         end
       end
 
@@ -623,7 +637,7 @@ module HongLing
           if @form_cursor == FORM_CATEGORIES_INDEX
             toggle_category(@category_cursor)
           elsif FORM_TOGGLES.key?(@form_cursor)
-            @toggles[FORM_TOGGLES[@form_cursor]] = !@toggles[FORM_TOGGLES[@form_cursor]]
+            toggle_form_option(FORM_TOGGLES[@form_cursor])
           end
         when :ctrl_r
           start_scan
@@ -643,10 +657,15 @@ module HongLing
         elsif @form_cursor == FORM_CATEGORIES_INDEX
           toggle_category(@category_cursor)
         elsif FORM_TOGGLES.key?(@form_cursor)
-          @toggles[FORM_TOGGLES[@form_cursor]] = !@toggles[FORM_TOGGLES[@form_cursor]]
+          toggle_form_option(FORM_TOGGLES[@form_cursor])
         elsif @form_cursor == FORM_RUN_INDEX
           start_scan
         end
+      end
+
+      def toggle_form_option(key)
+        @toggles[key] = !@toggles[key]
+        set_flash(t("tui.scan.toast.offline_mode"), :warn) if key == :offline && @toggles[:offline]
       end
 
       def begin_form_edit(field)

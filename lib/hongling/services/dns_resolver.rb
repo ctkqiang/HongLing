@@ -7,6 +7,40 @@ module HongLing
     # 公共 DNS 查询的薄封装。DNS 查询属于被动公开数据来源，不会访问目标 Web 服务；
     # 每次查询新建 Resolv::DNS 实例，确保多线程工作池中互不共享可变状态。
     class DnsResolver
+      # Ruby 3.2 / 3.3 的 resolv 标准库尚未内置 CAA（RFC 8659，类型 257）资源类，这里补一个
+      # 最小实现并注册到 Resolv 的资源表；Ruby 4.0 起标准库已自带时直接复用。
+      unless Resolv::DNS::Resource::IN.const_defined?(:CAA, false)
+        caa_resource = Class.new(Resolv::DNS::Resource) do
+          const_set(:TypeValue, 257)
+          const_set(:ClassValue, 1)
+
+          attr_reader :flags, :tag, :value
+
+          def initialize(flags, tag, value)
+            @flags = flags
+            @tag = tag
+            @value = value
+          end
+
+          def encode_rdata(msg)
+            msg.put_pack("C", @flags)
+            msg.put_string(@tag)
+            msg.put_bytes(@value)
+          end
+
+          def self.decode_rdata(msg)
+            flags, = msg.get_unpack("C")
+            tag = msg.get_string
+            value = msg.get_bytes
+            new(flags, tag, value)
+          end
+        end
+        Resolv::DNS::Resource::IN.const_set(:CAA, caa_resource)
+        if Resolv::DNS::Resource.const_defined?(:ClassHash)
+          Resolv::DNS::Resource::ClassHash[[257, 1]] = caa_resource
+        end
+      end
+
       TYPE_CLASSES = {
         a: Resolv::DNS::Resource::IN::A,
         aaaa: Resolv::DNS::Resource::IN::AAAA,
