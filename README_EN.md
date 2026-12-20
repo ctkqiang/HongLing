@@ -216,7 +216,7 @@ Pushing to `main` with changes under `docs/**` triggers `.github/workflows/pages
 ```bash
 git clone https://github.com/ctkqiang/HongLing.git
 cd HongLing
-make setup          # same as bundle install
+make setup          # install Ruby dependencies (bundle install) and enable repo Git hooks
 bundle exec ruby -Ilib exe/hongling --help
 # or build and install the local gem into the current Ruby
 make install
@@ -737,12 +737,15 @@ Claude Desktop / Cursor configuration example (more in [`mcp/config/`](mcp/confi
 ```bash
 bundle install
 bundle exec rake test          # fully offline Minitest suite (195 tests, 4,147 assertions)
+make hooks                     # enable repo Git hooks (pre-commit syntax/YAML/whitespace, pre-push offline tests)
 make test-file FILE=test/tui_test.rb
 make lint                      # ruby -c over lib, exe, tools and test
 make check                     # lint + tests + gem build
 make preview                   # regenerate docs/assets/*.png with the real TUI / CLI renderers (needs Chrome/Chromium)
 bundle exec ruby -Ilib exe/hongling --lang en --no-color doctor
 ```
+
+Repo-local `.githooks/`: `make hooks` (invoked automatically by `make setup`) enables them through `core.hooksPath=.githooks`. `pre-commit` checks staged whitespace/conflict markers, Ruby syntax for staged `.rb` files and YAML parsing for staged `.yml/.yaml` files; `pre-push` runs the full offline test suite and Ruby syntax checks for all tracked Ruby files. For emergencies use `HONGLING_SKIP_HOOKS=1 git commit/push`; CI does not depend on local hooks.
 
 Coverage includes canonicalisation/seeds (including Chinese mainland and international phone numbers)/config/locale key parity, offline phone parsing and collector, latest-5 public post fetching and presentation, TUI responsive layouts across window sizes and colour-theme switching, SQLite storage and lifecycle, HTTP client behaviour against a local WEBrick server (redirects, retries, Retry-After, timeout, truncation, cache, offline/stale, cancellation), unified `platforms.yaml` loading/deep-merge/validation and user overrides, Facebook `manual_gated`, all three `GenericPlatform` strategies, Sherlock loading and all three evaluation modes, WAF gating, `{?}` expansion, declarative collectors, the 10 China platform state machines, OSINT Framework catalog, RDAP/DNS/CT/HostSearch/OTX/Wayback/GitHub/GitLab/Gitee/package registries/email DNS/email format/HIBP/Gravatar, IP/ASN intelligence and hosting classification, graph correlation, diffing, real pipeline runs (two-run upgrade/downgrade diff and subdomain-to-IP enrichment), JSON/CSV/Markdown/terminal reports, every CLI subcommand (including an end-to-end offline scan from a prefilled SQLite cache that writes reports and then drives history/graph), and TUI frame geometry plus every tab interaction (including live result search, sorting, export and the complete keyboard-help overlay); the MCP server has its own `test/mcp_test.rb` covering handshake, tools/resources/prompts, an offline end-to-end scan from a prefilled cache and the standalone `mcp/server.rb` subprocess. The TUI was additionally smoke-tested with real keypresses in a pseudo-terminal.
 

@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# 推送前完整检查：运行离线 Minitest 测试套件，并对所有已跟踪 Ruby 文件执行语法检查。
+# 通过 HONGLING_SKIP_HOOKS=1 git push 可临时跳过。
+set -euo pipefail
+
+if [ "${HONGLING_SKIP_HOOKS:-0}" = "1" ]; then
+  echo "[pre-push] HONGLING_SKIP_HOOKS=1，跳过推送前检查。"
+  exit 0
+fi
+
+ROOT="$(git rev-parse --show-toplevel)"
+cd "$ROOT"
+
+if ! command -v bundle >/dev/null 2>&1; then
+  echo "[pre-push] 找不到 bundler/bundle，请先安装依赖（make setup）或使用 HONGLING_SKIP_HOOKS=1 跳过。" >&2
+  exit 1
+fi
+if ! command -v ruby >/dev/null 2>&1; then
+  echo "[pre-push] 找不到 ruby，无法运行推送前检查。" >&2
+  exit 1
+fi
+
+echo "[pre-push] 运行离线测试套件：bundle exec rake test"
+bundle exec rake test
+
+count=0
+while IFS= read -r -d '' file; do
+  [ -f "$file" ] || continue
+  ruby -c "$file" >/dev/null
+  count=$((count + 1))
+done < <(git ls-files -z '*.rb')
+echo "[pre-push] Ruby 语法检查通过：${count} 个文件"

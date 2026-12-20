@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# 提交前快速检查：暂存区空白/冲突标记、暂存 Ruby 文件语法与暂存 YAML 文件解析。
+# 通过 HONGLING_SKIP_HOOKS=1 git commit 可临时跳过。
+set -euo pipefail
+
+if [ "${HONGLING_SKIP_HOOKS:-0}" = "1" ]; then
+  echo "[pre-commit] HONGLING_SKIP_HOOKS=1，跳过提交前检查。"
+  exit 0
+fi
+
+ROOT="$(git rev-parse --show-toplevel)"
+cd "$ROOT"
+
+if ! git diff --cached --check >/dev/null 2>&1; then
+  echo "[pre-commit] 暂存区存在空白错误或冲突标记，请修复后再提交：" >&2
+  git diff --cached --check >&2 || true
+  exit 1
+fi
+
+ruby_files=()
+yaml_files=()
+while IFS= read -r -d '' file; do
+  case "$file" in
+    *.rb) ruby_files+=("$file") ;;
+    *.yml|*.yaml) yaml_files+=("$file") ;;
+  esac
+done < <(git diff --cached --name-only --diff-filter=ACMR -z)
+
+if [ "${#ruby_files[@]}" -gt 0 ]; then
+  if ! command -v ruby >/dev/null 2>&1; then
+    echo "[pre-commit] 找不到 ruby，无法检查 Ruby 语法；请安装 Ruby 或使用 HONGLING_SKIP_HOOKS=1 跳过。" >&2
+    exit 1
+  fi
+  for file in "${ruby_files[@]}"; do
+    [ -f "$file" ] || continue
+    ruby -c "$file" >/dev/null
+  done
+  echo "[pre-commit] Ruby 语法检查通过：${#ruby_files[@]} 个文件"
+fi
+
+if [ "${#yaml_files[@]}" -gt 0 ]; then
+  if ! command -v ruby >/dev/null 2>&1; then
+    echo "[pre-commit] 找不到 ruby，无法检查 YAML 解析。" >&2
+    exit 1
+  fi
+  ruby -ryaml -rdate -e '
+    ARGV.each do |path|
+      next unless File.file?(path)
+      begin
+        YAML.safe_load(File.read(path), permitted_classes: [Date, Time], aliases: true)
+      rescue Psych::SyntaxError => e
+        warn "YAML 语法错误：#{path}: #{e.message}"
+        exit 1
+      end
+    end
+  ' "${yaml_files[@]}"
+  echo "[pre-commit] YAML 解析检查通过：${#yaml_files[@]} 个文件"
+fi

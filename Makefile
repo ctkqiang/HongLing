@@ -48,11 +48,15 @@ help: ## 显示本帮助（默认目标）。
 	done
 	@printf '\n%b\n' '$(C_YELLOW)常用变量$(C_OFF)  $(C_GREEN)ARGS$(C_OFF)="scan --username blue"  $(C_GREEN)FILE$(C_OFF)=test/cli_test.rb  $(C_GREEN)COLOR$(C_OFF)=1'
 
-.PHONY: help setup test test-file run scan tui build install install-gem lint preview smoke check clean
+.PHONY: help setup hooks test test-file run scan tui build install install-gem lint preview smoke check clean
 
-setup: ## 安装 Ruby 依赖（bundle install）。
+setup: hooks ## 安装 Ruby 依赖并启用仓库内置 Git hooks。
 	@$(call banner,安装 Ruby 依赖)
 	@$(call exec,$(BUNDLE) install)
+
+hooks: ## 启用仓库内置 Git hooks（pre-commit / pre-push）。
+	@$(call banner,启用 Git hooks)
+	@$(call exec,bash tools/install_git_hooks.sh)
 
 test: ## 运行完整 Minitest 测试套件（全部离线，不需要网络）。
 	@$(call banner,运行完整测试套件（离线）)
