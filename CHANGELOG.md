@@ -32,6 +32,7 @@
 - README 中英文版末尾新增“支持 / Support”微信扫码捐赠区块，使用与 PwnCamera 相同的微信捐赠二维码图片（本地保存为 `docs/assets/wechat-donation.png`），并移除“第三方数据与许可 / Third-party data and licences”章节。
 - 新增 `.gitlab-ci.yml` GitLab CI/CD 流水线：与 GitHub Actions 对齐在合并请求、默认分支 push、tag 与手动触发时运行；在 `ruby:3.2-bookworm` / `ruby:3.3-bookworm` / `ruby:3.4-bookworm` 上执行 Ruby 语法检查、CI YAML 与文档资产完整性检查、离线 Minitest 矩阵、gem 构建、CLI 冒烟（版本、帮助、目录搜索、离线自检）和 `.deb` 打包产物；默认分支通过 `pages` 作业把 `docs/` 复制到 `public/` 发布 GitLab Pages。README 中英文版新增 GitLab CI 徽章、CI/CD 说明与 `docs/README.md` GitLab Pages 部署指引。
 - 新增 `docs/assets/cli-help-zh.png`（真实 `make run` / `hongling --help` 截图）并加入 README 中英文版 CLI 章节与文档站 CLI 区块（可点击放大灯箱），帮助截图与终端摘要、TUI 画廊一起展示完整命令行入口。
+- GitLab Observability 流水线遥测：`.gitlab-ci.yml` 设置 `GITLAB_OBSERVABILITY_EXPORT=traces,metrics,logs`，项目启用 Observability 后自动导出 CI/CD traces / metrics / logs，无需额外 job；文档说明 [Observability setup](https://gitlab.com/ctkqiang/hongling/-/observability/setup) 配置、ingest token 强制校验时通过 Masked CI/CD 变量 `GITLAB_OBSERVABILITY_TOKEN` 注入且不写入仓库，应用运行时仍保持零遥测。README 中英文版、`docs/README.md` 与文档站流水线区块同步说明。
 - TUI 结果页交互与可读性升级：按 `/` 进入实时搜索（边输入边过滤，匹配平台、标题、目标、类型、分类、状态、人工核验原因、证据与最近动态，支持中文与多关键词，Enter 提交，Esc 取消或清除，并与状态筛选组合）；按 `s` 在默认 / 置信度 / 平台排序间循环；按 `e` 直接导出当前运行的 Markdown + JSON 报告；详情超过一屏时标题栏显示滚动位置（如 `profile · 8/42`）；结果页新增搜索/排序/导出工具栏，底部栏与帮助面板同步新按键并支持搜索编辑态提示。
 - TUI 修复与视觉打磨：`?` 快捷键帮助面板高度随内容自适应（标准窗口完整显示法律声明与关闭提示，小窗口折叠中间内容保留关闭提示）；修复扫描表单分类芯片右侧多余的 `…` 截断符与占位对齐；已填写输入框边框更清晰；扫描提示最多完整显示 4 行。同步更新 TUI 截图、README 中英文版按键表与文档站文案。
 

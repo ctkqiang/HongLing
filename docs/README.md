@@ -47,3 +47,11 @@ make preview
 - 首次启用时在 GitHub 仓库 **Settings → Pages → Build and deployment** 将 **Source** 设为 **GitHub Actions**。
 
 GitLab 侧同样包含 `.gitlab-ci.yml` 的 `pages` 作业：默认分支流水线成功后把 `docs/` 复制为 `public/` 并发布到 GitLab Pages（项目 `ctkqiang/hongling` 对应 `https://ctkqiang.gitlab.io/hongling/`），无需在仓库中保存构建产物。若使用其他域名或仓库名，只需确保站点继续使用相对路径即可，无需修改页面内容。
+
+## GitLab Observability
+
+项目已在 GitLab Observability setup 页面启用观测时，`.gitlab-ci.yml` 中的 `GITLAB_OBSERVABILITY_EXPORT=traces,metrics,logs` 会让 GitLab 在每条流水线结束后自动导出 CI/CD 的 traces、metrics 与 logs，不需要新增 job，也不影响应用运行时零遥测的边界。
+
+- 配置与 OTLP 端点：<https://gitlab.com/ctkqiang/hongling/-/observability/setup>
+- 如果开启了 ingest token 强制校验：在 GitLab 项目 **Settings → CI/CD → Variables** 添加 Masked 变量 `GITLAB_OBSERVABILITY_TOKEN`（不要提交到仓库）。
+- 这是 GitLab CI/CD 的流水线遥测；HongLing 的 CLI / TUI 本身不会发送任何遥测数据。

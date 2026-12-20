@@ -752,6 +752,7 @@ bundle exec ruby -Ilib exe/hongling --lang en --no-color doctor
 
 - **gem**：`hongling.gemspec` 通过 `git ls-files` 收集文件；从源码压缩包构建时自动退回文件系统扫描，排除测试、文档、打包脚本与截图。运行时依赖：`sqlite3`、`csv`、`socksify`、`tty-reader`、`tty-screen`、`tty-cursor`。
 - **CI/CD**（`.github/workflows/ci.yml`、`.github/workflows/pages.yml` + `.gitlab-ci.yml`）：GitHub Actions 在 Ubuntu / macOS / Windows × Ruby 3.2 / 3.3 / 3.4 运行离线测试、gem build 与 CLI 冒烟，Ubuntu 额外构建 `.deb` 工件并部署 GitHub Pages；GitLab CI 在 `ruby:3.2-bookworm` / `ruby:3.3-bookworm` / `ruby:3.4-bookworm` 上执行 Ruby 语法与文档资产检查、离线测试矩阵、gem build、CLI 冒烟、`.deb` 打包，并在默认分支通过 `pages` 作业发布 GitLab Pages。两套流水线都在 MR / push / tag 时触发并与本地离线测试保持一致。
+- **GitLab Observability（流水线遥测）**：`.gitlab-ci.yml` 设置 `GITLAB_OBSERVABILITY_EXPORT=traces,metrics,logs`，当 GitLab 项目启用 Observability 后自动导出 CI/CD 流水线的 traces / metrics / logs，无需额外 job 或应用代码改动；观测配置与 OTLP 端点由 [GitLab Observability setup](https://gitlab.com/ctkqiang/hongling/-/observability/setup) 管理。若实例开启 ingest token 强制校验，在项目 **Settings → CI/CD → Variables** 添加 Masked 的 `GITLAB_OBSERVABILITY_TOKEN` 即可（仓库内绝不保存 token）。该遥测只针对 CI/CD 流水线，红绫 CLI / TUI 运行时仍保持零遥测。
 - **Release**（`.github/workflows/release.yml`）：推送 `v*` 标签后运行测试、构建 gem 与 `.deb`；配置 `RUBYGEMS_API_KEY` 时执行 `gem push`；创建附带 `.gem` 与 `.deb` 的 GitHub Release；计算源码包 `sha256` 并更新 `Formula/hongling.rb`。
 - **Homebrew / Chocolatey / Termux**：公式与脚本已随仓库提供，首次发布前请按上文使用本地构建；发布到公共仓库需要维护者账号与 token，不依赖任何 AI 生成或自动署名。
 

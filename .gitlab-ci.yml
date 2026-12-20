@@ -4,7 +4,8 @@
 #   - Ruby 3.2 / 3.3 / 3.4 三个版本的离线测试矩阵；
 #   - Ruby 语法检查、CI YAML 解析与文档站关键文件完整性检查；
 #   - gem 构建、CLI 冒烟（帮助、目录搜索、离线自检）与 .deb 打包产物；
-#   - 默认分支上的 GitLab Pages 发布：把 docs/ 的静态站点复制为 public/。
+#   - 默认分支上的 GitLab Pages 发布：把 docs/ 的静态站点复制为 public/；
+#   - GitLab Observability 自动导出 CI/CD 流水线 traces / metrics / logs。
 #
 # 触发方式与 GitHub 对齐：合并请求、默认分支 push、tag 以及手动 web 触发；
 # 普通分支 push 不重复跑，提交 MR 时才执行。
@@ -31,6 +32,12 @@ variables:
   BUNDLE_PATH: "$CI_PROJECT_DIR/vendor/bundle"
   BUNDLE_JOBS: "4"
   HONGLING_LANG: "en"
+  # GitLab Observability：启用后 GitLab 会在流水线结束时自动导出 CI/CD 遥测，无需额外 job。
+  # 观测端点与 ingest 开关由项目 Observe → Observability configuration 管理：
+  # https://gitlab.com/ctkqiang/hongling/-/observability/setup
+  # 若实例开启 ingest token 强制校验，请在项目 CI/CD Variables 中设置 Masked 的
+  # GITLAB_OBSERVABILITY_TOKEN；任何 token 都不应写入仓库。
+  GITLAB_OBSERVABILITY_EXPORT: "traces,metrics,logs"
 
 default:
   image: ruby:3.3-bookworm
