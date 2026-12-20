@@ -24,7 +24,7 @@ module HongLing
       }.freeze
 
       UNICODE_GLYPHS = {
-        tl: "╭", tr: "╮", bl: "╰", br: "╯", h: "─", v: "│", ml: "├", mr: "┤",
+        tl: "┌", tr: "┐", bl: "└", br: "┘", h: "─", v: "│", ml: "├", mr: "┤",
         ok: "✔", err: "✖", warn: "▲", info: "●", empty: "○", bullet: "▸",
         bar_full: "█", bar_empty: "░", flag: "⚑", chevron: "❯", diamond: "◆", plus: "＋"
       }.freeze

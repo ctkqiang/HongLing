@@ -12,24 +12,24 @@ module HongLing
     # 所有行最终都套上整行背景色，保证终端窗口任何位置都不会露出默认底色；
     # 宽度计算复用 UI::Theme 的东亚宽字符与 ANSI 安全截断逻辑。
     class Renderer
-      BG = "#0B0E14"
-      SURFACE = "#111827"
-      SURFACE_ALT = "#0F1724"
-      SELECTED_BG = "#1E293B"
-      BORDER = "#2A3348"
-      TEXT = "#E6EDF3"
-      MUTED = "#7C8598"
-      DIM = "#4B5563"
-      RED = "#FF3B5C"
-      GOLD = "#FFC857"
-      CYAN = "#56D4DD"
-      GREEN = "#4ADE80"
-      AMBER = "#FBBF24"
-      ERROR_RED = "#F87171"
-      VIOLET = "#A78BFA"
-      BLUE = "#7DD3FC"
-      PINK = "#F472B6"
-      ORANGE = "#FB923C"
+      BG = "#050607"
+      SURFACE = "#0B0D0F"
+      SURFACE_ALT = "#111417"
+      SELECTED_BG = "#2A0B10"
+      BORDER = "#35272A"
+      TEXT = "#F3EFE7"
+      MUTED = "#8C9097"
+      DIM = "#4A4F56"
+      RED = "#FF1F3D"
+      GOLD = "#E5C15A"
+      CYAN = "#57D3E0"
+      GREEN = "#58F08A"
+      AMBER = "#FFB020"
+      ERROR_RED = "#FF5555"
+      VIOLET = "#B58CFF"
+      BLUE = "#6FB7FF"
+      PINK = "#FF6B9D"
+      ORANGE = "#FF7A3D"
       RESET = "\e[0m"
       MIN_COLS = 92
       MIN_ROWS = 28
@@ -203,7 +203,7 @@ module HongLing
           fitted = fit(line.to_s, inner_w)
           pane_line(bg, "#{sgr('│', fg: border)} #{fitted} #{sgr('│', fg: border)}")
         end
-        bottom = pane_line(bg, sgr("╰#{'─' * (width - 2)}╯", fg: border))
+        bottom = pane_line(bg, sgr("└#{'─' * (width - 2)}┘", fg: border))
         [pane_line(bg, top)] + body + [bottom]
       end
 
@@ -212,17 +212,19 @@ module HongLing
       def box_top(title, width, border, extra)
         inner = width - 2
         right_plain = extra ? "─ #{extra} ─" : "─"
-        allowed_title = inner - 4 - visible_width(right_plain) - 1
+        # 标题前缀使用红色 ‑ 风格定位符，配合方角边框形成高对比的战术终端卡片。
+        prefix = "▸ "
+        allowed_title = inner - 6 - visible_width(right_plain)
         title = fit(title, [allowed_title, 1].max)
-        left_width = 2 + visible_width(title) + 1
+        left_width = 2 + visible_width(prefix) + visible_width(title) + 1
         fill = [inner - left_width - visible_width(right_plain), 1].max
-        left = "#{sgr('─ ', fg: border)}#{sgr(title, fg: TEXT, bold: true)} "
+        left = "#{sgr('─ ', fg: border)}#{sgr(prefix, fg: RED, bold: true)}#{sgr(title, fg: TEXT, bold: true)} "
         right = if extra
                   "#{sgr('─ ', fg: border)}#{sgr(extra, fg: MUTED)}#{sgr(' ─', fg: border)}"
                 else
                   sgr('─', fg: border)
                 end
-        "#{sgr('╭', fg: border)}#{left}#{sgr('─' * fill, fg: border)}#{right}#{sgr('╮', fg: border)}"
+        "#{sgr('┌', fg: border)}#{left}#{sgr('─' * fill, fg: border)}#{right}#{sgr('┐', fg: border)}"
       end
 
       def blank_lines(count)
@@ -282,7 +284,7 @@ module HongLing
 
       def confidence_bar(value, width = 8)
         filled = (value.to_f.clamp(0.0, 1.0) * width).round
-        sgr("█" * filled, fg: GREEN) + sgr("░" * (width - filled), fg: DIM)
+        sgr("▰" * filled, fg: GREEN) + sgr("▱" * (width - filled), fg: DIM)
       end
 
       def render_too_small
@@ -295,31 +297,34 @@ module HongLing
       end
 
       def render_header
-        brand_left = "#{sgr('◆', fg: RED, bold: true)} #{sgr('红绫', fg: GOLD, bold: true)}  #{sgr('HONGLING', fg: TEXT, bold: true)}  #{sgr(t('app.tagline'), fg: MUTED)}"
-        lang_pill = sgr(" #{t("tui.pill.#{@model.lang}")} ", fg: BG, bg: GOLD, bold: true)
-        passive_pill = sgr(" #{t('tui.pill.passive')} ", fg: BG, bg: RED, bold: true)
+        brand_left = "#{sgr('▌▌▌▌▌', fg: RED, bold: true)} #{sgr('红绫', fg: GOLD, bold: true)} #{sgr('//', fg: RED, bold: true)} #{sgr('HONGLING', fg: TEXT, bold: true)}  #{sgr(t('app.tagline'), fg: MUTED)}"
+        lang_pill = sgr(" #{t("tui.pill.#{@model.lang}")} ", fg: BG, bg: TEXT, bold: true)
+        passive_pill = sgr(" #{t('tui.pill.passive')} ", fg: TEXT, bg: RED, bold: true)
         proxy_pill = if @model.config.proxy
                        sgr(" #{t('tui.pill.proxy')} ", fg: TEXT, bg: SELECTED_BG, bold: true)
                      else
-                       sgr(" #{t('tui.pill.direct')} ", fg: MUTED, bg: SURFACE, bold: true)
+                       sgr(" #{t('tui.pill.direct')} ", fg: MUTED, bg: SURFACE_ALT, bold: true)
                      end
         line1 = left_right(brand_left, [lang_pill, passive_pill, proxy_pill].join(" "), @cols)
 
         tabs = @model.tabs.each_with_index.map do |tab, index|
           label = "#{index + 1} #{t("tui.tab.#{tab}")}"
           if tab == @model.tab
-            sgr(" #{label} ", fg: BG, bg: RED, bold: true)
+            sgr("▌ #{label}", fg: TEXT, bg: RED, bold: true)
           else
-            sgr(" #{label} ", fg: MUTED, bg: SURFACE)
+            sgr(" #{label}", fg: MUTED, bg: SURFACE)
           end
         end.join(" ")
         global_count = @model.manifest ? @model.manifest.size : 0
         cn_count = @model.cn_platforms.length
         tool_count = @model.catalog ? @model.catalog.tools.length : 0
         mode_pill = @model.toggles[:offline] ? t("tui.pill.offline") : t("tui.pill.live")
-        right_info = sgr(t("tui.header.stats", mode: mode_pill, global: global_count, cn: cn_count, tools: tool_count), fg: MUTED)
+        status_dot = sgr("●", fg: @model.toggles[:offline] ? AMBER : GREEN, bold: true)
+        right_info = "#{status_dot} #{sgr(t("tui.header.stats", mode: mode_pill, global: global_count, cn: cn_count, tools: tool_count), fg: MUTED)}"
         line2 = left_right(" #{tabs}", right_info, @cols)
-        line3 = sgr("─" * @cols, fg: BORDER)
+
+        accent = [@cols, 12].min
+        line3 = "#{sgr('━' * accent, fg: RED, bold: true)}#{sgr('─' * [@cols - accent, 0].max, fg: BORDER)}"
         [line1, line2, line3]
       end
 
@@ -334,13 +339,13 @@ module HongLing
         flash = @model.flash
         right = if flash
                   color = { ok: GREEN, warn: AMBER, error: ERROR_RED, info: CYAN }.fetch(flash[:kind], TEXT)
-                  sgr("● #{flash[:text]}", fg: color, bg: SURFACE_ALT, bold: true)
+                  sgr("▸ #{flash[:text]}", fg: color, bg: SURFACE_ALT, bold: true)
                 elsif @model.scanning
                   sgr("#{@model.spinner} #{t('tui.scan.status.' + (@model.scan_status == :cancelling ? 'cancelled' : 'running'))}", fg: GOLD, bg: SURFACE_ALT, bold: true)
                 else
                   ""
                 end
-        left = sgr(" #{hint}", fg: MUTED, bg: SURFACE_ALT)
+        left = "#{sgr('▌', fg: RED, bold: true)} #{sgr(hint, fg: MUTED, bg: SURFACE_ALT)}"
         line = left_right(left, right, @cols)
         pane_line(SURFACE_ALT, fit(line, @cols))
       end
@@ -623,7 +628,7 @@ module HongLing
         bar_w = [inner_w - 16, 8].max
         filled = total.positive? ? ((done.to_f / total) * bar_w).round.clamp(0, bar_w) : 0
         # 进度条使用金色而非错误红，红色只保留给真正的 ERROR 状态。
-        bar = sgr("█" * filled, fg: GOLD) + sgr("░" * (bar_w - filled), fg: DIM)
+        bar = sgr("▰" * filled, fg: RED) + sgr("▱" * (bar_w - filled), fg: DIM)
         lines << "#{bar} #{sgr("#{done}/#{total}", fg: TEXT, bold: true)} #{sgr("#{percent}%", fg: MUTED)}"
         counts = @model.live_counts
         chip = lambda do |status|
