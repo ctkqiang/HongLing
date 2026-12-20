@@ -97,7 +97,7 @@ The results header shows run ID, seeds, new-findings badge, previous run, locali
 
 ![TUI graph view (English)](docs/assets/graph-en.png)
 
-The left side stacks an identity-cluster tree (confirmed profiles per username with confidence) above high-confidence cross-links. The right side is an entity/edge inspector coloured by node type (Username, Profile, Domain, Subdomain, IP, ASN, Repo, Org).
+The top pane is a **hexagon link chart**: the centre `⬢` is the investigated username seed and the outer ring `⬡` holds up to six representative entities (Domain / Org / Repo / Profile / Subdomain / IP / ASN / Username), connected by `─ │ ╱ ╲` lines and coloured by node type; edges incident to the selected node highlight in cyan. The lower-left card lists identity clusters and high-confidence cross-links, while the lower-right card inspects the selected node (type, ID, attributes and connections such as `→ HAS_PROFILE GitHub 90%`). Use `↑↓` / `j k` to move selection around the hex chart (centre → outer ring) and `PgUp/PgDn` to scroll the node detail.
 
 ### OSINT Framework catalog
 
@@ -115,7 +115,7 @@ All 33 top-level categories with recursive tool counts on the left; the selected
 | Editing | characters, `Backspace`, `Delete`, `←→`, `Home/End`, `Enter`, `Esc` | Insert/delete; save; cancel |
 | While scanning | `Esc` | Cooperative cancel; partial results are saved as a `cancelled` run |
 | Results | `↑↓` / `j k`, `PgUp/PgDn`, `f`, `y`, `Home/End` | Move list, scroll detail, cycle status filter, copy link |
-| Graph | `↑↓` / `j k`, `PgUp/PgDn` | Scroll identity clusters |
+| Graph | `↑↓` / `j k`, `Home/End`, `PgUp/PgDn` | Move selection between hexagon nodes; jump to first/last node; scroll selected-node detail |
 | Runs | `↑↓`, `Enter`, `e` | Select run; open it in Results; export Markdown + JSON |
 | Catalog | `↑↓`, `PgUp/PgDn` | Switch category, scroll tools |
 | Settings | `↑↓`, `Enter`, `←→`, `Space` | Select; edit/toggle; adjust numbers; changes persist immediately to `config.yaml` |
@@ -639,7 +639,7 @@ Claude Desktop / Cursor configuration example (more in [`mcp/config/`](mcp/confi
 
 ```bash
 bundle install
-bundle exec rake test          # fully offline Minitest suite (162 tests, 2,312 assertions)
+bundle exec rake test          # fully offline Minitest suite (162 tests, 2,355 assertions)
 make test-file FILE=test/tui_test.rb
 make lint                      # ruby -c over lib, exe, tools and test
 make check                     # lint + tests + gem build

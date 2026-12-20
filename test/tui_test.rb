@@ -275,14 +275,21 @@ class TuiRendererTest < Minitest::Test
 
       model.handle_key("3")
       assert_equal :graph, model.tab
-      plain = strip_ansi(render_frame(model))
+      frame = render_frame(model)
+      assert_frame_geometry(frame, 112, 34)
+      plain = strip_ansi(frame)
+      assert_includes plain, "Hexagon link chart"
       assert_includes plain, "Identity clusters"
       assert_includes plain, "High-confidence cross-links"
-      assert_includes plain, "Entities"
+      assert_includes plain, "Selected node"
       assert_includes plain, "HAS_PROFILE"
       assert_includes plain, "Domain"
+      assert_includes plain, "⬢"
+      assert_includes plain, "⬡"
       model.handle_key("\e[B")
-      assert_equal 1, model.graph_scroll
+      assert_equal 1, model.graph_cursor
+      plain = strip_ansi(render_frame(model))
+      assert_includes plain, "2/6"
 
       model.handle_key("4")
       assert_equal :runs, model.tab

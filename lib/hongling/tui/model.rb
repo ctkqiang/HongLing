@@ -18,6 +18,9 @@ module HongLing
       STATUS_FILTERS = ["FOUND", "GATED_MANUAL", "NOT_FOUND", "ERROR", "SKIPPED", nil].freeze
       CATEGORIES = Collectors::CATEGORIES
       SPINNER = %w[⠋ ⠙ ⠹ ⠸ ⠼ ⠴ ⠦ ⠧ ⠇ ⠏].freeze
+      # 关系图六边形画布的外环节点选择优先级：先保证实体类型有代表性，再按连接数补齐。
+      GRAPH_TYPE_RING = %w[Domain Org Repo Profile Subdomain IP ASN Username].freeze
+      GRAPH_MAX_OUTER_NODES = 6
 
       SETTINGS_ITEMS = [
         { key: :language, label: "tui.settings.language", kind: :language },
@@ -34,7 +37,7 @@ module HongLing
 
       attr_reader :config, :workspace, :lang, :env, :cols, :rows, :tab, :tabs, :help_open, :quit, :flash,
                   :catalog, :manifest, :cn_platforms, :stats, :runs, :run_cursor, :outcome, :filter_index, :result_cursor,
-                  :detail_scroll, :graph_scroll, :form_inputs, :categories, :category_cursor, :toggles,
+                  :detail_scroll, :graph_scroll, :graph_cursor, :form_inputs, :categories, :category_cursor, :toggles,
                   :form_cursor, :editing, :edit_buffer, :edit_cursor, :scanning, :scan_status, :scan_error,
                   :phase_stage, :phase_total, :tasks_done, :live_results, :live_counts, :current_run_id,
                   :spinner_index, :settings_cursor, :settings_editing, :catalog_cursor, :catalog_tool_scroll
@@ -96,6 +99,7 @@ module HongLing
         @edit_cursor = 0
         @run_cursor = 0
         @graph_scroll = 0
+        @graph_cursor = 0
         @catalog_cursor = 0
         @catalog_tool_scroll = 0
       end
@@ -177,6 +181,7 @@ module HongLing
         @result_cursor = 0
         @detail_scroll = 0
         @graph_scroll = 0
+        @graph_cursor = 0
         @current_run_id = outcome.run.id if outcome
         refresh_stats!
         refresh_runs!
@@ -435,6 +440,55 @@ module HongLing
 
       def selected_run
         @runs[@run_cursor]
+      end
+
+      # 六边形关系图使用的可见节点：中心优先取本次调查的用户名种子，其次取连接数最多的节点；
+      # 外环最多 6 个节点（先按类型优先级各取一个代表，再按度数补齐），避免 90+ 个节点把终端糊成一团。
+      def graph_visible_nodes
+        return [] unless @outcome
+
+        graph = @outcome.graph
+        nodes = graph.nodes.values
+        return [] if nodes.empty?
+
+        degree = Hash.new(0)
+        graph.edges.each_value do |edge|
+          degree[edge.src] += 1
+          degree[edge.dst] += 1
+        end
+        center = graph_center_node(graph, nodes, degree)
+        others = nodes.reject { |node| node.id == center.id }
+        chosen = []
+        GRAPH_TYPE_RING.each do |type|
+          break if chosen.length >= GRAPH_MAX_OUTER_NODES
+
+          candidate = others.select { |node| node.type == type && chosen.none? { |item| item.id == node.id } }
+                            .min_by { |node| [-degree[node.id], node.label.to_s.downcase] }
+          chosen << candidate if candidate
+        end
+        if chosen.length < GRAPH_MAX_OUTER_NODES
+          remaining = others.reject { |node| chosen.any? { |item| item.id == node.id } }
+                            .sort_by { |node| [GRAPH_TYPE_RING.index(node.type) || 99, -degree[node.id], node.label.to_s.downcase] }
+          chosen.concat(remaining.first(GRAPH_MAX_OUTER_NODES - chosen.length))
+        end
+        [center] + chosen
+      end
+
+      def selected_graph_node
+        nodes = graph_visible_nodes
+        return nil if nodes.empty?
+
+        nodes[[@graph_cursor, nodes.length - 1].min]
+      end
+
+      def graph_center_node(graph, nodes, degree)
+        seed_username = @outcome&.run&.seed&.username
+        if seed_username
+          match = nodes.find { |node| node.type == "Username" && node.label.to_s.casecmp(seed_username.to_s).zero? } ||
+                  nodes.find { |node| node.type == "Username" && node.id.casecmp("username:#{seed_username}".downcase).zero? }
+          return match if match
+        end
+        nodes.max_by { |node| [degree[node.id], -(GRAPH_TYPE_RING.index(node.type) || 99), node.label.to_s] } || graph.nodes.values.first
       end
 
       def catalog_categories
@@ -731,11 +785,20 @@ module HongLing
 
       def handle_graph_key(key)
         case key
-        when :up, "k" then @graph_scroll = [@graph_scroll - 1, 0].max
-        when :down, "j" then @graph_scroll += 1
-        when :pgup then @graph_scroll = [@graph_scroll - 8, 0].max
-        when :pgdn then @graph_scroll += 8
-        when :home then @graph_scroll = 0
+        when :up, "k"
+          @graph_cursor = [@graph_cursor - 1, 0].max
+          @graph_scroll = 0
+        when :down, "j"
+          @graph_cursor = [@graph_cursor + 1, [graph_visible_nodes.length - 1, 0].max].min
+          @graph_scroll = 0
+        when :home
+          @graph_cursor = 0
+          @graph_scroll = 0
+        when :end
+          @graph_cursor = [graph_visible_nodes.length - 1, 0].max
+          @graph_scroll = 0
+        when :pgup then @graph_scroll = [@graph_scroll - 5, 0].max
+        when :pgdn then @graph_scroll += 5
         end
       end
 

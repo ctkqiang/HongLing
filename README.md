@@ -97,7 +97,7 @@
 
 ![TUI 关系图页（中文）](docs/assets/graph-zh.png)
 
-左侧是按用户名聚合的身份聚类树（每个已确认平台档案与置信度）以及高置信度跨实体线索；右侧是实体节点与关系边检查器，节点按类型着色（Username、Profile、Domain、Subdomain、IP、ASN、Repo、Org）。
+上方是**六边形关联图谱（Hexagon link chart）**：中心 `⬢` 是本次调查的用户名种子，外环 `⬡` 围绕最多 6 个代表性实体（Domain / Org / Repo / Profile / Subdomain / IP / ASN / Username），用 `─ │ ╱ ╲` 连线连接可见节点，并按节点类型着色；选中节点的连线以青色高亮。下方左侧显示身份聚类与高置信度跨实体线索，右侧显示当前选中节点的类型、ID、属性与关联关系（如 `→ HAS_PROFILE GitHub 90%`）。按 `↑↓` / `j k` 在六边形节点间切换选中（中心 → 外环），`PgUp/PgDn` 滚动节点详情。
 
 ### OSINT Framework 目录
 
@@ -115,7 +115,7 @@
 | 编辑模式 | 字符、`Backspace`、`Delete`、`←→`、`Home/End`、`Enter`、`Esc` | 输入/删除文本；保存并退出；取消 |
 | 扫描进行中 | `Esc` | 协作取消扫描；已发现的部分结果仍会保存为 `cancelled` 运行 |
 | 结果页 | `↑↓` / `j k`、`PgUp/PgDn`、`f`、`y`、`Home/End` | 移动列表、滚动详情、循环筛选状态、复制链接、跳到首尾 |
-| 关系图 | `↑↓` / `j k`、`PgUp/PgDn` | 滚动词条聚类 |
+| 关系图 | `↑↓` / `j k`、`Home/End`、`PgUp/PgDn` | 在六边形节点间切换选中；跳到首个/最后一个节点；滚动选中节点详情 |
 | 历史页 | `↑↓`、`Enter`、`e` | 选择运行；在结果页打开该运行；导出 Markdown + JSON 到报告目录 |
 | 工具目录 | `↑↓`、`PgUp/PgDn` | 切换分类、滚动工具列表 |
 | 设置页 | `↑↓`、`Enter`、`←→`、`Space` | 选择设置；编辑代理/数值或切换布尔项；调整数值；修改立即保存到 `config.yaml` |
@@ -639,7 +639,7 @@ Claude Desktop / Cursor 配置示例（完整文件见 [`mcp/config/`](mcp/confi
 
 ```bash
 bundle install
-bundle exec rake test          # 全部离线 Minitest：162 个用例、2,312 个断言
+bundle exec rake test          # 全部离线 Minitest：162 个用例、2,355 个断言
 make test-file FILE=test/tui_test.rb
 make lint                      # 对 lib/exe/tools/test 全部 Ruby 文件执行 ruby -c
 make check                     # 语法 + 测试 + gem build

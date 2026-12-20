@@ -21,6 +21,7 @@
 - MCP（Model Context Protocol）stdio 服务器：`hongling mcp` 或独立入口 `mcp/server.rb`，零额外依赖，提供 8 个工具（扫描、历史、差异、图谱、站点清单、OSINT Framework 目录、收集器、自检、配置）、7 个资源（双语操作指南、配置、中国平台、目录分类、运行摘要/图谱/Markdown 模板）与 3 个提示词（调查规划、人工核验整理、运行差异解读）；协议版本 2025-06-18 并兼容 2025-03-26 / 2024-11-05，返回 `structuredContent` 与 `guidance` 约束模型正确区分 FOUND 与 GATED_MANUAL，不暴露任意 shell/SQL/文件工具。`mcp/` 目录包含中英文接入文档与 Claude Desktop / Cursor / VS Code 配置示例。
 - 行动安全：按主机令牌桶限速、指数退避与 Retry-After、HTTP/HTTPS/SOCKS5 代理、响应正文截断、离线模式只读缓存、范围守卫允许/拒绝列表与默认排除的第三方 SaaS 根域。
 - 跨平台分发材料：gem 构建、Homebrew 公式、Debian 打包脚本、Chocolatey 包定义、Termux 安装脚本、GitHub Actions CI 与发布工作流。
+- TUI 六边形关联图谱：Graph 页上方以 `⬢`（中心/选中）与 `⬡`（外环节点）绘制警方情报板风格的终端关系图，中心取调查用户名种子，外环按实体类型优先级最多展示 6 个代表性节点（Domain / Org / Repo / Profile / Subdomain / IP / ASN / Username），用 `─ │ ╱ ╲` 连线并按类型着色、青色高亮当前节点关系；`↑↓`/`j k`/`Home`/`End` 切换选中节点，`PgUp/PgDn` 滚动详情；下方左侧保留身份聚类与高置信度跨实体线索，右侧显示选中节点类型、ID、属性与逐条关联关系（含置信度）。
 - Carbon 风格 TUI 截图生成工具与中英文完整技术文档。
 
 ### 修复

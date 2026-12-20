@@ -883,88 +883,270 @@ module HongLing
         outcome = @model.outcome
         return empty_state(body_h, "tui.graph.empty_title", "tui.graph.empty_body") unless outcome
 
-        left_w = [[(@cols * 0.44).round, 40].max, 54].min
+        graph = outcome.graph
+        nodes = @model.graph_visible_nodes
+        selected = @model.selected_graph_node
+        chart_h = [[(body_h * 0.60).round, 12].max, [body_h - 6, 8].max].min
+        bottom_h = [body_h - chart_h - 1, 5].max
+        chart_lines = hexagon_chart_lines(graph, @cols - 4, chart_h - 2, nodes: nodes, selected_id: selected&.id)
+        chart_box = box(
+          title: t("tui.graph.chart_title"), width: @cols, height: chart_h, lines: chart_lines,
+          active: true, bg: SURFACE,
+          extra: "#{t('tui.graph.nodes_total', count: graph.nodes.size)} · #{t('tui.graph.edges_total', count: graph.edges.size)}"
+        )
+
+        left_w = [[(@cols * 0.52).round, 44].max, @cols - 28].min
         right_w = @cols - left_w - 2
-        inner_w = left_w - 4
+        overview = graph_overview_lines(outcome, left_w - 4, [bottom_h - 2, 1].max)
+        detail = graph_node_detail_lines(graph, right_w - 4, [bottom_h - 2, 1].max)
+        left_box = box(title: t("tui.graph.clusters_title"), width: left_w, height: bottom_h, lines: overview, bg: SURFACE)
+        right_extra = selected ? "#{@model.graph_cursor + 1}/#{nodes.length}" : nil
+        right_box = box(title: t("tui.graph.node_title"), width: right_w, height: bottom_h, lines: detail, bg: SURFACE, extra: right_extra)
+        chart_box + [""] + hcat(left_box, right_box, left_w, right_w)
+      end
+
+      # 六边形关系画布：用 ⬢/⬡ 节点、方向感知连线字符与类型配色呈现“警方情报板”式关联图。
+      # 布局固定为中心目标 + 最多 6 个外环实体（近似六边形环），始终只画可见节点之间的边，避免 90+ 节点过载。
+      def hexagon_chart_lines(graph, width, height, nodes:, selected_id:)
+        return [""] * [height, 0].max if height <= 1 || width < 20
+
+        drawing_h = height - 1
+        if nodes.empty?
+          lines = blank_lines(drawing_h)
+          lines << fit(sgr(t("tui.graph.chart_empty"), fg: MUTED), width)
+          return lines.first(height)
+        end
+
+        grid = Array.new(drawing_h) { Array.new(width) { [" ", nil, nil, false] } }
+        cx = width / 2
+        cy = drawing_h / 2
+        outer = nodes[1..] || []
+        rx = [width / 2 - 20, 16].max
+        rx = [rx, [width / 2 - 10, 4].max].min
+        ry = [[drawing_h / 2 - 2, 3].max, 7].min
+        positions = { nodes.first.id => [cx, cy] }
+        outer.each_with_index do |node, index|
+          angle = (-90 + (360.0 / outer.length) * index) * Math::PI / 180.0
+          x = (cx + rx * Math.cos(angle)).round.clamp(1, width - 2)
+          y = (cy + ry * Math.sin(angle)).round.clamp(0, drawing_h - 1)
+          positions[node.id] = [x, y]
+        end
+
+        pairs = {}
+        graph.edges.each_value do |edge|
+          next unless positions.key?(edge.src) && positions.key?(edge.dst)
+
+          pairs[[edge.src, edge.dst].sort] = true
+        end
+        pairs.each_key do |key|
+          a, b = key
+          x0, y0 = positions[a]
+          x1, y1 = positions[b]
+          highlight = selected_id && (a == selected_id || b == selected_id)
+          draw_grid_line(grid, x0, y0, x1, y1, fg: highlight ? CYAN : "#3A465C")
+        end
+
+        nodes.each_with_index do |node, index|
+          x, y = positions[node.id]
+          center = index.zero?
+          selected = node.id == selected_id
+          color = NODE_COLORS[node.type] || TEXT
+          marker = center || selected ? "⬢" : "⬡"
+          marker_color = center || selected ? GOLD : color
+          grid[y][x] = [marker, marker_color, nil, center || selected]
+          label = node.label.to_s
+          label_color = center || selected ? GOLD : color
+          label_bg = selected ? SELECTED_BG : nil
+          if center
+            grid[y][x + 1] = [" ", nil, nil, false] if x + 1 < width
+            draw_grid_label(grid, x + 2, y, label, fg: label_color, bg: label_bg, bold: true, max_width: width - x - 2)
+          elsif x >= cx
+            avail = width - (x + 2)
+            if avail >= 4
+              grid[y][x + 1] = [" ", nil, nil, false] if x + 1 < width
+              draw_grid_label(grid, x + 2, y, label, fg: label_color, bg: label_bg, bold: selected, max_width: avail)
+            else
+              max_w = [x - 2, 1].max
+              clipped = @theme_helper.truncate(label, max_w)
+              grid[y][x - 1] = [" ", nil, nil, false] if x - 1 >= 0
+              draw_grid_label(grid, [x - 2 - visible_width(clipped), 0].max, y, clipped, fg: label_color, bg: label_bg, bold: selected)
+            end
+          else
+            max_w = [x - 2, 1].max
+            clipped = @theme_helper.truncate(label, max_w)
+            grid[y][x - 1] = [" ", nil, nil, false] if x - 1 >= 0
+            draw_grid_label(grid, [x - 2 - visible_width(clipped), 0].max, y, clipped, fg: label_color, bg: label_bg, bold: selected)
+          end
+        end
+
+        lines = grid.map { |row| grid_row_to_ansi(row) }
+        lines << hexagon_chart_legend(width, nodes)
+        lines.first(height)
+      end
+
+      def draw_grid_label(grid, x, y, text, fg:, bg: nil, bold: false, max_width: nil)
+        return if y.negative? || y >= grid.length || x.negative? || x >= grid.first.length
+
+        clipped = max_width ? @theme_helper.truncate(text.to_s, max_width) : text.to_s
+        cursor = x
+        clipped.each_char do |char|
+          char_width = UI::Theme.char_width(char)
+          break if cursor + char_width > grid.first.length
+
+          grid[y][cursor] = [char, fg, bg, bold]
+          grid[y][cursor + 1] = ["", fg, bg, bold] if char_width == 2 && cursor + 1 < grid.first.length
+          cursor += char_width
+        end
+      end
+
+      def draw_grid_line(grid, x0, y0, x1, y1, fg:)
+        dx = x1 - x0
+        dy = y1 - y0
+        steps = [dx.abs, dy.abs].max
+        return if steps.zero?
+
+        char = if dx.abs > dy.abs * 2
+                 "─"
+               elsif dy.abs > dx.abs * 2
+                 "│"
+               elsif dx * dy >= 0
+                 "╲"
+               else
+                 "╱"
+               end
+        (1...steps).each do |step|
+          x = (x0 + (dx * step.to_f / steps)).round
+          y = (y0 + (dy * step.to_f / steps)).round
+          next unless y.between?(0, grid.length - 1) && x.between?(0, grid[y].length - 1)
+
+          grid[y][x] = [char, fg, nil, false]
+        end
+      end
+
+      def grid_row_to_ansi(cells)
+        out = +""
+        buffer = +""
+        style = nil
+        flush = lambda do
+          unless buffer.empty?
+            out << if style && @color
+                     fg, bg, bold = style
+                     sgr(buffer, fg: fg, bg: bg, bold: bold)
+                   else
+                     buffer
+                   end
+            buffer = +""
+          end
+        end
+        cells.each do |char, fg, bg, bold|
+          next if char == ""
+
+          cell_style = fg ? [fg, bg, bold] : nil
+          if cell_style != style
+            flush.call
+            style = cell_style
+          end
+          buffer << char
+        end
+        flush.call
+        out
+      end
+
+      def hexagon_chart_legend(width, nodes)
+        parts = [
+          sgr("⬢ #{t('tui.graph.legend_center')}", fg: GOLD, bold: true),
+          sgr("⬡ #{t('tui.graph.legend_related')}", fg: CYAN)
+        ]
+        nodes.map(&:type).uniq.each do |type|
+          parts << sgr("● #{type}", fg: NODE_COLORS[type] || TEXT)
+        end
+        parts << sgr(t("tui.graph.select_hint"), fg: MUTED)
+        fit(parts.join("  "), width)
+      end
+
+      def graph_overview_lines(outcome, width, max_h)
         clusters = outcome.correlations["identity_clusters"] || []
         links = outcome.correlations["cross_links"] || []
-
-        clusters_h = [(body_h * 0.62).round, 10].max
-        links_h = body_h - clusters_h - 1
-        if links_h < 5
-          links_h = 5
-          clusters_h = body_h - links_h - 1
-        end
-
-        cluster_lines = []
+        lines = []
         if clusters.empty?
-          cluster_lines << sgr(t("tui.graph.clusters_empty"), fg: MUTED)
+          lines << sgr(t("tui.graph.clusters_empty"), fg: MUTED)
         else
+          reserve = links.empty? ? 3 : 3
+          budget = [max_h - reserve, 1].max
           clusters.each do |cluster|
-            cluster_lines << fit("#{sgr('◆', fg: GOLD, bold: true)} #{sgr(cluster['username'], fg: GOLD, bold: true)} #{sgr("· #{cluster['profile_count']}", fg: MUTED)}", inner_w)
-            profiles = cluster["profiles"] || []
-            profiles.each_with_index do |profile, index|
-              branch = index == profiles.length - 1 ? "└─" : "├─"
+            break if lines.length >= budget
+
+            lines << fit("#{sgr('◆', fg: GOLD, bold: true)} #{sgr(cluster['username'].to_s, fg: GOLD, bold: true)} #{sgr("· #{cluster['profile_count']}", fg: MUTED)}", width)
+            (cluster["profiles"] || []).each do |profile|
+              break if lines.length >= budget
+
               title = profile["title"].to_s.empty? ? profile["platform"].to_s : profile["title"].to_s
               pct = (profile["confidence"].to_f * 100).round
-              line = "  #{sgr(branch, fg: BORDER)} #{sgr(fit(profile['platform'].to_s, 12), fg: CYAN, bold: true)} #{sgr(title, fg: TEXT)} #{sgr("#{pct}%", fg: MUTED)}"
-              cluster_lines << fit(line, inner_w)
+              lines << fit("  #{sgr('·', fg: CYAN)} #{sgr(fit(profile['platform'].to_s, 12), fg: CYAN)} #{sgr(title, fg: TEXT)} #{sgr("#{pct}%", fg: MUTED)}", width)
             end
-            cluster_lines << ""
           end
-          cluster_lines.pop if cluster_lines.last == ""
         end
-        cluster_h_inner = clusters_h - 2
-        cluster_scroll = [@model.graph_scroll, [cluster_lines.length - cluster_h_inner, 0].max].min
-        cluster_visible = cluster_lines[cluster_scroll, cluster_h_inner].to_a
-        cluster_extra = cluster_lines.length > cluster_h_inner ? "#{cluster_scroll + 1}–#{[cluster_scroll + cluster_visible.length, cluster_lines.length].min}/#{cluster_lines.length}" : nil
-        clusters_box = box(title: t("tui.graph.clusters_title"), width: left_w, height: clusters_h, lines: cluster_visible, bg: SURFACE, extra: cluster_extra)
-
-        link_inner = links_h - 2
-        link_lines = []
+        lines << "" if lines.any? && lines.length < max_h
+        if lines.length < max_h
+          lines << sgr(t("tui.graph.links_title"), fg: GOLD, bold: true)
+        end
         if links.empty?
-          link_lines << sgr(t("tui.graph.links_empty"), fg: MUTED)
+          lines << sgr(t("tui.graph.links_empty"), fg: MUTED) if lines.length < max_h
         else
           links.each do |link|
-            pct = (link["confidence"].to_f * 100).round
-            line = "#{sgr(link['src_label'].to_s, fg: TEXT, bold: true)} #{sgr("#{link['type']}·#{link['label']}", fg: GOLD)} → #{sgr(link['dst_label'].to_s, fg: CYAN, bold: true)} #{sgr("#{pct}%", fg: MUTED)}"
-            link_lines << fit("▸ #{line}", inner_w)
-          end
-          if link_lines.length > link_inner
-            rest = link_lines.length - (link_inner - 1)
-            link_lines = link_lines.first(link_inner - 1) + [sgr("+#{rest} more", fg: MUTED)]
-          end
-        end
-        links_box = box(title: t("tui.graph.links_title"), width: left_w, height: links_h, lines: link_lines, bg: SURFACE)
-        left_column = clusters_box + [""] + links_box
+            break if lines.length >= max_h
 
-        graph = outcome.graph
-        right_lines = []
-        right_lines << fit("#{sgr("◆ #{t('tui.graph.nodes_total', count: graph.nodes.size)}", fg: GOLD, bold: true)}   #{sgr("⇄ #{t('tui.graph.edges_total', count: graph.edges.size)}", fg: CYAN, bold: true)}", right_w - 4)
-        right_lines << ""
-        right_lines << sgr(t("tui.graph.entities_title"), fg: GOLD, bold: true)
-        graph.nodes.values.group_by(&:type).sort.each do |type, nodes|
-          color = NODE_COLORS[type] || TEXT
-          right_lines << fit("#{sgr(type, fg: color, bold: true)} #{sgr("(#{nodes.length})", fg: MUTED)}", right_w - 4)
-          nodes.sort_by(&:label).first(4).each do |node|
-            right_lines << fit("  #{sgr('·', fg: color)} #{sgr(fit(node.label.to_s, 30), fg: TEXT)} #{sgr(node.id == node.label ? '' : node.id.to_s, fg: DIM)}", right_w - 4)
+            pct = (link["confidence"].to_f * 100).round
+            line = "#{sgr(link['src_label'].to_s, fg: TEXT, bold: true)} #{sgr("→ #{link['type']}·#{link['label']}", fg: GOLD)} #{sgr(link['dst_label'].to_s, fg: CYAN)} #{sgr("#{pct}%", fg: MUTED)}"
+            lines << fit(line, width)
           end
-          right_lines << sgr("  … +#{nodes.length - 4} more", fg: MUTED) if nodes.length > 4
         end
-        right_lines << ""
-        right_lines << sgr(t("tui.graph.edges_title"), fg: GOLD, bold: true)
-        graph.edges.each_value do |edge|
-          type_color = NODE_COLORS[edge.src.split(':').first.to_s.capitalize] || CYAN
-          label = edge.label.to_s.empty? ? edge.type : "#{edge.type}:#{edge.label}"
-          right_lines << fit("#{sgr(short_node(edge.src), fg: type_color)} #{sgr('─', fg: BORDER)}[#{sgr(fit(label, 28), fg: GOLD)}]→ #{sgr(short_node(edge.dst), fg: TEXT)}", right_w - 4)
+        lines.first(max_h)
+      end
+
+      def graph_node_detail_lines(graph, width, max_h)
+        node = @model.selected_graph_node
+        return [sgr(t("tui.graph.no_selection"), fg: MUTED)] unless node
+
+        color = NODE_COLORS[node.type] || TEXT
+        lines = []
+        lines << fit("#{sgr('⬢', fg: color, bold: true)} #{sgr(node.label.to_s, fg: TEXT, bold: true)} #{sgr("· #{node.type}", fg: color)}", width)
+        lines << fit(sgr("id: #{node.id}", fg: MUTED), width)
+        (node.attributes || {}).first(2).each do |key, value|
+          lines << fit("#{sgr(key.to_s, fg: MUTED)}: #{sgr(truncate_value(value), fg: TEXT)}", width)
         end
-        inner_h = body_h - 2
-        if right_lines.length > inner_h
-          rest = right_lines.length - (inner_h - 1)
-          right_lines = right_lines.first(inner_h - 1) + [sgr("… +#{rest} more (see `hongling graph`)", fg: MUTED)]
+        edges = graph.edges.values.select { |edge| edge.src == node.id || edge.dst == node.id }
+        lines << ""
+        lines << sgr("#{t('tui.graph.node_edges')} (#{edges.length})", fg: GOLD, bold: true)
+        if edges.empty?
+          lines << sgr(t("tui.graph.node_edges_empty"), fg: MUTED)
+        else
+          edges.each do |edge|
+            outgoing = edge.src == node.id
+            other_id = outgoing ? edge.dst : edge.src
+            other = graph.node(other_id)
+            label = [edge.type, edge.label].reject { |part| part.to_s.empty? }.join("·")
+            arrow = outgoing ? "→" : "←"
+            pct = (edge.confidence.to_f * 100).round
+            lines << fit("#{sgr(arrow, fg: CYAN, bold: true)} #{sgr(label, fg: GOLD)} #{sgr(other ? other.label.to_s : other_id.to_s, fg: TEXT)} #{sgr("#{pct}%", fg: MUTED)}", width)
+          end
         end
-        right_box = box(title: t("tui.tab.graph"), width: right_w, height: body_h, lines: right_lines, bg: SURFACE)
-        hcat(left_column, right_box, left_w, right_w).first(body_h)
+        if lines.length > max_h
+          scroll = [[@model.graph_scroll, 0].max, [lines.length - max_h, 0].max].min
+          visible = lines[scroll, max_h].to_a
+          if visible.any? && scroll + max_h < lines.length
+            hidden = lines.length - scroll - max_h + 1
+            visible[-1] = sgr("… +#{hidden} more (PgUp/PgDn)", fg: MUTED)
+          end
+          visible
+        else
+          lines
+        end
+      end
+
+      def truncate_value(value, limit = 36)
+        text = value.is_a?(Hash) || value.is_a?(Array) ? JSON.generate(value) : value.to_s
+        text.length > limit ? "#{text[0, limit - 1]}…" : text
       end
 
       def short_node(id)
