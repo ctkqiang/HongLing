@@ -15,7 +15,7 @@
 | `en/index.html` | 英文首页，与中文页内容对应 |
 | `site.css` | 共享样式（玻璃拟态卡片、Bento 网格、背景光斑、响应式布局与动画） |
 | `site.js` | 共享交互（滚动进度、移动端导航、滚动显现、数字递增、标签页、复制、灯箱与导航高亮） |
-| `assets/` | 真实 TUI / CLI 截图、微信捐赠二维码与 favicon |
+| `assets/` | 真实 TUI / CLI / CLI 帮助截图、微信捐赠二维码与 favicon（`cli-help-zh.png` 为 `make run` 输出的真实 `hongling --help` 截图） |
 | `.nojekyll` | 告诉 GitHub Pages 直接按静态文件发布，跳过 Jekyll 处理 |
 
 ## 本地预览
@@ -36,7 +36,7 @@ python3 -m http.server 8000 -d docs
 make preview
 ```
 
-该命令会运行 `tools/tui_preview.rb` 与 `tools/cli_preview.rb`，再通过 `tools/carbon_render.py` 生成 Carbon 风格窗口截图。修改演示数据或 TUI/CLI 输出后重新执行即可。
+该命令会运行 `tools/tui_preview.rb` 与 `tools/cli_preview.rb`，再通过 `tools/carbon_render.py` 生成 Carbon 风格窗口截图。修改演示数据或 TUI/CLI 输出后重新执行即可；`docs/assets/cli-help-zh.png` 保留为 `make run` 的真实帮助输出截图，不由 `make preview` 覆盖。
 
 ## GitHub Pages 部署
 
@@ -46,4 +46,4 @@ make preview
 - 也支持在 Actions 页面手动触发 `workflow_dispatch`；
 - 首次启用时在 GitHub 仓库 **Settings → Pages → Build and deployment** 将 **Source** 设为 **GitHub Actions**。
 
-自定义域名 `www.ctkqiang.xin` 的子路径 `/HongLing/` 由 Pages 项目站点自动提供；若使用其他域名或仓库名，只需确保站点继续使用相对路径即可，无需修改页面内容。
+GitLab 侧同样包含 `.gitlab-ci.yml` 的 `pages` 作业：默认分支流水线成功后把 `docs/` 复制为 `public/` 并发布到 GitLab Pages（项目 `ctkqiang/hongling` 对应 `https://ctkqiang.gitlab.io/hongling/`），无需在仓库中保存构建产物。若使用其他域名或仓库名，只需确保站点继续使用相对路径即可，无需修改页面内容。

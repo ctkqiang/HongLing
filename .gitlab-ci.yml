@@ -1,0 +1,157 @@
+# GitLab CI/CD：与 .github/workflows/ci.yml、pages.yml 对齐的验证与发布流水线。
+#
+# 覆盖范围：
+#   - Ruby 3.2 / 3.3 / 3.4 三个版本的离线测试矩阵；
+#   - Ruby 语法检查、CI YAML 解析与文档站关键文件完整性检查；
+#   - gem 构建、CLI 冒烟（帮助、目录搜索、离线自检）与 .deb 打包产物；
+#   - 默认分支上的 GitLab Pages 发布：把 docs/ 的静态站点复制为 public/。
+#
+# 触发方式与 GitHub 对齐：合并请求、默认分支 push、tag 以及手动 web 触发；
+# 普通分支 push 不重复跑，提交 MR 时才执行。
+#
+# RubyGems 发布与 GitHub Release 仍由 .github/workflows/release.yml 负责；
+# GitLab 侧承担验证、打包产物与 Pages 部署，避免两套发布源互相覆盖。
+
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_TAG'
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+    - if: '$CI_PIPELINE_SOURCE == "web"'
+
+stages:
+  - lint
+  - test
+  - build
+  - package
+  - deploy
+
+variables:
+  # vendor/bundle 放在项目目录内，GitLab cache 才能命中；每个 job 使用独立 key，避免不同 Ruby ABI 混用。
+  BUNDLE_PATH: "$CI_PROJECT_DIR/vendor/bundle"
+  BUNDLE_JOBS: "4"
+  HONGLING_LANG: "en"
+
+default:
+  image: ruby:3.3-bookworm
+  interruptible: true
+
+.ruby-base:
+  interruptible: true
+  cache:
+    key: "$CI_JOB_NAME"
+    paths:
+      - vendor/bundle
+  before_script:
+    - ruby -v
+    - bundle config set --local path vendor/bundle
+    - bundle install --jobs 4 --retry 3
+
+lint:
+  extends: .ruby-base
+  stage: lint
+  image: ruby:3.3-bookworm
+  script:
+    - |
+      set -e
+      count=0
+      for file in $(git ls-files '*.rb'); do
+        ruby -c "$file" >/dev/null
+        count=$((count + 1))
+      done
+      echo "Ruby syntax OK: ${count} files"
+    - |
+      ruby -e '
+        require "yaml"
+        YAML.safe_load(File.read(".gitlab-ci.yml"), aliases: true)
+        puts "GitLab CI YAML parsed"
+      '
+    - |
+      set -e
+      test -f docs/index.html
+      test -f docs/en/index.html
+      test -f docs/site.css
+      test -f docs/site.js
+      test -f docs/assets/cli-scan-zh.png
+      test -f docs/assets/cli-help-zh.png
+      echo "Static docs assets present"
+
+.ruby-test:
+  extends: .ruby-base
+  stage: test
+  script:
+    - |
+      set -o pipefail
+      bundle exec rake test 2>&1 | tee test-output.log
+  artifacts:
+    when: on_failure
+    expire_in: 7 days
+    paths:
+      - test-output.log
+
+test:ruby3.2:
+  extends: .ruby-test
+  image: ruby:3.2-bookworm
+
+test:ruby3.3:
+  extends: .ruby-test
+  image: ruby:3.3-bookworm
+
+test:ruby3.4:
+  extends: .ruby-test
+  image: ruby:3.4-bookworm
+
+build:gem:
+  extends: .ruby-base
+  stage: build
+  image: ruby:3.4-bookworm
+  script:
+    - gem build hongling.gemspec
+    - ls -lh hongling-*.gem
+    - bundle exec ruby -Ilib exe/hongling --lang en --no-color --version
+    - bundle exec ruby -Ilib exe/hongling --lang en --no-color --help >/dev/null
+    - bundle exec ruby -Ilib exe/hongling --lang zh --no-color catalog search shodan --limit 3 >/dev/null
+    - bundle exec ruby -Ilib exe/hongling --lang en --no-color doctor
+  artifacts:
+    expire_in: 1 week
+    paths:
+      - hongling-*.gem
+
+package:debian:
+  stage: package
+  image: ruby:3.3-bookworm
+  interruptible: true
+  before_script:
+    - ruby -v
+    - apt-get update
+    - apt-get install -y --no-install-recommends dpkg-dev
+  script:
+    - bash packaging/debian/build.sh
+    - ls -lh dist/*.deb
+  artifacts:
+    expire_in: 1 week
+    paths:
+      - dist/*.deb
+
+pages:
+  stage: deploy
+  image: alpine:3.20
+  interruptible: false
+  dependencies: []
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+  script:
+    - mkdir -p public
+    - cp -R docs/. public/
+    - rm -f public/README.md public/.nojekyll
+    - test -f public/index.html
+    - test -f public/en/index.html
+    - test -f public/site.css
+    - test -f public/site.js
+    - test -f public/assets/cli-help-zh.png
+    - test -f public/assets/wechat-donation.png
+    - du -sh public
+  artifacts:
+    expire_in: 1 week
+    paths:
+      - public

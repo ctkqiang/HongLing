@@ -30,6 +30,8 @@
 - README 新增独立的 CLI 命令行章节（对应 TUI 章节的完整展示）：提供 `docs/assets/cli-scan-zh.png` 与 `cli-scan-en.png` 真实 CLI 终端摘要截图、典型工作流命令、脚本/自动化说明与退出码；新增 `tools/cli_preview.rb`，`make preview` 同时重新生成 TUI 与 CLI 的 Carbon 风格窗口截图（`tools/carbon_render.py` 支持按帧指定窗口高度）。README 保留原有“命令行参考”作为完整子命令与选项表。
 - 新增静态文档站 `docs/`（纯 HTML/CSS/JavaScript，无前端构建依赖）：`docs/index.html` 中文首页、`docs/en/index.html` 英文首页、`docs/site.css` 与 `docs/site.js`，包含近黑猩红主题、滚动显现、数字递增、关键词滚动条、标签页 TUI 画廊、CLI 展示、六阶段流水线、安装方式标签页、MCP 集成、截图灯箱、命令一键复制、移动端导航与支持/微信捐赠二维码；配套 `.nojekyll`、`docs/README.md` 与 `.github/workflows/pages.yml`（推送 `docs/**` 自动部署 GitHub Pages）。README 中英文版新增“文档站”章节与在线地址。
 - README 中英文版末尾新增“支持 / Support”微信扫码捐赠区块，使用与 PwnCamera 相同的微信捐赠二维码图片（本地保存为 `docs/assets/wechat-donation.png`），并移除“第三方数据与许可 / Third-party data and licences”章节。
+- 新增 `.gitlab-ci.yml` GitLab CI/CD 流水线：与 GitHub Actions 对齐在合并请求、默认分支 push、tag 与手动触发时运行；在 `ruby:3.2-bookworm` / `ruby:3.3-bookworm` / `ruby:3.4-bookworm` 上执行 Ruby 语法检查、CI YAML 与文档资产完整性检查、离线 Minitest 矩阵、gem 构建、CLI 冒烟（版本、帮助、目录搜索、离线自检）和 `.deb` 打包产物；默认分支通过 `pages` 作业把 `docs/` 复制到 `public/` 发布 GitLab Pages。README 中英文版新增 GitLab CI 徽章、CI/CD 说明与 `docs/README.md` GitLab Pages 部署指引。
+- 新增 `docs/assets/cli-help-zh.png`（真实 `make run` / `hongling --help` 截图）并加入 README 中英文版 CLI 章节与文档站 CLI 区块（可点击放大灯箱），帮助截图与终端摘要、TUI 画廊一起展示完整命令行入口。
 
 ### 修复
 

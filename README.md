@@ -5,6 +5,7 @@
 [![Passive](https://img.shields.io/badge/passive-only-4ADE80)](#范围守卫被动原则与-opsec)
 [![TUI](https://img.shields.io/badge/interface-CLI%20%2B%20TUI-FFC857)](#tui-全屏控制台)
 [![Bilingual](https://img.shields.io/badge/language-中文%20%2F%20English-56D4DD)](README_EN.md)
+[![GitLab CI](https://img.shields.io/badge/CI-GitLab%20CI-FC6D26?logo=gitlab&logoColor=white)](https://gitlab.com/ctkqiang/hongling/-/pipelines)
 
 **中文** | [English](README_EN.md)
 
@@ -148,6 +149,10 @@ TUI 会按终端尺寸自动切换三级自适应布局：宽度 ≥ 92 列且�
 
 ![HongLing CLI 终端摘要（中文）](docs/assets/cli-scan-zh.png)
 
+`hongling --help`（或 `make run`）会打印完整的命令列表、全局选项与快速开始示例：
+
+![HongLing CLI 帮助与快速开始（中文）](docs/assets/cli-help-zh.png)
+
 ### 典型工作流
 
 ```bash
@@ -197,7 +202,7 @@ python3 -m http.server 8000 -d docs
 # 打开 http://localhost:8000/ （英文版 http://localhost:8000/en/）
 ```
 
-推送到 `main` 且改动涉及 `docs/**` 时，`.github/workflows/pages.yml` 会自动上传并部署 `docs/` 目录；首次启用需在仓库 **Settings → Pages** 将 **Source** 设为 **GitHub Actions**。站点与 README 共用 `docs/assets/` 下的真实 TUI/CLI 截图，可用 `make preview` 重新生成。详见 [`docs/README.md`](docs/README.md)。
+推送到 `main` 且改动涉及 `docs/**` 时，`.github/workflows/pages.yml` 会自动上传并部署 `docs/` 目录；首次启用需在仓库 **Settings → Pages** 将 **Source** 设为 **GitHub Actions**。默认分支上的 `.gitlab-ci.yml` `pages` 作业也会把 `docs/` 复制为 `public/` 发布到 GitLab Pages。站点与 README 共用 `docs/assets/` 下的真实 TUI/CLI 截图与帮助截图，可用 `make preview` 重新生成 Carbon 风格终端截图。详见 [`docs/README.md`](docs/README.md)。
 
 ---
 
@@ -745,7 +750,7 @@ bundle exec ruby -Ilib exe/hongling --lang en --no-color doctor
 ## 打包与发布
 
 - **gem**：`hongling.gemspec` 通过 `git ls-files` 收集文件；从源码压缩包构建时自动退回文件系统扫描，排除测试、文档、打包脚本与截图。运行时依赖：`sqlite3`、`csv`、`socksify`、`tty-reader`、`tty-screen`、`tty-cursor`。
-- **CI**（`.github/workflows/ci.yml`）：Ubuntu / macOS / Windows × Ruby 3.2 / 3.3 / 3.4 运行离线测试、gem build 与 CLI 冒烟；Ubuntu 额外构建 `.deb` 工件。
+- **CI/CD**（`.github/workflows/ci.yml`、`.github/workflows/pages.yml` + `.gitlab-ci.yml`）：GitHub Actions 在 Ubuntu / macOS / Windows × Ruby 3.2 / 3.3 / 3.4 运行离线测试、gem build 与 CLI 冒烟，Ubuntu 额外构建 `.deb` 工件并部署 GitHub Pages；GitLab CI 在 `ruby:3.2-bookworm` / `ruby:3.3-bookworm` / `ruby:3.4-bookworm` 上执行 Ruby 语法与文档资产检查、离线测试矩阵、gem build、CLI 冒烟、`.deb` 打包，并在默认分支通过 `pages` 作业发布 GitLab Pages。两套流水线都在 MR / push / tag 时触发并与本地离线测试保持一致。
 - **Release**（`.github/workflows/release.yml`）：推送 `v*` 标签后运行测试、构建 gem 与 `.deb`；配置 `RUBYGEMS_API_KEY` 时执行 `gem push`；创建附带 `.gem` 与 `.deb` 的 GitHub Release；计算源码包 `sha256` 并更新 `Formula/hongling.rb`。
 - **Homebrew / Chocolatey / Termux**：公式与脚本已随仓库提供，首次发布前请按上文使用本地构建；发布到公共仓库需要维护者账号与 token，不依赖任何 AI 生成或自动署名。
 

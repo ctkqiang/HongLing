@@ -5,6 +5,7 @@
 [![Passive](https://img.shields.io/badge/passive-only-4ADE80)](#scope-guard-passivity-and-opsec)
 [![TUI](https://img.shields.io/badge/interface-CLI%20%2B%20TUI-FFC857)](#tui-console)
 [![Bilingual](https://img.shields.io/badge/language-English%20%2F%20中文-56D4DD)](README.md)
+[![GitLab CI](https://img.shields.io/badge/CI-GitLab%20CI-FC6D26?logo=gitlab&logoColor=white)](https://gitlab.com/ctkqiang/hongling/-/pipelines)
 
 [中文](README.md) | **English**
 
@@ -148,6 +149,10 @@ Alongside the full-screen TUI, HongLing ships a complete non-interactive CLI tha
 
 ![HongLing CLI terminal summary (English)](docs/assets/cli-scan-en.png)
 
+`hongling --help` (or `make run`) prints the complete command list, global options and quick-start examples. The screenshot below shows the Chinese help output; pass `--lang en` for English:
+
+![HongLing CLI help and quick start (Chinese output)](docs/assets/cli-help-zh.png)
+
 ### Typical workflow
 
 ```bash
@@ -197,7 +202,7 @@ python3 -m http.server 8000 -d docs
 # open http://localhost:8000/en/ (Chinese: http://localhost:8000/)
 ```
 
-Pushing to `main` with changes under `docs/**` triggers `.github/workflows/pages.yml` to upload and deploy the `docs/` directory. On first use, set **Settings → Pages → Source** to **GitHub Actions**. The site and README share the real TUI/CLI screenshots under `docs/assets/`, regenerated with `make preview`. See [`docs/README.md`](docs/README.md).
+Pushing to `main` with changes under `docs/**` triggers `.github/workflows/pages.yml` to upload and deploy the `docs/` directory. On first use, set **Settings → Pages → Source** to **GitHub Actions**. The `pages` job in `.gitlab-ci.yml` also copies `docs/` into `public/` and deploys it to GitLab Pages on the default branch. The site and README share the real TUI/CLI screenshots and help screenshot under `docs/assets/`; regenerate the Carbon-style terminal captures with `make preview`. See [`docs/README.md`](docs/README.md).
 
 ---
 
@@ -745,7 +750,7 @@ Coverage includes canonicalisation/seeds (including Chinese mainland and interna
 ## Packaging and release
 
 - **gem**: `hongling.gemspec` uses `git ls-files` and falls back to a filesystem scan when built from a source archive, excluding tests, docs, packaging scripts and screenshots. Runtime dependencies: `sqlite3`, `csv`, `socksify`, `tty-reader`, `tty-screen`, `tty-cursor`.
-- **CI** (`.github/workflows/ci.yml`): Ubuntu / macOS / Windows × Ruby 3.2 / 3.3 / 3.4 runs the offline suite, gem build and CLI smoke tests; Ubuntu also builds a `.deb` artifact.
+- **CI/CD** (`.github/workflows/ci.yml`, `.github/workflows/pages.yml` + `.gitlab-ci.yml`): GitHub Actions runs the offline suite, gem build and CLI smoke tests on Ubuntu / macOS / Windows × Ruby 3.2 / 3.3 / 3.4, builds a `.deb` artifact on Ubuntu and deploys GitHub Pages. GitLab CI runs Ruby syntax and docs asset checks, the offline test matrix on `ruby:3.2-bookworm` / `ruby:3.3-bookworm` / `ruby:3.4-bookworm`, gem build, CLI smoke, `.deb` packaging and a `pages` job that deploys GitLab Pages on the default branch. Both pipelines trigger on merge requests, pushes and tags and match the local offline test suite.
 - **Release** (`.github/workflows/release.yml`): on `v*` tags runs tests, builds the gem and `.deb`, runs `gem push` when `RUBYGEMS_API_KEY` is set, creates a GitHub Release with `.gem` and `.deb`, computes the source-tarball `sha256` and updates `Formula/hongling.rb`.
 - **Homebrew / Chocolatey / Termux**: formulas and scripts are included in the repository. Use local builds before the first release; publishing to public registries requires maintainer accounts/tokens.
 
