@@ -792,4 +792,4 @@ Coverage includes canonicalisation/seeds (including Chinese mainland and interna
 
 ## Licence
 
-[MIT](LICENSE.txt) © 2026 哪吒网络安全的钟智强
+[MIT](LICENSE.txt) © 2027 哪吒网络安全的钟智强

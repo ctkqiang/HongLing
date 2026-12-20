@@ -792,4 +792,4 @@ bundle exec ruby -Ilib exe/hongling --lang en --no-color doctor
 
 ## 许可
 
-[MIT](LICENSE.txt) © 2026 哪吒网络安全的钟智强
+[MIT](LICENSE.txt) © 2027 哪吒网络安全的钟智强
