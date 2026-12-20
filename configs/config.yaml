@@ -5,6 +5,10 @@
 # language 支持 zh / en；留空时首次交互运行会询问并保存选择，非交互运行从 HONGLING_LANG / LANG 推断。
 language: zh
 
+# TUI 配色主题：crimson / matrix / amber / ice / mono（也可在 TUI 设置页按 ←/→ 即时切换）。
+ui:
+  theme: crimson
+
 # 留空表示使用配置文件所在目录下的 data/ 目录；也可用 HONGLING_DATA_DIR 或 --data-dir 覆盖。
 data_dir: ~/.config/hongling/data
 

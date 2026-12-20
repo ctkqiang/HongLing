@@ -44,6 +44,8 @@
 
 - 报告与界面清理内部来源名：`SiteCollector` 与平台处理器统一输出 `source/subcategory = platform`，`Result` 在加载旧记录时自动把 `sherlock` / `cn_social` / `chinese_social` 归一化为 `platform` 并重算旧指纹；Markdown、终端、CSV、JSON 报告与 TUI 不再显示 `(sherlock)` 或 `(cn_social)` 后缀，运行 options 导出改为 `platform_handlers` / `global_platforms`；OSINT Framework 的下一步推荐过滤掉 Sherlock 条目；CLI/MCP 输出字段改为 `platform_handlers` / `platform_handlers_count` / `global_platforms`（MCP 旧参数 `cn_social` / `global_social` 仍兼容），帮助与收集器描述去掉上游名称。
 
+- TUI 自适应布局与主题系统：完整双栏布局要求 ≥ 92×28；窄屏或小窗口自动切换单栏紧凑布局（紧凑标题栏、可滚动表单、列表/详情上下排列、六边形图谱自适应缩放，最低 36×10 仍可用），极小窗口输出极简信息帧而不是“终端窗口过小”报错。新增 5 套配色主题 `crimson` / `matrix` / `amber` / `ice` / `mono`，在设置页用 `←/→` 即时切换并持久化到 `ui.theme`（`hongling config set ui.theme matrix` 同样生效）；新增自适应尺寸与主题切换测试。
+
 ### 已知限制
 
 - 受登录墙、验证码或反爬机制保护的平台（微博访客墙、小红书、抖音、知乎、贴吧、CSDN、掘金昵称等）只能给出 `GATED_MANUAL` 与人工核验链接，这是有意的被动设计，不是缺陷。

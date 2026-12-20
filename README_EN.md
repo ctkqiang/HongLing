@@ -122,6 +122,8 @@ All 33 top-level categories with recursive tool counts on the left; the selected
 
 The "Offline cache only" switch in the scan form is off by default; when enabled, no live requests are sent and uncached sites/APIs return `ERROR`. The TUI shows an inline amber warning while the switch is on and blocks an offline scan entirely when the local cache is empty, prompting you to turn the switch off. Results render offline cache misses with an amber `⊘ OFFLINE MISS` counter and icon instead of a wall of red `ERROR` rows, with a top notice explaining that these requests were skipped by offline mode, not failed. Turn the switch off and re-run to fetch live data.
 
+The TUI adapts to any terminal size: at ≥ 92 columns and ≥ 28 rows it renders the full two-column layout; smaller windows switch to a single-column compact layout (compact header, scrollable form, list/detail stacked vertically, auto-scaled hexagon chart, usable down to 36×10); extremely tiny windows still render a minimal status frame instead of a hard "terminal too small" error. Settings also offers five colour themes that switch instantly and persist: `Crimson Ops` (default), `Terminal Green`, `Amber CRT`, `Ice Blue` and `Monochrome`, stored in `config.yaml` as `ui.theme`.
+
 When stdin/stdout is not a real TTY, `--plain` is passed, or `NO_COLOR` is honoured, `hongling tui` falls back to a bilingual line console (scan wizard, latest report, graph, history, OSINT Framework search, sites, language switch, help) that is equally scriptable.
 
 ---
@@ -526,6 +528,7 @@ See [`configs/config.yaml`](configs/config.yaml) for the fully commented sample.
 | Key | Default | Description |
 | --- | --- | --- |
 | `language` | `null` | `zh` / `en`; saved after the first interactive prompt |
+| `ui.theme` | `crimson` | TUI colour theme: `crimson` / `matrix` / `amber` / `ice` / `mono` (cycle with `←/→` in Settings) |
 | `data_dir` | `<config_dir>/data` | Root for SQLite, reports and cache |
 | `collectors_dir` | `<config_dir>/collectors` | Declarative collector directory |
 | `platforms_file` | auto-discovers `<config_dir>/platforms.yaml` | Explicit unified platform manifest; same `id` deep-merges, new `id` appends |
@@ -641,7 +644,7 @@ Claude Desktop / Cursor configuration example (more in [`mcp/config/`](mcp/confi
 
 ```bash
 bundle install
-bundle exec rake test          # fully offline Minitest suite (163 tests, 2,374 assertions)
+bundle exec rake test          # fully offline Minitest suite (165 tests, 3,220 assertions)
 make test-file FILE=test/tui_test.rb
 make lint                      # ruby -c over lib, exe, tools and test
 make check                     # lint + tests + gem build

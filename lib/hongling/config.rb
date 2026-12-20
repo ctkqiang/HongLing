@@ -8,6 +8,9 @@ module HongLing
   # 运行配置的加载、合并、持久化与路径解析。
   # 配置优先级从低到高为：内置默认值、YAML 配置文件、显式覆盖项（命令行或 TUI 设置）。
   class Config
+    # TUI 可切换的配色主题（只影响显示，不影响任何调查数据）。
+    THEMES = %w[crimson matrix amber ice mono].freeze
+
     # 共享托管与 SaaS 根域默认不进入企业域名调查，避免把第三方平台误当成调查对象的自有资产。
     # 运维人员可以在 config.yaml 的 scope.excluded_saas_domains 中覆盖这份列表。
     DEFAULT_EXCLUDED_SAAS_DOMAINS = %w[
@@ -24,6 +27,9 @@ module HongLing
       "collectors_dir" => nil,
       "sites_file" => nil,
       "platforms_file" => nil,
+      "ui" => {
+        "theme" => "crimson"
+      },
       "network" => {
         "timeout" => 10,
         "open_timeout" => 5,
@@ -78,6 +84,7 @@ module HongLing
     # 可通过 `hongling config set` 与 TUI 设置页修改的键及其类型。
     SETTABLE_KEYS = {
       "language" => :language,
+      "ui.theme" => :theme,
       "data_dir" => :string_or_nil,
       "platforms_file" => :string_or_nil,
       "sites_file" => :string_or_nil,
@@ -206,6 +213,10 @@ module HongLing
 
     def language=(value)
       @data["language"] = value.nil? ? nil : self.class.normalize_language(value)
+    end
+
+    def ui
+      @data["ui"]
     end
 
     def data_dir
@@ -350,6 +361,7 @@ module HongLing
       @data = data
       errors = []
       errors << "language must be zh, en, or null" unless language.nil? || %w[zh en].include?(language.to_s)
+      errors << "ui.theme must be one of: #{THEMES.join(', ')}" unless ui.is_a?(Hash) && THEMES.include?(ui["theme"].to_s)
       %w[concurrency per_host_rps timeout open_timeout retries cache_ttl max_body_bytes backoff_base backoff_max].each do |key|
         value = network[key]
         errors << "network.#{key} must be numeric" unless value.is_a?(Numeric)
@@ -392,6 +404,11 @@ module HongLing
         raise ConfigError, "language must be zh or en" if normalized.nil?
 
         normalized
+      when :theme
+        value = raw.to_s.strip.downcase
+        raise ConfigError, "#{key} must be one of: #{THEMES.join(', ')}" unless THEMES.include?(value)
+
+        value
       when :string
         text = raw.to_s.strip
         raise ConfigError, "#{key} cannot be empty" if text.empty?

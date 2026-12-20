@@ -127,6 +127,8 @@ class ConfigTest < Minitest::Test
       assert_equal 0.5, config.set!("network.per_host_rps", "0.5")
       assert_equal false, config.set!("scan.cn_social", "false")
       assert_equal ["a.com", "b.com"], config.set!("scope.allow_domains", "a.com, b.com")
+      assert_equal "matrix", config.set!("ui.theme", "matrix")
+      assert_raises(HongLing::ConfigError) { config.set!("ui.theme", "neon") }
       assert_raises(HongLing::ConfigError) { config.set!("network.concurrency", "abc") }
       assert_raises(HongLing::ConfigError) { config.set!("nope.key", "x") }
     end

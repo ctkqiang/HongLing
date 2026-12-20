@@ -31,6 +31,7 @@ module HongLing
         { key: :include_nsfw, label: "tui.settings.include_nsfw", kind: :bool, config_key: "scan.include_nsfw", toggle: :include_nsfw },
         { key: :cn_social, label: "tui.settings.cn_social", kind: :bool, config_key: "scan.cn_social", toggle: :cn_social },
         { key: :offline, label: "tui.settings.offline", kind: :bool, config_key: "network.offline", toggle: :offline },
+        { key: :theme, label: "tui.settings.theme", kind: :theme, config_key: "ui.theme" },
         { key: :data_dir, label: "tui.settings.data_dir", kind: :readonly },
         { key: :config_path, label: "tui.settings.config_path", kind: :readonly }
       ].freeze
@@ -865,6 +866,8 @@ module HongLing
           @edit_cursor = @edit_buffer.chars.length
         when :bool
           toggle_setting(item)
+        when :theme
+          cycle_theme(1)
         when :readonly
           set_flash(t("tui.settings.readonly"), :info)
         end
@@ -902,9 +905,24 @@ module HongLing
           save_setting(item[:config_key], value)
         when :bool
           toggle_setting(item)
+        when :theme
+          cycle_theme(direction)
         when :readonly
           set_flash(t("tui.settings.readonly"), :info)
         end
+      end
+
+      # 在 Config::THEMES 中循环切换配色并立即保存；下一次渲染自动使用新主题。
+      def cycle_theme(direction)
+        themes = Config::THEMES
+        current = @config.get("ui.theme").to_s
+        index = themes.index(current) || 0
+        chosen = themes[(index + direction) % themes.length]
+        @config.set!("ui.theme", chosen)
+        @config.save!
+        set_flash(t("tui.settings.theme_changed", theme: t("tui.themes.#{chosen}")), :ok)
+      rescue ConfigError => e
+        set_flash(t("tui.settings.invalid", message: e.message), :error)
       end
 
       def localize_error(error)

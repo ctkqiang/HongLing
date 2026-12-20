@@ -122,6 +122,8 @@
 
 扫描表单里的「仅使用本地缓存（离线）」默认关闭；开启后不会发起任何实时请求，缺少缓存的站点/API 会返回 `ERROR`。TUI 会在开关开启时于表单内显示橙色警告，若本地缓存为空则直接阻止离线扫描并提示关闭开关；结果页会把离线缺失单独显示为琥珀色 `⊘ OFFLINE MISS` 计数与图标（而非满屏红色 `ERROR`），并在顶部说明这些请求因离线模式被跳过、不是站点或网络故障。关闭该开关后重新运行即可实时抓取。
 
+TUI 会按终端尺寸自动切换布局：宽度 ≥ 92 列且高度 ≥ 28 行时使用完整双栏界面；更小的窗口自动切换为单栏自适应布局（紧凑标题栏、可滚动表单、列表与详情上下排列、六边形图谱自动缩放，最低 36×10 仍可正常操作）；更极端的极小窗口也会输出极简信息帧，不再出现“终端窗口过小”的硬性错误。设置页还提供 5 套可即时切换并持久化的配色主题：`猩红行动`（默认）、`终端绿`、`琥珀屏`、`冰蓝`、`黑白`，对应 `config.yaml` 的 `ui.theme`。
+
 当标准输入/输出不是真实 TTY、传入 `--plain`，或环境变量 `NO_COLOR` 生效时，`hongling tui` 会退化为同一语言的行式控制台（扫描向导、查看最近报告、关系图、历史、OSINT Framework 搜索、站点清单、语言切换、帮助），同样可通过管道脚本驱动。
 
 ---
@@ -526,6 +528,7 @@ HongLing/
 | 键 | 默认值 | 说明 |
 | --- | --- | --- |
 | `language` | `null` | `zh` / `en`；首次交互询问后保存 |
+| `ui.theme` | `crimson` | TUI 配色主题：`crimson` / `matrix` / `amber` / `ice` / `mono`（设置页 `←/→` 即时切换） |
 | `data_dir` | `<配置目录>/data` | SQLite、报告与缓存的根目录 |
 | `collectors_dir` | `<配置目录>/collectors` | 声明式收集器目录 |
 | `platforms_file` | 自动探测 `<配置目录>/platforms.yaml` | 显式指定统一平台清单；同 `id` 深度合并，新 `id` 追加 |
@@ -641,7 +644,7 @@ Claude Desktop / Cursor 配置示例（完整文件见 [`mcp/config/`](mcp/confi
 
 ```bash
 bundle install
-bundle exec rake test          # 全部离线 Minitest：163 个用例、2,374 个断言
+bundle exec rake test          # 全部离线 Minitest：165 个用例、3,220 个断言
 make test-file FILE=test/tui_test.rb
 make lint                      # 对 lib/exe/tools/test 全部 Ruby 文件执行 ruby -c
 make check                     # 语法 + 测试 + gem build

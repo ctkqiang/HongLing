@@ -364,7 +364,74 @@ class TuiRendererTest < Minitest::Test
       refute model.help_open
 
       small = render_frame(model, cols: 80, rows: 20)
-      assert_includes strip_ansi(small), "92×28"
+      assert_frame_geometry(small, 80, 20)
+      small_plain = strip_ansi(small)
+      assert_includes small_plain, "新建被动调查"
+      refute_includes small_plain, "92×28"
+      ws.close
+    end
+  end
+
+  def test_responsive_layouts_fit_narrow_and_small_screens
+    with_tmpdir do |dir|
+      model, ws, = new_model(dir)
+      outcome = demo_outcome
+      ws.runs.create(outcome.run)
+      outcome.run.summary = outcome.counts
+      ws.finalize_run(run: outcome.run, results: outcome.results, graph: outcome.graph)
+      model.adopt_outcome(outcome)
+      model.refresh_runs!
+
+      [[72, 56], [80, 24], [50, 16], [40, 12]].each do |cols, rows|
+        %i[results graph runs catalog settings scan].each do |tab|
+          model.instance_variable_set(:@tab, tab)
+          frame = render_frame(model, cols: cols, rows: rows)
+          assert_frame_geometry(frame, cols, rows)
+          plain = strip_ansi(frame)
+          refute_includes plain, "92×28"
+          assert_includes plain, "HONGLING"
+        end
+      end
+
+      # 极窄/极矮窗口也应输出完整帧，而不是硬性拒绝渲染。
+      [[30, 8], [20, 5]].each do |cols, rows|
+        model.instance_variable_set(:@tab, :results)
+        frame = render_frame(model, cols: cols, rows: rows)
+        assert_frame_geometry(frame, cols, rows)
+        plain = strip_ansi(frame)
+        assert_includes plain, "HONGLING"
+        assert_includes plain, "FOUND"
+      end
+
+      # 窄屏下的扫描进度视图。
+      model.instance_variable_set(:@tab, :scan)
+      model.instance_variable_set(:@scanning, true)
+      model.instance_variable_set(:@scan_status, :running)
+      model.handle_event([:phase, { "stage" => "collect", "total" => 10, "workers" => 4 }])
+      frame = render_frame(model, cols: 50, rows: 16)
+      assert_frame_geometry(frame, 50, 16)
+      assert_includes strip_ansi(frame), "10"
+      ws.close
+    end
+  end
+
+  def test_theme_setting_cycles_palette_immediately_and_persists
+    with_tmpdir do |dir|
+      model, ws, config = new_model(dir)
+      theme_index = HongLing::TUI::Model::SETTINGS_ITEMS.index { |item| item[:key] == :theme }
+      refute_nil theme_index
+      model.instance_variable_set(:@tab, :settings)
+      model.instance_variable_set(:@settings_cursor, theme_index)
+      plain = strip_ansi(render_frame(model))
+      assert_includes plain, "Color theme"
+      assert_includes plain, "Crimson Ops"
+
+      model.handle_key("\e[C")
+      assert_equal "matrix", config.get("ui.theme")
+      assert_includes model.flash[:text], "Terminal Green"
+      reloaded = HongLing::Config.new(path: config.path, env: {})
+      assert_equal "matrix", reloaded.get("ui.theme")
+      assert_includes render_frame(model), "38;2;43;255;106"
       ws.close
     end
   end

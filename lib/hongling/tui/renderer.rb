@@ -31,8 +31,49 @@ module HongLing
       PINK = "#FF6B9D"
       ORANGE = "#FF7A3D"
       RESET = "\e[0m"
+      THEME_NAMES = Config::THEMES
+
+      # 主题调色板：键为默认配色里的基础色值，值为该主题替换后的真彩色值。
+      THEME_COLORS = {
+        "crimson" => {},
+        "matrix" => {
+          "#050607" => "#020503", "#0B0D0F" => "#041008", "#111417" => "#07150C", "#2A0B10" => "#0A2A15",
+          "#35272A" => "#184A2D", "#F3EFE7" => "#D8FFE4", "#8C9097" => "#5E9E75", "#4A4F56" => "#2E6A45",
+          "#FF1F3D" => "#2BFF6A", "#E5C15A" => "#9DFFB8", "#57D3E0" => "#45FFE1", "#58F08A" => "#5CFF8A",
+          "#FFB020" => "#C8FF3D", "#FF5555" => "#FF5C7A", "#B58CFF" => "#86FFB5", "#6FB7FF" => "#5CFFD8",
+          "#FF6B9D" => "#9DFF6A", "#FF7A3D" => "#D4FF4A", "#334155" => "#123B25", "#475569" => "#1B4A33",
+          "#34D399" => "#3DFF9A", "#A3E635" => "#8CFF3C", "#3A465C" => "#1F5A3A"
+        },
+        "amber" => {
+          "#050607" => "#070502", "#0B0D0F" => "#0E0B03", "#111417" => "#151006", "#2A0B10" => "#2A1C05",
+          "#35272A" => "#4A3614", "#F3EFE7" => "#FFE9B8", "#8C9097" => "#B7925A", "#4A4F56" => "#6E5632",
+          "#FF1F3D" => "#FFB000", "#E5C15A" => "#FFD166", "#57D3E0" => "#FFE08A", "#58F08A" => "#FFD166",
+          "#FFB020" => "#FF9F1C", "#FF5555" => "#FF5A36", "#B58CFF" => "#E0A458", "#6FB7FF" => "#FFC857",
+          "#FF6B9D" => "#FF8C42", "#FF7A3D" => "#FF7A2F", "#334155" => "#3A2C14", "#475569" => "#4A3A1A",
+          "#34D399" => "#FFD166", "#A3E635" => "#FFE08A", "#3A465C" => "#4A3A1A"
+        },
+        "ice" => {
+          "#050607" => "#03070D", "#0B0D0F" => "#06101B", "#111417" => "#0A1726", "#2A0B10" => "#0E2A3E",
+          "#35272A" => "#1E4258", "#F3EFE7" => "#E6F7FF", "#8C9097" => "#7EA6BC", "#4A4F56" => "#41627A",
+          "#FF1F3D" => "#FF4D7D", "#E5C15A" => "#8BE9FD", "#57D3E0" => "#5DE4FF", "#58F08A" => "#5CFFC7",
+          "#FFB020" => "#FFD166", "#FF5555" => "#FF5C7A", "#B58CFF" => "#B8A1FF", "#6FB7FF" => "#6FB7FF",
+          "#FF6B9D" => "#FF8FC7", "#FF7A3D" => "#FFA45C", "#334155" => "#183246", "#475569" => "#254A64",
+          "#34D399" => "#5CFFC7", "#A3E635" => "#9BF6FF", "#3A465C" => "#244A63"
+        },
+        "mono" => {
+          "#050607" => "#000000", "#0B0D0F" => "#0A0A0A", "#111417" => "#141414", "#2A0B10" => "#2A2A2A",
+          "#35272A" => "#3D3D3D", "#F3EFE7" => "#F5F5F5", "#8C9097" => "#9B9B9B", "#4A4F56" => "#555555",
+          "#FF1F3D" => "#FFFFFF", "#E5C15A" => "#E8E8E8", "#57D3E0" => "#C8C8C8", "#58F08A" => "#FFFFFF",
+          "#FFB020" => "#D0D0D0", "#FF5555" => "#FFFFFF", "#B58CFF" => "#D8D8D8", "#6FB7FF" => "#D8D8D8",
+          "#FF6B9D" => "#E0E0E0", "#FF7A3D" => "#C0C0C0", "#334155" => "#262626", "#475569" => "#333333",
+          "#34D399" => "#DCDCDC", "#A3E635" => "#EEEEEE", "#3A465C" => "#4A4A4A"
+        }
+      }.freeze
+
       MIN_COLS = 92
       MIN_ROWS = 28
+      COMPACT_MIN_COLS = 36
+      COMPACT_MIN_ROWS = 10
 
       STATUS_COLORS = {
         "FOUND" => [GREEN, :solid], "GATED_MANUAL" => [AMBER, :solid], "NOT_FOUND" => ["#334155", :solid],
@@ -51,11 +92,14 @@ module HongLing
         @rows = rows || model.rows
         @color = color
         @theme_helper = UI::Theme.new(io: StringIO.new, color: color, unicode: true)
+        requested_theme = @model.config.respond_to?(:ui) && @model.config.ui.is_a?(Hash) ? @model.config.ui["theme"].to_s : "crimson"
+        @theme_name = THEME_NAMES.include?(requested_theme) ? requested_theme : "crimson"
         @bg_code = bg_code(BG)
       end
 
       def render
-        return render_too_small if @cols < MIN_COLS || @rows < MIN_ROWS
+        return render_minimal if @cols < COMPACT_MIN_COLS || @rows < COMPACT_MIN_ROWS
+        return render_compact if @cols < MIN_COLS || @rows < MIN_ROWS
 
         header = render_header
         footer = render_footer
@@ -68,6 +112,223 @@ module HongLing
         lines.first(@rows).map { |line| paint_frame_line(fit(line.to_s, @cols)) }.join("\r\n")
       end
 
+      # 单栏自适应布局：终端宽度或高度小于完整双栏布局阈值时使用，保证窄屏/小窗口仍然可操作。
+      def render_compact
+        header = render_header_compact
+        footer = render_footer
+        body_h = [@rows - header.length - 1, 1].max
+        body = @model.help_open ? render_help(body_h) : render_compact_tab(body_h)
+        body = body.first(body_h)
+        body += [""] * (body_h - body.length)
+        lines = header + body + [footer]
+        lines.first(@rows).map { |line| paint_frame_line(fit(line.to_s, @cols)) }.join("\r\n")
+      end
+
+      # 极端小窗口（列数 < 36 或行数 < 10）的极简信息行，不再显示硬性“窗口过小”错误。
+      def render_minimal
+        tab_label = t("tui.tab.#{@model.tab}")
+        mode = @model.toggles[:offline] ? t("tui.pill.offline") : t("tui.pill.live")
+        mode_color = @model.toggles[:offline] ? AMBER : GREEN
+        lines = []
+        lines << "#{sgr('▌▌', fg: RED, bold: true)} #{sgr('红绫', fg: GOLD, bold: true)} #{sgr('//', fg: RED, bold: true)} #{sgr('HONGLING', fg: TEXT, bold: true)}"
+        lines << "#{sgr('▌ ', fg: RED, bold: true)}#{sgr(tab_label, fg: TEXT, bold: true)}  #{sgr("● #{mode}", fg: mode_color)}"
+        if @rows > 2
+          summary = minimal_summary
+          lines << sgr(summary, fg: TEXT) unless summary.empty?
+        end
+        lines = lines.first([@rows - 1, 1].max)
+        lines << sgr(t("tui.footer.#{@model.tab}"), fg: MUTED) if @rows > lines.length
+        lines += [""] * [@rows - lines.length, 0].max
+        lines.first(@rows).map { |line| paint_frame_line(fit(line.to_s, @cols)) }.join("\r\n")
+      end
+
+      def minimal_summary
+        case @model.tab
+        when :results
+          return t("tui.results.empty_title") unless @model.outcome
+
+          counts = @model.outcome.counts
+          "#{status_label('FOUND')} #{counts['found']} · #{status_label('GATED_MANUAL')} #{counts['gated_manual']} · #{counts['total']} total"
+        when :graph
+          return t("tui.graph.empty_title") unless @model.outcome
+
+          t("tui.graph.nodes_total", count: @model.outcome.graph.nodes.size)
+        when :scan
+          @model.scanning ? t("tui.scan.progress.title") : t("tui.scan.form_title")
+        else
+          ""
+        end
+      end
+
+      def render_header_compact
+        brand = "#{sgr('▌▌▌▌▌', fg: RED, bold: true)} #{sgr('红绫', fg: GOLD, bold: true)} #{sgr('//', fg: RED, bold: true)} #{sgr('HONGLING', fg: TEXT, bold: true)}"
+        mode = @model.toggles[:offline] ? t("tui.pill.offline") : t("tui.pill.live")
+        mode_color = @model.toggles[:offline] ? AMBER : GREEN
+        right = "#{sgr('●', fg: mode_color, bold: true)} #{sgr(mode, fg: MUTED)}"
+        line1 = left_right(brand, right, @cols)
+        active_index = @model.tabs.index(@model.tab) || 0
+        label = "#{active_index + 1} #{t("tui.tab.#{@model.tab}")}"
+        left = sgr("▌ #{label}", fg: TEXT, bg: RED, bold: true)
+        line2 = left_right(left, sgr(t("tui.compact.tab_hint"), fg: MUTED), @cols)
+        [line1, line2]
+      end
+
+      def render_compact_tab(body_h)
+        case @model.tab
+        when :scan then render_scan_compact(body_h)
+        when :results then render_results_compact(body_h)
+        when :graph then render_graph_compact(body_h)
+        when :runs then render_runs_compact(body_h)
+        when :catalog then render_catalog_compact(body_h)
+        when :settings then render_settings(body_h)
+        else blank_lines(body_h)
+        end
+      end
+
+      def render_scan_compact(body_h)
+        return progress_box(body_h, @cols) if @model.scanning
+
+        inner_h = [body_h - 2, 1].max
+        lines = build_compact_form_lines(@cols - 4, inner_h)
+        box(title: t("tui.scan.form_title"), width: @cols, height: body_h, lines: lines, active: true, bg: SURFACE)
+      end
+
+      def build_compact_form_lines(inner_w, max_h)
+        label_w = [18, [inner_w / 3, 8].max].max
+        entries = []
+        Model::FORM_FIELDS.each_with_index { |field, index| entries << [form_field_line(field, index, inner_w, label_w), index] }
+        form_category_lines(inner_w).each { |line| entries << [line, Model::FORM_CATEGORIES_INDEX] }
+        Model::FORM_TOGGLES.each { |slot, key| entries << [form_toggle_line(slot, key, inner_w), slot] }
+        entries << [form_run_line(inner_w), FORM_RUN_INDEX]
+        focus = entries.index { |_line, owner| owner == @model.form_cursor } || 0
+        if entries.length <= max_h
+          lines = entries.map(&:first)
+          if lines.length + 2 <= max_h
+            lines << ""
+            lines << fit(sgr(t("tui.scan.hint"), fg: MUTED), inner_w)
+          end
+          return lines.first(max_h)
+        end
+        start = [[focus - max_h / 2, 0].max, [entries.length - max_h, 0].max].min
+        entries[start, max_h].to_a.map(&:first)
+      end
+
+      def render_results_compact(body_h)
+        outcome = @model.outcome
+        return empty_state(body_h, "tui.results.empty_title", "tui.results.empty_body", "tui.results.empty_hint") unless outcome
+
+        counts = outcome.counts
+        list = @model.filtered_results
+        misses = @model.offline_cache_miss_count(outcome)
+        filter = filter_label(Model::STATUS_FILTERS[@model.filter_index])
+        fixed = []
+        fixed << fit(" #{sgr(t('tui.results.header.filter'), fg: MUTED)} #{sgr("‹ #{filter} ›", fg: CYAN, bold: true)}  #{sgr(t('tui.results.count', shown: list.length, total: outcome.results.length), fg: MUTED)}", @cols)
+        fixed << fit(" #{summary_chips(counts, offline_misses: misses)}", @cols)
+        fixed << fit(" ⚠ #{sgr(t('tui.results.offline_notice', count: misses), fg: AMBER, bold: true)}", @cols) if misses.positive? && body_h - fixed.length >= 8
+        remaining = body_h - fixed.length
+        return fixed.first(body_h) if remaining < 4
+
+        detail_h = if remaining >= 12
+                     [[(remaining * 0.45).round, 5].max, remaining - 6].min
+                   else
+                     0
+                   end
+        list_h = remaining - (detail_h.positive? ? detail_h + 1 : 0)
+        list_h = [list_h, 3].max
+        list_inner_h = [list_h - 2, 1].max
+        list_lines = []
+        if list.empty?
+          list_lines << ""
+          list_lines << sgr(center_text(t("tui.sites.none"), [@cols - 4, 1].max), fg: MUTED)
+        else
+          start = window_start(@model.result_cursor, list.length, list_inner_h)
+          list[start, list_inner_h].to_a.each_with_index do |result, offset|
+            selected = start + offset == @model.result_cursor
+            list_lines << result_row(result, selected, @cols - 4)
+          end
+        end
+        out = fixed + box(title: t("tui.tab.results"), width: @cols, height: list_h, lines: list_lines, active: true, bg: SURFACE,
+                          extra: "#{list.length}/#{outcome.results.length}")
+        if detail_h.positive?
+          selected = @model.selected_result
+          detail_inner = [detail_h - 2, 1].max
+          detail_lines = if selected
+                           all = detail_lines_for(selected, @cols - 4)
+                           scroll = [[@model.detail_scroll, 0].max, [all.length - detail_inner, 0].max].min
+                           visible = all[scroll, detail_inner].to_a
+                           if visible.any? && scroll + detail_inner < all.length
+                             visible[-1] = sgr("… +#{all.length - scroll - detail_inner + 1} more", fg: MUTED)
+                           end
+                           visible
+                         else
+                           [sgr(t("tui.results.no_selection"), fg: MUTED)]
+                         end
+          out << ""
+          out << box(title: t("tui.results.detail_title"), width: @cols, height: detail_h, lines: detail_lines, bg: SURFACE,
+                     extra: selected ? selected.kind : nil)
+        end
+        out.first(body_h)
+      end
+
+      def render_graph_compact(body_h)
+        outcome = @model.outcome
+        return empty_state(body_h, "tui.graph.empty_title", "tui.graph.empty_body") unless outcome
+
+        graph = outcome.graph
+        nodes = @model.graph_visible_nodes
+        selected = @model.selected_graph_node
+        detail_h = if body_h >= 14
+                     [[(body_h * 0.34).round, 5].max, body_h - 8].min
+                   else
+                     0
+                   end
+        chart_h = body_h - (detail_h.positive? ? detail_h + 1 : 0)
+        chart_h = [chart_h, 5].max
+        chart_lines = hexagon_chart_lines(graph, @cols - 4, [chart_h - 2, 1].max, nodes: nodes, selected_id: selected&.id)
+        out = box(title: t("tui.graph.chart_title"), width: @cols, height: chart_h, lines: chart_lines, active: true, bg: SURFACE,
+                  extra: "#{t('tui.graph.nodes_total', count: graph.nodes.size)} · #{t('tui.graph.edges_total', count: graph.edges.size)}")
+        if detail_h >= 5
+          detail = graph_node_detail_lines(graph, @cols - 4, [detail_h - 2, 1].max)
+          out << ""
+          out << box(title: t("tui.graph.node_title"), width: @cols, height: detail_h, lines: detail, bg: SURFACE,
+                     extra: selected ? "#{@model.graph_cursor + 1}/#{nodes.length}" : nil)
+        end
+        out.first(body_h)
+      end
+
+      def render_runs_compact(body_h)
+        return empty_state(body_h, "tui.runs.detail_title", "tui.runs.empty", "tui.runs.detail_hint") if @model.runs.empty?
+
+        inner_h = [body_h - 2, 1].max
+        start = window_start(@model.run_cursor, @model.runs.length, inner_h)
+        rows = @model.runs[start, inner_h].to_a.each_with_index.map do |run, offset|
+          selected = start + offset == @model.run_cursor
+          prefix = selected ? sgr("▸ ", fg: RED, bold: true) : "  "
+          color, icon = run_status_style(run.status)
+          line = "#{prefix}#{sgr(icon, fg: color, bold: true)} #{sgr(run.id, fg: selected ? TEXT : CYAN, bold: selected)} #{sgr(fit(run.seed_summary, 16), fg: MUTED)}"
+          fitted = fit(line, @cols - 4)
+          selected ? pane_line(SELECTED_BG, fitted) : fitted
+        end
+        box(title: t("tui.tab.runs"), width: @cols, height: body_h, lines: rows, active: true, bg: SURFACE, extra: "#{@model.runs.length}")
+      end
+
+      def render_catalog_compact(body_h)
+        return empty_state(body_h, "tui.tab.catalog", "catalog.no_results") unless @model.catalog
+
+        categories = @model.catalog_categories
+        category = @model.selected_category
+        tools = @model.selected_category_tools
+        inner_h = [body_h - 2, 1].max
+        lines = []
+        lines << fit("#{sgr('▸', fg: RED, bold: true)} #{sgr(category ? category.name : "", fg: GOLD, bold: true)} #{sgr("· #{@model.catalog_cursor + 1}/#{categories.length}", fg: MUTED)}", [@cols - 4, 1].max)
+        visible_tools = [inner_h - 1, 1].max
+        scroll = [[@model.selected_catalog_tool_scroll, 0].max, [tools.length - visible_tools, 0].max].min
+        tools[scroll, visible_tools].to_a.each do |tool|
+          lines << fit("  #{sgr('·', fg: CYAN)} #{sgr(fit(tool.name, [@cols - 24, 8].max), fg: TEXT)} #{sgr(@theme_helper.truncate(tool.url.to_s, 30), fg: MUTED)}", [@cols - 4, 1].max)
+        end
+        box(title: t("tui.tab.catalog"), width: @cols, height: body_h, lines: lines, active: true, bg: SURFACE, extra: "#{tools.length}")
+      end
+
       private
 
       def t(key, vars = {})
@@ -78,8 +339,15 @@ module HongLing
         @color
       end
 
+      def theme_color(hex)
+        value = hex.to_s
+        return value unless value.start_with?("#")
+
+        THEME_COLORS.fetch(@theme_name, {}).fetch(value.upcase, value)
+      end
+
       def rgb(hex)
-        hex.to_s.delete_prefix("#").scan(/../).map { |part| part.to_i(16) }.join(";")
+        theme_color(hex).delete_prefix("#").scan(/../).map { |part| part.to_i(16) }.join(";")
       end
 
       def bg_code(hex)
@@ -351,7 +619,7 @@ module HongLing
       end
 
       def render_help(body_h)
-        box_w = [[@cols - 8, 96].min, 50].max
+        box_w = [[@cols - 4, 96].min, 34].max
         height = [body_h, 18].min
         inner_w = box_w - 4
         lines = []
@@ -388,7 +656,7 @@ module HongLing
       end
 
       def empty_state(body_h, title_key, body_key, extra_key = nil)
-        box_w = [[@cols - 8, 86].min, 46].max
+        box_w = [[@cols - 4, 86].min, 34].max
         height = [body_h, 12].min
         inner_w = box_w - 4
         lines = ["", "", sgr(center_text(t(title_key), inner_w), fg: GOLD, bold: true), ""]
@@ -634,8 +902,12 @@ module HongLing
         chip = lambda do |status|
           sgr(" #{status_icon(status)} #{status_label(status, short: true)} #{counts[status].to_i} ", fg: BG, bg: status_color(status), bold: true)
         end
-        lines << fit("#{chip.call('FOUND')} #{chip.call('GATED_MANUAL')}", inner_w)
-        lines << fit("#{chip.call('NOT_FOUND')} #{chip.call('ERROR')}", inner_w)
+        if inner_w < 52
+          %w[FOUND GATED_MANUAL NOT_FOUND ERROR].each { |status| lines << fit(chip.call(status), inner_w) }
+        else
+          lines << fit("#{chip.call('FOUND')} #{chip.call('GATED_MANUAL')}", inner_w)
+          lines << fit("#{chip.call('NOT_FOUND')} #{chip.call('ERROR')}", inner_w)
+        end
         lines << ""
         lines << sgr(t("tui.scan.progress.live_feed"), fg: GOLD, bold: true)
 
@@ -1311,6 +1583,9 @@ module HongLing
           else
             sgr("▢ #{t('common.no')}", fg: MUTED)
           end
+        when :theme
+          current = @model.config.get(item[:config_key]).to_s
+          sgr("◈ #{t("tui.themes.#{current}")}", fg: GOLD, bold: true) + sgr("  ←→", fg: MUTED)
         when :readonly
           value = item[:key] == :data_dir ? @model.config.data_dir : @model.config.path
           sgr(fit(value.to_s, [width, 8].max), fg: MUTED, dim: true)
