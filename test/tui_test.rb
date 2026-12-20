@@ -635,8 +635,9 @@ class TuiRendererTest < Minitest::Test
       assert_includes result_plain, "未找到 1"
       assert_includes result_plain, "错误 1"
       assert_includes result_plain, "‹ 已确认 ›"
-      assert_includes result_plain, "3/7"
+      assert_includes result_plain, "显示 3 / 共 7"
       assert_includes result_plain, "结果详情"
+      assert_includes result_plain, "证据字段"
       refute_includes result_plain, "✖…"
 
       # 50×40 竖屏紧凑布局：表单下方展示范围与工作区摘要卡，避免大片空白，提示完整换行。
@@ -661,6 +662,47 @@ class TuiRendererTest < Minitest::Test
       assert_includes narrow_plain, "✓ Domain & DNS"
       compact_ws.close
       narrow_ws.close
+      ws.close
+    end
+  end
+
+  def test_dynamic_layout_switches_per_tab_between_wide_stacked_compact_and_minimal
+    with_tmpdir do |dir|
+      model, ws, = new_model(dir, cols: 76, rows: 57, lang: "en")
+      renderer = HongLing::TUI::Renderer.new(model, cols: 76, rows: 57, color: false)
+      # 76×57 扫描/历史/目录使用精简页头双栏，结果与关系图改为全宽上下堆叠。
+      assert_equal :wide, renderer.layout_mode
+      assert_includes strip_ansi(renderer.render), "Scope & OPSEC"
+      model.adopt_outcome(demo_outcome)
+      assert_equal :stacked, renderer.layout_mode
+      stacked_results = strip_ansi(renderer.render)
+      assert_frame_geometry(renderer.render, 76, 57)
+      assert_includes stacked_results, "/ search"
+      assert_includes stacked_results, "Finding detail"
+      assert_includes stacked_results, "Blue Investigator"
+      %w[1\ Scan 2\ Results 3\ Graph 4\ Runs 5\ Catalog 6\ Settings].each { |tab| assert_includes stacked_results, tab }
+      refute_includes stacked_results, "Tab switch · ? help"
+
+      model.switch_tab(:graph)
+      assert_equal :stacked, renderer.layout_mode
+      stacked_graph = strip_ansi(renderer.render)
+      assert_frame_geometry(renderer.render, 76, 57)
+      assert_includes stacked_graph, "Hexagon link chart"
+      assert_includes stacked_graph, "Selected node"
+      assert_includes stacked_graph, "HAS_PROFILE"
+
+      model.switch_tab(:runs)
+      assert_equal :wide, renderer.layout_mode
+      model.switch_tab(:catalog)
+      assert_equal :wide, renderer.layout_mode
+      model.switch_tab(:results)
+      model.switch_tab(:scan)
+      assert_equal :wide, renderer.layout_mode
+
+      assert_equal :compact, HongLing::TUI::Renderer.new(model, cols: 50, rows: 57).layout_mode
+      assert_equal :compact, HongLing::TUI::Renderer.new(model, cols: 112, rows: 20).layout_mode
+      assert_equal :wide, HongLing::TUI::Renderer.new(model, cols: 112, rows: 34).layout_mode
+      assert_equal :minimal, HongLing::TUI::Renderer.new(model, cols: 30, rows: 8).layout_mode
       ws.close
     end
   end

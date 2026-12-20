@@ -70,12 +70,15 @@ module HongLing
         }
       }.freeze
 
-      # 完整双栏布局在 72 列即可使用，覆盖 Termux 等窄终端常见的 76～90 列窗口；
-      # 更窄的窗口或高度不足 28 行时退回单栏紧凑布局。
+      # 动态布局阈值：≥ 96×28 使用完整双栏；72～95 列且高度 ≥ 28 行时使用精简页头的
+      # 自适应布局（扫描/历史/目录保持双栏，结果与关系图按页签改为全宽上下堆叠，避免窄双栏截断）；
+      # 更窄或高度不足 28 行退回紧凑单栏；< 36×10 输出极简信息帧。
       MIN_COLS = 72
       MIN_ROWS = 28
+      WIDE_COLS = 96
       COMPACT_MIN_COLS = 36
       COMPACT_MIN_ROWS = 10
+      STACKED_TABS = %i[results graph].freeze
 
       STATUS_COLORS = {
         "FOUND" => [GREEN, :solid], "GATED_MANUAL" => [AMBER, :solid], "NOT_FOUND" => ["#334155", :solid],
@@ -99,10 +102,26 @@ module HongLing
         @bg_code = bg_code(BG)
       end
 
-      def render
-        return render_minimal if @cols < COMPACT_MIN_COLS || @rows < COMPACT_MIN_ROWS
-        return render_compact if @cols < MIN_COLS || @rows < MIN_ROWS
+      # 按窗口尺寸与当前页签动态选择布局：
+      # :minimal → :compact → :stacked（结果/关系图在中等宽度下全宽堆叠）→ :wide。
+      def layout_mode
+        return :minimal if @cols < COMPACT_MIN_COLS || @rows < COMPACT_MIN_ROWS
+        return :compact if @cols < MIN_COLS || @rows < MIN_ROWS
+        return :stacked if @cols < WIDE_COLS && STACKED_TABS.include?(@model.tab)
 
+        :wide
+      end
+
+      def render
+        case layout_mode
+        when :minimal then render_minimal
+        when :compact then render_compact
+        when :stacked then render_stacked
+        else render_wide
+        end
+      end
+
+      def render_wide
         header = render_header
         footer = render_footer
         body_h = @rows - 4
@@ -111,6 +130,27 @@ module HongLing
         body += [""] * (body_h - body.length)
         lines = header + body + [footer]
         # 统一按终端列数补齐/裁剪每一行，空白行也拥有完整背景，保证整帧严格为 cols×rows。
+        lines.first(@rows).map { |line| paint_frame_line(fit(line.to_s, @cols)) }.join("\r\n")
+      end
+
+      # 中等宽度（72～95 列）的结果/关系图使用三行精简页头 + 全宽上下堆叠内容：
+      # 列表/图表与详情不再挤在 28～40 列的窄栏里，同时保留全部 1～6 号页签。
+      def render_stacked
+        header = render_header
+        footer = render_footer
+        body_h = [@rows - header.length - 1, 1].max
+        body = if @model.help_open
+                 render_help(body_h)
+               else
+                 case @model.tab
+                 when :results then render_results_compact(body_h)
+                 when :graph then render_graph_compact(body_h)
+                 else render_tab(body_h)
+                 end
+               end
+        body = body.first(body_h)
+        body += [""] * (body_h - body.length)
+        lines = header + body + [footer]
         lines.first(@rows).map { |line| paint_frame_line(fit(line.to_s, @cols)) }.join("\r\n")
       end
 
@@ -282,6 +322,8 @@ module HongLing
           fixed << results_toolbar_line(@cols)
         elsif misses.positive? && body_h - fixed.length >= 8
           fixed << fit(" ⚠ #{sgr(t('tui.results.offline_notice', count: misses), fg: AMBER, bold: true)}", @cols)
+        else
+          fixed << results_toolbar_line(@cols)
         end
         remaining = body_h - fixed.length
         return fixed.first(body_h) if remaining < 4
@@ -648,7 +690,7 @@ module HongLing
       def render_header
         # 72～95 列的中等宽度终端省略长副标题和冗长统计，保留品牌、状态胶囊与全部页签，
         # 让 Termux/手机终端在双栏布局下也能完整看到 1～6 号页签。
-        medium = @cols < 96
+        medium = @cols < WIDE_COLS
         brand = "#{sgr('▌▌▌▌▌', fg: RED, bold: true)} #{sgr('红绫', fg: GOLD, bold: true)} #{sgr('//', fg: RED, bold: true)} #{sgr('HONGLING', fg: TEXT, bold: true)}"
         brand_left = medium ? brand : "#{brand}  #{sgr(t('app.tagline'), fg: MUTED)}"
         lang_pill = sgr(" #{t("tui.pill.#{@model.lang}")} ", fg: BG, bg: TEXT, bold: true)
@@ -690,7 +732,7 @@ module HongLing
                  t("tui.footer.help")
                elsif @model.searching || @model.editing || @model.settings_editing
                  t(@model.searching ? "tui.footer.searching" : "tui.footer.editing")
-               elsif @cols < 72
+               elsif @cols < WIDE_COLS || layout_mode == :compact
                  t("tui.footer.compact.#{@model.tab}")
                else
                  t("tui.footer.#{@model.tab}")
@@ -1411,7 +1453,9 @@ module HongLing
         outer = nodes[1..] || []
         rx = [width / 2 - 20, 16].max
         rx = [rx, [width / 2 - 10, 4].max].min
-        ry = [[drawing_h / 2 - 2, 3].max, 7].min
+        # 高度充足的大窗口（如 119×60）把外环椭圆纵向拉开，避免关联图缩在中间、上下大片空白。
+        ry_cap = drawing_h >= 22 ? 10 : 7
+        ry = [[drawing_h / 2 - 2, 3].max, ry_cap].min
         positions = { nodes.first.id => [cx, cy] }
         outer.each_with_index do |node, index|
           angle = (-90 + (360.0 / outer.length) * index) * Math::PI / 180.0
