@@ -196,6 +196,20 @@ class StoreTest < Minitest::Test
     end
   end
 
+  def test_workspace_open_is_idempotent_and_close_releases_database
+    with_tmpdir do |dir|
+      config = build_config(dir)
+      ws = HongLing::Store::Workspace.new(config)
+      ws.open
+      first_database = ws.database
+      ws.open
+      assert_same first_database, ws.database
+      ws.close
+      assert ws.database.closed?
+      refute ws.opened?
+    end
+  end
+
   private
 
   def build_result_for_store

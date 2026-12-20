@@ -14,7 +14,12 @@ module HongLing
         @opened = false
       end
 
+      # 幂等打开：Commands::Base#workspace 会在首次访问时打开工作区，调用方又会显式调用一次
+      # workspace.open；若重复创建 Database 会覆盖旧连接并泄漏 SQLite 文件句柄（Windows 上会
+      # 导致临时目录清理报 EACCES），因此已打开时直接返回自身。
       def open
+        return self if @opened && @database && !@database.closed?
+
         @database = Database.new(@db_path)
         @runs = RunRepository.new(@database)
         @results = ResultRepository.new(@database)

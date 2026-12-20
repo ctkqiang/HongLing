@@ -116,12 +116,13 @@ class TuiRendererTest < Minitest::Test
       assert_includes plain, "482"
       assert_includes plain, "红绫"
 
-      zh_model, = new_model(File.join(dir, "zh"), lang: "zh")
+      zh_model, zh_ws, = new_model(File.join(dir, "zh"), lang: "zh")
       zh_plain = strip_ansi(render_frame(zh_model))
       assert_includes zh_plain, "新建被动调查"
       assert_includes zh_plain, "仅被动查询"
       assert_includes zh_plain, "用户名 / 账号"
       assert_includes zh_plain, "中国社交平台模块"
+      zh_ws.close
       ws.close
     end
   end

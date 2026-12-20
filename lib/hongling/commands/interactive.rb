@@ -60,6 +60,9 @@ module HongLing
         say("")
         say("  #{theme.paint('◆', :accent)} #{theme.paint(t('menu.goodbye'), :muted)}")
         0
+      ensure
+        # menu_status_lines 会通过 workspace 打开数据库；退出时必须关闭，否则 Windows 无法清理临时工作区。
+        close_workspace
       end
 
       def render_menu
