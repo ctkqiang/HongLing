@@ -38,7 +38,6 @@ Unlike a username scanner that only answers “where does this handle exist?”,
 - [Development and testing](#development-and-testing)
 - [Packaging and release](#packaging-and-release)
 - [Known limitations](#known-limitations)
-- [Third-party data and licences](#third-party-data-and-licences)
 
 ---
 
@@ -700,16 +699,6 @@ Coverage includes canonicalisation/seeds (including Chinese mainland and interna
 - `data/platforms.yaml` (482 global rules + 10 Chinese platforms) and `data/osint_framework.json` are 2026-12-20 snapshots; site structures and site lists drift over time. Adjust or add platforms via `platforms.yaml` in the config directory or `platforms_file`. `data/sites.json` is only the raw upstream Sherlock snapshot used to rebuild the manifest.
 - PyPI user pages return a JavaScript challenge for all anonymous requests, making existence indistinguishable, so no PyPI collector is bundled; package registries cover npm, crates.io and Docker Hub.
 - Publishing to RubyGems, a Homebrew tap, Chocolatey Community or distro repositories requires the repository owner's accounts and tokens; all packaging configuration and automation are already included.
-
----
-
-## Third-party data and licences
-
-- **OSINT Framework**: <https://osintframework.com/>, upstream `lockfale/OSINT-Framework` (MIT). Snapshot: 33 categories, 1,170 tools; details in [`data/README.md`](data/README.md).
-- **Offline phone data**: `data/phone_countries.yaml` is compiled from public ITU-T E.164 country calling codes, Chinese mobile allocation prefixes and major-city landline area codes (205 primary calling codes, 55 mobile prefixes, 40 city codes) for local metadata parsing only.
-- **Sherlock**: <https://github.com/sherlock-project/sherlock> (MIT). `data/sites.json` is the 2026-12-20 snapshot of 481 sites; `data/platforms.yaml` adds the manual-gated Facebook rule and 10 Chinese platform declarations on top.
-- Public APIs and sites (GitHub, GitLab, Gitee, Bilibili, Weibo, crt.sh, Wayback Machine, RDAP, ipwho.is, ipinfo.io, HackerTarget, Gravatar, Have I Been Pwned, AlienVault OTX, npm, crates.io, Docker Hub, etc.) belong to their respective owners; respect their terms and rate limits.
-- HongLing itself is released under the MIT licence, see [`LICENSE.txt`](LICENSE.txt).
 
 ---
 

@@ -38,7 +38,6 @@
 - [开发与测试](#开发与测试)
 - [打包与发布](#打包与发布)
 - [已知限制](#已知限制)
-- [第三方数据与许可](#第三方数据与许可)
 
 ---
 
@@ -700,16 +699,6 @@ bundle exec ruby -Ilib exe/hongling --lang en --no-color doctor
 - `data/platforms.yaml`（482 个全球规则 + 10 个中国平台）与 `data/osint_framework.json` 为 2026-12-20 快照，平台页面结构与站点清单会随时间变化；可通过用户配置目录的 `platforms.yaml` 或 `platforms_file` 调整/新增平台。`data/sites.json` 仅为上游 Sherlock 原始快照，供维护者重建清单使用。
 - PyPI 用户页对所有匿名请求统一返回 JavaScript 挑战，无法可靠区分存在/不存在，因此未内置 PyPI 收集器；包注册表覆盖 npm、crates.io 与 Docker Hub。
 - 首次发布到 RubyGems / Homebrew tap / Chocolatey 社区 / 发行版仓库需要仓库维护者完成账号配置；仓库已包含全部打包配置与自动化流程。
-
----
-
-## 第三方数据与许可
-
-- **OSINT Framework**：<https://osintframework.com/>，上游 `lockfale/OSINT-Framework`（MIT）。目录快照 33 个分类、1,170 个工具，详见 [`data/README.md`](data/README.md)。
-- **电话号码离线数据**：`data/phone_countries.yaml` 基于公开的 ITU-T E.164 国家/地区电话区号、中国大陆手机号段运营商分配与主要城市区号资料整理（205 个主区号、55 个手机号段、40 个城市区号），仅用于本地元数据解析。
-- **Sherlock**：<https://github.com/sherlock-project/sherlock>（MIT）。`data/sites.json` 为 2026-12-20 的清单快照，481 个站点；`data/platforms.yaml` 在其上增加了 Facebook 人工核验规则与 10 个中国平台声明。
-- 各公开 API 与网站（GitHub、GitLab、Gitee、Bilibili、微博、crt.sh、Wayback Machine、RDAP、ipwho.is、ipinfo.io、HackerTarget、Gravatar、Have I Been Pwned、AlienVault OTX、npm、crates.io、Docker Hub 等）归各自所有者，使用时应遵守其条款与速率限制。
-- HongLing（红绫）自身以 MIT 许可发布，见 [`LICENSE.txt`](LICENSE.txt)。
 
 ---
 
