@@ -370,7 +370,9 @@ platforms:
 - 支持的判定：`status_code`（含 `errorCode` 列表）、`message`（`errorMsg` 字符串或数组）、`response_url`（禁止跟随重定向）；可同时声明多种 `errorType`。
 - 方法选择：仅 `status_code` 时使用 HEAD，遇到 405/501 自动回退 GET；其余使用 GET；清单声明 `request_method` 时优先使用。
 - `{?}` 展开：用户名或 URL 模板里的 `{?}` 会展开为 `_`、`-`、`.` 三个候选；命中时 `target_value` 为实际变体并记录 `variant_of`，全部未命中时只输出一条聚合结果。
-- 命中 401/403/407/429/451、Cloudflare/PerimeterX/AWS WAF 页面、Sina Visitor System、百度安全验证或登录跳转路径时，一律降级为 `GATED_MANUAL` 并附搜索 dork，而不是误报 `NOT_FOUND`。
+- **比 Sherlock 更严格的 HTTP 状态分级**：只有 **404 / 410** 才判定为 `NOT_FOUND`；401/403/406/407/409/418/421/423/425/428/429/451 等风控、限流或 HEAD 限制状态降级为 `GATED_MANUAL`；5xx 为 `ERROR`；其他未预期 4xx（如 400/408/412）也保守进入人工核验，而不是像 Sherlock 那样一律当作“账号不存在”。
+- **HEAD 受限自动回退 GET**：`status_code` 站点优先使用 HEAD；当返回 400/405/406/418/501 时自动改用 GET 重试一次，并在 `raw_meta.head_fallback_from` 记录原始状态。例如对 HEAD 返回 `418 I'm a teapot`、但 GET 正常返回 200 的站点（如 chaos.social）现在会正确判为 `FOUND`，不再被误报成 404。
+- 命中 Cloudflare/PerimeterX/AWS WAF 页面、Sina Visitor System、百度安全验证或登录跳转路径时，同样降级为 `GATED_MANUAL` 并附搜索 dork，而不是误报 `NOT_FOUND`。
 
 ### 中国平台模块
 
@@ -637,7 +639,7 @@ Claude Desktop / Cursor 配置示例（完整文件见 [`mcp/config/`](mcp/confi
 
 ```bash
 bundle install
-bundle exec rake test          # 全部离线 Minitest：161 个用例、2,295 个断言
+bundle exec rake test          # 全部离线 Minitest：162 个用例、2,309 个断言
 make test-file FILE=test/tui_test.rb
 make lint                      # 对 lib/exe/tools/test 全部 Ruby 文件执行 ruby -c
 make check                     # 语法 + 测试 + gem build

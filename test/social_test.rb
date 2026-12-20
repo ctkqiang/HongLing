@@ -211,6 +211,44 @@ class SocialSiteCollectorTest < Minitest::Test
     assert_equal "waf_or_login_challenge", result.evidence["gate_reason"]
   end
 
+  def test_status_triage_goes_beyond_sherlock_404_only_and_head_fallback
+    c = collector("url" => "https://triage.test/{}", "errorType" => "status_code")
+
+    # HEAD 418 / 405 等可能只是站点拒绝 HEAD；用 GET 重试后 200 应判为 FOUND。
+    calls = []
+    head_rejected = FakeHttp.new do |method, url, _body|
+      calls << method
+      http_response(status: method == "HEAD" ? 418 : 200, url: url, method: method)
+    end
+    found = result_from(c, target("blue"), http: head_rejected).first
+    assert_equal %w[HEAD GET], calls
+    assert_equal "FOUND", found.status
+    assert_equal 418, found.raw_meta["head_fallback_from"]
+    assert_equal 200, found.evidence["http_status"]
+
+    # 404 与 410 才是明确否定。
+    %w[404 410].each do |code|
+      http = FakeHttp.new { |method, url, _body| http_response(status: code.to_i, url: url, method: method) }
+      missing = result_from(c, target("blue"), http: http).first
+      assert_equal "NOT_FOUND", missing.status
+      assert_equal code.to_i, missing.evidence["http_status"]
+    end
+
+    # GET 后仍为 418：表示反爬/HEAD 限制，降级为 GATED_MANUAL 而不是 Sherlock 式的 NOT_FOUND。
+    always_418 = FakeHttp.new { |method, url, _body| http_response(status: 418, url: url, method: method) }
+    gated = result_from(c, target("blue"), http: always_418).first
+    assert_equal "GATED_MANUAL", gated.status
+    assert_equal "http_418", gated.evidence["gate_reason"]
+    assert_equal 418, gated.raw_meta["http_status"]
+
+    # 未预期的 400 也保守降级为人工核验，不草率断言账号不存在。
+    always_400 = FakeHttp.new { |method, url, _body| http_response(status: 400, url: url, method: method) }
+    inconclusive = result_from(c, target("blue"), http: always_400).first
+    assert_equal "GATED_MANUAL", inconclusive.status
+    assert_equal "unexpected_http_status", inconclusive.evidence["gate_reason"]
+    assert_equal 400, inconclusive.evidence["http_status"]
+  end
+
   def test_http_and_scope_errors_become_error_results
     c = collector("url" => "https://error.test/{}", "errorType" => "status_code")
     timeout = FakeHttp.new { |_method, _url, _body| raise HongLing::HttpError.new("boom", url: "https://error.test/blue", attempts: 3) }

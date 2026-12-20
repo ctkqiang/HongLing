@@ -61,6 +61,9 @@ module HongLing
           "Accept-Language" => "en-US,en;q=0.9,zh-CN;q=0.8"
         }.freeze
         DELIMITERS = %w[_ - .].freeze
+        # 部分站点拒绝 HEAD 请求而不是返回 405/501（例如返回 418 "I'm a teapot" 或 406）；
+        # 这些状态用 GET 重试一次，避免把纯 HEAD 限制误判成账号不存在。
+        HEAD_FALLBACK_STATUSES = [400, 405, 406, 418, 501].freeze
 
         attr_reader :site
 
@@ -191,7 +194,9 @@ module HongLing
           body = payload.nil? ? nil : JSON.generate(payload)
           follow = !@site.error_types.include?("response_url")
           response = env.http.request(method, probe_url, headers: headers, body: body, follow_redirects: follow)
-          if method == "HEAD" && [405, 501].include?(response.status.to_i)
+          head_fallback_from = nil
+          if method == "HEAD" && HEAD_FALLBACK_STATUSES.include?(response.status.to_i)
+            head_fallback_from = response.status.to_i
             response = env.http.request("GET", probe_url, headers: headers, follow_redirects: follow)
             method = "GET"
           end
@@ -202,6 +207,7 @@ module HongLing
             "probed_username" => handle,
             "delimiter" => delimiter
           )
+          meta["head_fallback_from"] = head_fallback_from if head_fallback_from
           site_dorks = platform_dorks(handle, profile_url)
           tags = ["social", "global"]
           tags << "nsfw" if @site.is_nsfw
@@ -246,7 +252,8 @@ module HongLing
             )
             { state: :not_found, result: result }
           when :gated
-            result = gated_fallback(target, handle, base_handle, profile_url, probe_url, response, meta, site_dorks, tags)
+            result = gated_fallback(target, handle, base_handle, profile_url, probe_url, response, meta, site_dorks, tags,
+                                    reason: gate_reason || "unexpected_http_status")
             { state: :gated, result: result }
           else
             result = build_result(
@@ -274,12 +281,13 @@ module HongLing
           { state: :error, result: result }
         end
 
-        def gated_fallback(target, handle, base_handle, profile_url, probe_url, response, meta, site_dorks, tags)
+        def gated_fallback(target, handle, base_handle, profile_url, probe_url, response, meta, site_dorks, tags,
+                           reason: "challenge_or_verification_page")
           build_result(
             target, status: "GATED_MANUAL", kind: "profile", title: @site.name, target_value: handle, url: probe_url,
             profile_url: profile_url, confidence: 0.3,
             evidence: {
-              "gate_reason" => "challenge_or_verification_page", "manual_verification" => true,
+              "gate_reason" => reason, "manual_verification" => true,
               "http_status" => response.status.to_i, "final_url" => response.final_url.to_s,
               "error_type" => @site.error_types.join("+"), "requested_username" => handle,
               "variant_of" => (handle == base_handle ? nil : base_handle)
@@ -306,32 +314,40 @@ module HongLing
           when "message"
             return :not_found if @site.error_msgs.any? { |message| body.include?(message) }
             return :found if status.between?(200, 299)
-            return :gated if [401, 403, 429, 451].include?(status)
+            return :gated if Services::GateDetector.gate_status?(status)
             return :error if status >= 500
+            return :not_found if Services::GateDetector::NOT_FOUND_STATUSES.include?(status)
 
-            :not_found
+            # 未在 errorMsg 中命中的其他状态不能草率判为不存在，交给人工核验。
+            :gated
           when "status_code"
             if !@site.error_codes.empty?
               return :not_found if @site.error_codes.include?(status)
               return :found if status.between?(200, 299)
-              return :gated if [401, 403, 429, 451].include?(status)
+              return :gated if Services::GateDetector.gate_status?(status)
               return :error if status >= 500
 
-              :not_found
+              # 清单显式给出了 errorCode 时，未列出的 4xx 仍可能是临时拦截/接口变化；
+              # 不再像 Sherlock 那样直接判为不存在。
+              :gated
             else
               return :found if status.between?(200, 299)
-              return :gated if [401, 403, 429, 451].include?(status)
+              return :not_found if Services::GateDetector::NOT_FOUND_STATUSES.include?(status)
+              return :gated if Services::GateDetector.gate_status?(status)
+              return :error if status >= 500
 
-              # 与 Sherlock 保持一致：未显式给出 errorCode 时，任何非 2xx 状态都视为不存在，
-              # 但 5xx 属于服务端故障，交给上层报告为 ERROR。
-              status >= 500 ? :error : :not_found
+              # 只有 404/410 是明确的“不存在”；其他未预期状态（如 400/408/412 等）保守降级为
+              # GATED_MANUAL，避免把站点风控或接口变化误报成 NOT_FOUND（这是比 Sherlock 更严格的地方）。
+              :gated
             end
           when "response_url"
             return :found if status.between?(200, 299)
             return :error if status >= 500
-            return :gated if [401, 403, 429, 451].include?(status)
+            return :gated if Services::GateDetector.gate_status?(status)
+            return :not_found if Services::GateDetector::NOT_FOUND_STATUSES.include?(status)
 
-            :not_found
+            # response_url 规则下，3xx 重定向到主页通常表示资料不存在；保留该语义。
+            status.between?(300, 399) ? :not_found : :gated
           else
             :error
           end

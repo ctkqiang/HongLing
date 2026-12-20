@@ -370,7 +370,9 @@ platforms:
 - Detection modes: `status_code` (with optional `errorCode` list), `message` (`errorMsg` string or array), `response_url` (redirects disabled); multiple `errorType` values are supported per site.
 - Method selection: HEAD for pure `status_code` checks with GET fallback on 405/501; GET otherwise; manifest `request_method` wins when present.
 - `{?}` expansion: `{?}` in a username or URL/probe template expands to `_`, `-`, `.`. Found variants use the actual handle as `target_value` and record `variant_of`; if none are found one aggregated result is emitted.
-- HTTP 401/403/407/429/451, Cloudflare/PerimeterX/AWS WAF pages, Sina Visitor System, Baidu security verification and login-gate redirect paths become `GATED_MANUAL` with search dorks instead of false `NOT_FOUND`.
+- **Stricter HTTP status triage than Sherlock**: only **404 / 410** are reported as `NOT_FOUND`; 401/403/406/407/409/418/421/423/425/428/429/451 (auth walls, anti-bot, rate limits, rejected HEAD) become `GATED_MANUAL`; 5xx becomes `ERROR`; any other unexpected 4xx (400/408/412, …) is conservatively sent to manual verification instead of being blindly reported as "does not exist" like Sherlock does.
+- **Automatic GET fallback when HEAD is rejected**: `status_code` sites use HEAD first; on 400/405/406/418/501 HongLing retries once with GET and records the original status in `raw_meta.head_fallback_from`. Sites that answer HEAD with `418 I'm a teapot` but return 200 to GET (e.g. chaos.social) are now correctly reported as `FOUND` instead of a false 404.
+- Cloudflare/PerimeterX/AWS WAF pages, Sina Visitor System, Baidu security verification and login-gate redirect paths also become `GATED_MANUAL` with search dorks instead of false `NOT_FOUND`.
 
 ### Chinese platform module
 
@@ -637,7 +639,7 @@ Claude Desktop / Cursor configuration example (more in [`mcp/config/`](mcp/confi
 
 ```bash
 bundle install
-bundle exec rake test          # fully offline Minitest suite (161 tests, 2,295 assertions)
+bundle exec rake test          # fully offline Minitest suite (162 tests, 2,309 assertions)
 make test-file FILE=test/tui_test.rb
 make lint                      # ruby -c over lib, exe, tools and test
 make check                     # lint + tests + gem build
