@@ -264,6 +264,162 @@ class TuiRendererTest < Minitest::Test
     end
   end
 
+  def test_results_search_filters_live_handles_cjk_and_clears_with_escape
+    with_tmpdir do |dir|
+      model, ws, = new_model(dir, lang: "en")
+      model.adopt_outcome(demo_outcome)
+      assert_equal %w[blue Gitee\ 码云 Bilibili\ 哔哩哔哩].length, model.filtered_results.length
+
+      model.handle_key("/")
+      assert model.searching
+      "码云".each_char { |ch| model.handle_key(ch) }
+      assert_equal ["Gitee 码云"], model.filtered_results.map(&:title)
+      frame = strip_ansi(render_frame(model))
+      assert_includes frame, "Search [码云 ]"
+      assert_includes frame, "Enter apply · Esc cancel"
+      assert_includes frame, "1 of 7"
+
+      # 退格实时恢复列表，输入不存在的关键词显示无匹配提示。
+      model.handle_key("\x7f")
+      model.handle_key("\x7f")
+      model.handle_key("\x7f")
+      model.handle_key("\x7f")
+      "weibo".each_char { |ch| model.handle_key(ch) }
+      assert_empty model.filtered_results
+      frame = strip_ansi(render_frame(model))
+      assert_includes frame, "No results match “weibo”."
+      assert_includes frame, "0 of 7"
+
+      # Esc 取消编辑时不提交未完成的查询，恢复原始结果。
+      model.handle_key("\e")
+      refute model.searching
+      assert_equal "", model.result_query
+      assert_equal 3, model.filtered_results.length
+
+      # Enter 提交查询；再次按 Esc 清除已提交的搜索。
+      model.handle_key("/")
+      "weibo".each_char { |ch| model.handle_key(ch) }
+      model.handle_key("\r")
+      refute model.searching
+      assert_equal "weibo", model.result_query
+      frame = strip_ansi(render_frame(model))
+      assert_includes frame, "Search: weibo"
+      assert_includes frame, "Esc clear"
+      assert_includes frame, "No results match “weibo”."
+
+      model.handle_key("\e")
+      assert_equal "", model.result_query
+      assert_equal 3, model.filtered_results.length
+      assert_includes strip_ansi(render_frame(model)), "/ search"
+      ws.close
+    end
+  end
+
+  def test_results_search_matches_evidence_and_respects_status_filter
+    with_tmpdir do |dir|
+      model, ws, = new_model(dir, lang: "zh")
+      outcome = demo_outcome(lang: "zh")
+      outcome.results.first.evidence["recent_posts"] = [
+        { "platform" => "github", "title" => "修复离线缓存", "summary" => "详情", "url" => "https://github.com/blue/commit/1", "published_at" => "2026-12-20T00:00:00Z" }
+      ]
+      model.adopt_outcome(outcome)
+      model.handle_key("/")
+      "离线缓存".each_char { |ch| model.handle_key(ch) }
+      model.handle_key("\r")
+      assert_equal ["blue"], model.filtered_results.map(&:title)
+      assert_includes strip_ansi(render_frame(model)), "搜索：离线缓存"
+
+      # 状态筛选与搜索组合：清除搜索并切换到受阻未判定后，再搜索只匹配该状态内的结果。
+      model.handle_key("\e")
+      model.handle_key("f")
+      assert_equal ["weibo", "xiaohongshu"], model.filtered_results.map(&:platform)
+      model.handle_key("/")
+      "weibo".each_char { |ch| model.handle_key(ch) }
+      model.handle_key("\r")
+      assert_equal ["weibo"], model.filtered_results.map(&:platform)
+      ws.close
+    end
+  end
+
+  def test_results_sort_cycles_default_confidence_and_platform
+    with_tmpdir do |dir|
+      model, ws, = new_model(dir, lang: "en")
+      model.adopt_outcome(demo_outcome)
+      assert_equal ["blue", "Gitee 码云", "Bilibili 哔哩哔哩"], model.filtered_results.map(&:title)
+      assert_includes strip_ansi(render_frame(model)), "Sort: Default"
+
+      model.handle_key("s")
+      assert_equal 1, model.result_sort_index
+      assert_equal ["Gitee 码云", "Bilibili 哔哩哔哩", "blue"], model.filtered_results.map(&:title)
+      assert_includes strip_ansi(render_frame(model)), "Sort: Confidence"
+
+      model.handle_key("s")
+      assert_equal ["Bilibili 哔哩哔哩", "Gitee 码云", "blue"], model.filtered_results.map(&:title)
+      assert_includes strip_ansi(render_frame(model)), "Sort: Platform"
+
+      model.handle_key("s")
+      assert_equal ["blue", "Gitee 码云", "Bilibili 哔哩哔哩"], model.filtered_results.map(&:title)
+      assert_includes model.flash[:text], "Sort: Default"
+      ws.close
+    end
+  end
+
+  def test_results_export_shortcut_writes_markdown_and_json
+    with_tmpdir do |dir|
+      model, ws, = new_model(dir, lang: "en")
+      model.adopt_outcome(demo_outcome)
+      model.handle_key("e")
+      assert_equal :ok, model.flash[:kind]
+      assert_includes model.flash[:text], "Exported:"
+      reports = model.outcome.reports
+      assert_equal %w[md json].sort, reports.keys.sort
+      reports.each_value { |path| assert File.file?(path), "expected exported report at #{path}" }
+      ws.close
+    end
+  end
+
+  def test_help_overlay_is_not_clipped_and_remains_closable_in_compact_layout
+    with_tmpdir do |dir|
+      model, ws, = new_model(dir, lang: "en")
+      model.handle_key("?")
+      frame = render_frame(model)
+      assert_frame_geometry(frame, 112, 34)
+      plain = strip_ansi(frame)
+      assert_includes plain, "Keyboard reference"
+      assert_includes plain, "/ search current list"
+      assert_includes plain, "or bypasses access controls."
+      assert_includes plain, "Press ? or Esc to close"
+      model.handle_key("x")
+      refute model.help_open
+
+      compact, compact_ws, = new_model(File.join(dir, "compact"), lang: "en", cols: 50, rows: 16)
+      compact.handle_key("?")
+      compact_frame = render_frame(compact)
+      assert_frame_geometry(compact_frame, 50, 16)
+      assert_includes strip_ansi(compact_frame), "Press ? or Esc to close"
+      compact_ws.close
+      ws.close
+    end
+  end
+
+  def test_scan_category_chips_are_not_ellipsized_and_detail_shows_scroll_position
+    with_tmpdir do |dir|
+      model, ws, = new_model(dir, lang: "en")
+      lines = strip_ansi(render_frame(model)).split(/\r?\n/)
+      category_rows = lines.select { |line| line.include?("Domain & DNS") || line.include?("Phone numbers") || line.include?("Email metadata") }
+      assert_equal 3, category_rows.length
+      category_rows.each { |line| refute_includes line, "…", "category chip must fit without ellipsis: #{line}" }
+
+      outcome = demo_outcome
+      github = outcome.results.first
+      30.times { |index| github.evidence["note_#{format('%02d', index)}"] = "value #{index}" }
+      model.adopt_outcome(outcome)
+      frame = strip_ansi(render_frame(model))
+      assert_match(/profile · \d+\/\d+/, frame)
+      ws.close
+    end
+  end
+
   def test_offline_toggle_warns_and_results_explain_offline_cache_misses
     with_tmpdir do |dir|
       model, ws, = new_model(dir)

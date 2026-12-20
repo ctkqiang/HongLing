@@ -224,7 +224,11 @@ module HongLing
         fixed = []
         fixed << fit(" #{sgr(t('tui.results.header.filter'), fg: MUTED)} #{sgr("‹ #{filter} ›", fg: CYAN, bold: true)}  #{sgr(t('tui.results.count', shown: list.length, total: outcome.results.length), fg: MUTED)}", @cols)
         fixed << fit(" #{summary_chips(counts, offline_misses: misses)}", @cols)
-        fixed << fit(" ⚠ #{sgr(t('tui.results.offline_notice', count: misses), fg: AMBER, bold: true)}", @cols) if misses.positive? && body_h - fixed.length >= 8
+        if results_search_active?
+          fixed << results_toolbar_line(@cols)
+        elsif misses.positive? && body_h - fixed.length >= 8
+          fixed << fit(" ⚠ #{sgr(t('tui.results.offline_notice', count: misses), fg: AMBER, bold: true)}", @cols)
+        end
         remaining = body_h - fixed.length
         return fixed.first(body_h) if remaining < 4
 
@@ -239,7 +243,12 @@ module HongLing
         list_lines = []
         if list.empty?
           list_lines << ""
-          list_lines << sgr(center_text(t("tui.sites.none"), [@cols - 4, 1].max), fg: MUTED)
+          empty_text = if results_search_active?
+                         t("tui.results.search.no_matches", query: results_search_text)
+                       else
+                         t("tui.sites.none")
+                       end
+          list_lines << sgr(center_text(empty_text, [@cols - 4, 1].max), fg: MUTED)
         else
           start = window_start(@model.result_cursor, list.length, list_inner_h)
           list[start, list_inner_h].to_a.each_with_index do |result, offset|
@@ -599,8 +608,8 @@ module HongLing
       def render_footer
         hint = if @model.help_open
                  t("tui.footer.help")
-               elsif @model.editing || @model.settings_editing
-                 t("tui.footer.editing")
+               elsif @model.searching || @model.editing || @model.settings_editing
+                 t(@model.searching ? "tui.footer.searching" : "tui.footer.editing")
                else
                  t("tui.footer.#{@model.tab}")
                end
@@ -620,7 +629,6 @@ module HongLing
 
       def render_help(body_h)
         box_w = [[@cols - 4, 96].min, 34].max
-        height = [body_h, 18].min
         inner_w = box_w - 4
         lines = []
         [
@@ -635,8 +643,18 @@ module HongLing
         end
         wrap_text(t("tui.help.line.legal"), inner_w).each { |part| lines << sgr(part, fg: MUTED) }
         lines << ""
-        lines << sgr(t("tui.help.close"), fg: CYAN, bold: true)
-        box_lines = box(title: t("tui.help.title"), width: box_w, height: height, lines: lines, active: true, bg: SURFACE, extra: "? / ESC")
+        close_line = sgr(t("tui.help.close"), fg: CYAN, bold: true)
+        lines << close_line
+        # 高度随内容自适应（标准 112×34 可完整显示法律声明与关闭提示）；小窗口保留关闭提示并折叠中间内容。
+        available = [body_h - 2, 1].max
+        display_lines = if lines.length <= available
+                          lines
+                        else
+                          head_count = [available - 2, 0].max
+                          lines.first(head_count) + [sgr("…", fg: MUTED), close_line]
+                        end
+        height = [display_lines.length + 2, body_h].min
+        box_lines = box(title: t("tui.help.title"), width: box_w, height: height, lines: display_lines, active: true, bg: SURFACE, extra: "? / ESC")
         block = center_block(box_lines, @cols, box_w)
         top_pad = [(body_h - block.length) / 2, 0].max
         block = blank_lines(top_pad) + block
@@ -760,7 +778,7 @@ module HongLing
         end
         lines << form_run_line(inner_w)
         lines << ""
-        wrap_text(t("tui.scan.hint"), inner_w).first(3).each { |part| lines << sgr(part, fg: MUTED) }
+        wrap_text(t("tui.scan.hint"), inner_w).first(4).each { |part| lines << sgr(part, fg: MUTED) }
         lines
       end
 
@@ -782,7 +800,8 @@ module HongLing
           border_fg = active ? GOLD : BORDER
         else
           content = fit(value, value_w)
-          border_fg = active ? GOLD : BORDER
+          # 已填写的字段使用更清晰的边框色，避免在深色背景上看不清输入框边界。
+          border_fg = active ? GOLD : MUTED
         end
         fg = editing || !value.empty? ? TEXT : DIM
         fg = MUTED if @model.scanning
@@ -829,7 +848,9 @@ module HongLing
         active_row = @model.form_cursor == Model::FORM_CATEGORIES_INDEX && !@model.scanning
         prefix = active_row ? sgr("▸ ", fg: RED, bold: true) : "  "
         lines = ["#{prefix}#{sgr(t('tui.scan.field.categories'), fg: active_row ? GOLD : MUTED, bold: active_row)}"]
-        chip_w = [(inner_w - 1) / 2, 10].max
+        # 预留两列前缀与中间分隔空格：2 * (chip 文本宽 + 2 边距) + 1 间隔 + 2 缩进 <= inner_w，
+        # 避免最后一个字符被 fit 截断成省略号。
+        chip_w = [((inner_w - 5) / 2), 8].max
         Collectors::CATEGORIES.each_slice(2).with_index do |slice, row_index|
           cells = slice.each_with_index.map do |category, col_index|
             index = row_index * 2 + col_index
@@ -846,7 +867,7 @@ module HongLing
               sgr(" #{text} ", fg: MUTED, bg: SURFACE_ALT)
             end
           end
-          cells << pane_line(SURFACE, " " * (chip_w + 2)) while cells.length < 2
+          cells << pane_line(SURFACE, " " * (chip_w + 1)) while cells.length < 2
           lines << fit("  #{cells.join(' ')}", inner_w)
         end
         lines
@@ -1034,7 +1055,13 @@ module HongLing
         list_lines = []
         if list.empty?
           list_lines << ""
-          list_lines << sgr(center_text(t("tui.sites.none"), left_inner), fg: MUTED)
+          if results_search_active?
+            wrap_text(t("tui.results.search.no_matches", query: results_search_text), left_inner).first(3).each do |part|
+              list_lines << sgr(center_text(part, left_inner), fg: MUTED)
+            end
+          else
+            list_lines << sgr(center_text(t("tui.sites.none"), left_inner), fg: MUTED)
+          end
         else
           start = window_start(@model.result_cursor, list.length, list_h)
           list[start, list_h].to_a.each_with_index do |result, offset|
@@ -1049,29 +1076,65 @@ module HongLing
         detail_h = panes_h - 2
         detail_inner = right_w - 4
         selected = @model.selected_result
+        all_detail = selected ? detail_lines_for(selected, detail_inner) : []
         detail_lines = if selected
-                         all = detail_lines_for(selected, detail_inner)
-                         if all.length > detail_h
-                           scroll = [@model.detail_scroll, all.length - detail_h].min
+                         if all_detail.length > detail_h
+                           scroll = [@model.detail_scroll, all_detail.length - detail_h].min
                            visible_count = [detail_h - 1, 1].max
-                           visible = all[scroll, visible_count].to_a
-                           rest = all.length - scroll - visible.length
+                           visible = all_detail[scroll, visible_count].to_a
+                           rest = all_detail.length - scroll - visible.length
                            visible << sgr(t("tui.results.more", count: rest), fg: MUTED) if rest.positive?
                            visible
                          else
-                           all
+                           all_detail
                          end
                        else
                          ["", sgr(t("tui.results.no_selection"), fg: MUTED)]
                        end
+        detail_extra = selected ? selected.kind : nil
+        if selected && all_detail.length > detail_h
+          scroll_pos = [@model.detail_scroll, [all_detail.length - detail_h, 0].max].min
+          detail_extra = "#{selected.kind} · #{scroll_pos + 1}/#{all_detail.length}"
+        end
         right_box = box(title: t("tui.results.detail_title"), width: right_w, height: panes_h, lines: detail_lines, bg: SURFACE,
-                        extra: selected ? selected.kind : nil)
-        notice = if misses.positive?
-                   fit(" #{sgr('⚠', fg: AMBER, bold: true)} #{sgr(t('tui.results.offline_notice', count: misses), fg: AMBER, bold: true)}", @cols)
-                 else
-                   ""
-                 end
-        [top1, top2, notice] + hcat(left_box, right_box, left_w, right_w)
+                        extra: detail_extra)
+        third_line = if results_search_active?
+                       results_toolbar_line(@cols)
+                     elsif misses.positive?
+                       fit(" #{sgr('⚠', fg: AMBER, bold: true)} #{sgr(t('tui.results.offline_notice', count: misses), fg: AMBER, bold: true)}", @cols)
+                     else
+                       results_toolbar_line(@cols)
+                     end
+        [top1, top2, third_line] + hcat(left_box, right_box, left_w, right_w)
+      end
+
+      # 结果页工具栏：搜索编辑框、当前查询/排序状态，或默认的 / 搜索 · s 排序 · e 导出提示。
+      def results_toolbar_line(width)
+        sort_key = Model::RESULT_SORTS[@model.result_sort_index] || :default
+        sort_text = t("tui.results.sort.label", sort: t("tui.results.sort.#{sort_key}"))
+        if @model.searching
+          label = " #{sgr('▸', fg: RED, bold: true)} #{sgr(t('tui.results.search.label'), fg: GOLD, bold: true)} "
+          hint = t("tui.results.search.editing_hint")
+          field_w = [width - visible_width(label) - visible_width(hint) - 8, 10].max
+          editor = edit_visible(@model.search_buffer, @model.search_cursor, field_w)
+          fit("#{label}#{sgr('[', fg: RED, bold: true)}#{editor}#{sgr(']', fg: RED, bold: true)}  #{sgr(hint, fg: MUTED)}", width)
+        elsif !@model.result_query.to_s.empty?
+          line = " #{sgr('▸', fg: GOLD, bold: true)} #{sgr(t('tui.results.search.active', query: @model.result_query), fg: GOLD, bold: true)}  " \
+                 "#{sgr('s', fg: CYAN, bold: true)} #{sgr(sort_text, fg: MUTED)}  #{sgr('Esc', fg: CYAN, bold: true)} #{sgr(t('tui.results.toolbar.clear'), fg: MUTED)}"
+          fit(line, width)
+        else
+          line = " #{sgr('/', fg: CYAN, bold: true)} #{sgr(t('tui.results.toolbar.search'), fg: MUTED)}  " \
+                 "#{sgr('s', fg: CYAN, bold: true)} #{sgr(sort_text, fg: MUTED)}  #{sgr('e', fg: CYAN, bold: true)} #{sgr(t('tui.results.toolbar.export'), fg: MUTED)}"
+          fit(line, width)
+        end
+      end
+
+      def results_search_active?
+        @model.searching || !@model.result_query.to_s.empty?
+      end
+
+      def results_search_text
+        (@model.searching ? @model.search_buffer : @model.result_query).to_s
       end
 
       def window_start(cursor, length, visible)

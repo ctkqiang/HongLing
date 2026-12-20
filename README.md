@@ -77,7 +77,7 @@
 - **Sherlock 兼容**：全球规则保持上游字段与判定语义，支持 `status_code`、`message`、`response_url`、POST JSON 请求体、`regexCheck`、`isNSFW`、`{?}` 分隔符与 `{username}` 占位符；`manual_gated: true` 的站点（如 Facebook）不发起探测，直接生成带站内搜索链接与 dorks 的 `GATED_MANUAL`。
 - **声明式扩展**：把 YAML/JSON 放进收集器目录即可新增公开 API 收集器，无需改 Ruby 代码或重新安装。
 - **双语且记住选择**：首次交互运行询问中文或 English 并写入 `config.yaml`，之后 CLI、TUI、终端报告与 Markdown 简报都沿用该语言；TUI 设置页可即时切换。
-- **全尺寸自适应 TUI**：完整双栏 → 单栏紧凑 → 极简信息帧三级自适应布局；5 套可即时切换并持久化的配色主题；六边形关联图谱、最近动态详情、实时进度、已确认结果筛选、离线/受阻提示与全键盘操作。
+- **全尺寸自适应 TUI**：完整双栏 → 单栏紧凑 → 极简信息帧三级自适应布局；5 套可即时切换并持久化的配色主题；六边形关联图谱、最近动态详情、实时进度、已确认结果筛选、`/` 实时搜索、`s` 排序、`e` 导出、离线/受阻提示、随内容自适应的快捷键帮助与全键盘操作。
 - **MCP 服务器（LLM 集成）**：`hongling mcp`（或 `mcp/server.rb`）通过 stdio 暴露 8 个工具、7 个资源与 3 个提示词，让 Claude Desktop、Cursor、VS Code 等 LLM 客户端直接调用红绫完成扫描、历史差异、图谱关联与人工核验整理，同时用 `guidance` 约束模型不得把 `GATED_MANUAL` 当成确认结果。
 
 ---
@@ -98,7 +98,7 @@
 
 ![TUI 结果页（中文）](docs/assets/results-zh.png)
 
-结果页顶部是运行编号、种子、新增徽标与上一运行，以及按语言显示的状态计数与筛选器。**默认筛选为「已确认」（仅 FOUND）**，不会把 `GATED_MANUAL`（登录墙/反爬导致的受阻未判定状态，不是发现结果）或数百条 `NOT_FOUND`（站点返回 404/410、用户名未注册的正常否定结果）混进结果列表；按 `f` 依次切换 `已确认 → 受阻未判定 → 未找到 → 错误 → 已跳过 → 全部`（空筛选时仍可继续按 `f` 切走）。左侧结果列表用语义色区分状态；右侧详情展示状态、平台（内部来源统一显示为 `platform`，不再追加旧来源后缀）、链接、类型、置信度条、证据字段、最近动态（最新 5 条，含日期、标题、摘要与链接）、可点击的人工核验 dork 与原始 HTTP 元数据；查看「受阻未判定」会明确说明该项未确认且工具不绕过访问控制，查看「未找到」会说明这是 404 否定结果而非请求失败。`y` 复制当前主链接到剪贴板。
+结果页顶部是运行编号、种子、新增徽标与上一运行，以及按语言显示的状态计数与筛选器。**默认筛选为「已确认」（仅 FOUND）**，不会把 `GATED_MANUAL`（登录墙/反爬导致的受阻未判定状态，不是发现结果）或数百条 `NOT_FOUND`（站点返回 404/410、用户名未注册的正常否定结果）混进结果列表；按 `f` 依次切换 `已确认 → 受阻未判定 → 未找到 → 错误 → 已跳过 → 全部`（空筛选时仍可继续按 `f` 切走）。左侧结果列表用语义色区分状态；右侧详情展示状态、平台（内部来源统一显示为 `platform`，不再追加旧来源后缀）、链接、类型、置信度条、证据字段、最近动态（最新 5 条，含日期、标题、摘要与链接）、可点击的人工核验 dork 与原始 HTTP 元数据；查看「受阻未判定」会明确说明该项未确认且工具不绕过访问控制，查看「未找到」会说明这是 404 否定结果而非请求失败；详情超过一屏时标题栏显示滚动位置（如 `profile · 8/42`）。`y` 复制当前主链接到剪贴板。结果页支持按 `/` 实时搜索（匹配平台、标题、目标、类型、分类、证据与最近动态，支持中文与多关键词，Enter 提交、Esc 取消或清除）、按 `s` 在默认 / 置信度 / 平台排序间循环、按 `e` 直接把当前运行导出为 Markdown + JSON 报告；搜索编辑期间边输入边过滤且保留状态筛选条件。
 
 ### 身份聚类与实体关系
 
@@ -129,7 +129,7 @@
 | 扫描表单（导航模式） | `↑↓`、`Enter`、`Space`、`←→`、`Ctrl+R` | 选择字段；进入编辑/切换开关/点击运行；在分类行用 `←→` 选分类、`Space` 勾选；`Ctrl+R` 直接运行；在文本字段上直接键入可进入编辑 |
 | 编辑模式 | 字符、`Backspace`、`Delete`、`←→`、`Home/End`、`Enter`、`Esc` | 输入/删除文本；保存并退出；取消 |
 | 扫描进行中 | `Esc` | 协作取消扫描；已发现的部分结果仍会保存为 `cancelled` 运行 |
-| 结果页 | `↑↓` / `j k`、`PgUp/PgDn`、`f`、`y`、`Home/End` | 移动列表、滚动详情、循环筛选（已确认 → 受阻未判定 → 未找到 → 错误 → 已跳过 → 全部）、复制链接、跳到首尾 |
+| 结果页 | `↑↓` / `j k`、`PgUp/PgDn`、`f`、`/`、`s`、`e`、`y`、`Esc`、`Home/End` | 移动列表、滚动详情、循环筛选（已确认 → 受阻未判定 → 未找到 → 错误 → 已跳过 → 全部）、实时搜索（Enter 提交 / Esc 取消或清除）、切换排序（默认 / 置信度 / 平台）、导出 Markdown + JSON、复制链接、跳到首尾 |
 | 关系图 | `↑↓` / `j k`、`Home/End`、`PgUp/PgDn` | 在六边形节点间切换选中；跳到首个/最后一个节点；滚动选中节点详情 |
 | 历史页 | `↑↓`、`Enter`、`e` | 选择运行；在结果页打开该运行；导出 Markdown + JSON 到报告目录 |
 | 工具目录 | `↑↓`、`PgUp/PgDn` | 切换分类、滚动工具列表 |
@@ -735,7 +735,7 @@ Claude Desktop / Cursor 配置示例（完整文件见 [`mcp/config/`](mcp/confi
 
 ```bash
 bundle install
-bundle exec rake test          # 全部离线 Minitest：186 个用例、3,495 个断言
+bundle exec rake test          # 全部离线 Minitest：192 个用例、3,621 个断言
 make test-file FILE=test/tui_test.rb
 make lint                      # 对 lib/exe/tools/test 全部 Ruby 文件执行 ruby -c
 make check                     # 语法 + 测试 + gem build
@@ -743,7 +743,7 @@ make preview                   # 用真实 TUI / CLI 渲染器重新生成 docs/
 bundle exec ruby -Ilib exe/hongling --lang en --no-color doctor
 ```
 
-测试覆盖：规范化/种子（含中国大陆与国际电话号码）/配置/语言键一致性、电话号码离线解析与收集器、最近 5 条公开动态抓取与展示、TUI 多尺寸自适应布局与配色主题切换、SQLite 存储与生命周期、HTTP 客户端（本地 WEBrick 服务器验证重定向、重试、Retry-After、超时、截断、缓存、离线/过期、取消）、统一平台清单 `platforms.yaml` 的加载/深度合并/校验与用户覆盖、Facebook `manual_gated`、`GenericPlatform` 三种策略、Sherlock 加载与三种判定、WAF 门禁、`{?}` 展开、声明式收集器、10 个中国平台状态机、OSINT Framework 目录、RDAP/DNS/CT/HostSearch/OTX/Wayback/GitHub/GitLab/Gitee/包注册表/邮件 DNS/邮箱格式/HIBP/Gravatar、IP/ASN 情报与托管分类、图谱关联、差异对比、真实流水线（含两轮升级/降级差异与子域名解析到 IP 的链路）、JSON/CSV/Markdown/终端报告、全部 CLI 子命令（包括从预填 SQLite 缓存离线完成端到端扫描并导出报告）、TUI 帧几何与全部页面交互；MCP 服务器另有独立测试文件 `test/mcp_test.rb`，覆盖协议握手、工具/资源/提示词、预填缓存的离线端到端扫描与独立 `mcp/server.rb` 子进程。TUI 另外在伪终端中做过真实按键冒烟测试。
+测试覆盖：规范化/种子（含中国大陆与国际电话号码）/配置/语言键一致性、电话号码离线解析与收集器、最近 5 条公开动态抓取与展示、TUI 多尺寸自适应布局与配色主题切换、SQLite 存储与生命周期、HTTP 客户端（本地 WEBrick 服务器验证重定向、重试、Retry-After、超时、截断、缓存、离线/过期、取消）、统一平台清单 `platforms.yaml` 的加载/深度合并/校验与用户覆盖、Facebook `manual_gated`、`GenericPlatform` 三种策略、Sherlock 加载与三种判定、WAF 门禁、`{?}` 展开、声明式收集器、10 个中国平台状态机、OSINT Framework 目录、RDAP/DNS/CT/HostSearch/OTX/Wayback/GitHub/GitLab/Gitee/包注册表/邮件 DNS/邮箱格式/HIBP/Gravatar、IP/ASN 情报与托管分类、图谱关联、差异对比、真实流水线（含两轮升级/降级差异与子域名解析到 IP 的链路）、JSON/CSV/Markdown/终端报告、全部 CLI 子命令（包括从预填 SQLite 缓存离线完成端到端扫描并导出报告）、TUI 帧几何与全部页面交互（含结果实时搜索、排序、导出与完整快捷键帮助）；MCP 服务器另有独立测试文件 `test/mcp_test.rb`，覆盖协议握手、工具/资源/提示词、预填缓存的离线端到端扫描与独立 `mcp/server.rb` 子进程。TUI 另外在伪终端中做过真实按键冒烟测试。
 
 ---
 

@@ -16,6 +16,8 @@ module HongLing
       # 结果页默认只展示已确认的 FOUND；GATED_MANUAL 只是被登录墙/反爬拦截的未判定状态，
       # 不是发现结果，必须按 f 单独查看，更不与 FOUND 混在一起计数。
       STATUS_FILTERS = ["FOUND", "GATED_MANUAL", "NOT_FOUND", "ERROR", "SKIPPED", nil].freeze
+      # 结果页排序方式：默认保持收集器顺序，另可按置信度或平台名排序。
+      RESULT_SORTS = %i[default confidence platform].freeze
       CATEGORIES = Collectors::CATEGORIES
       SPINNER = %w[⠋ ⠙ ⠹ ⠸ ⠼ ⠴ ⠦ ⠧ ⠇ ⠏].freeze
       # 关系图六边形画布的外环节点选择优先级：先保证实体类型有代表性，再按连接数补齐。
@@ -41,7 +43,8 @@ module HongLing
                   :detail_scroll, :graph_scroll, :graph_cursor, :form_inputs, :categories, :category_cursor, :toggles,
                   :form_cursor, :editing, :edit_buffer, :edit_cursor, :scanning, :scan_status, :scan_error,
                   :phase_stage, :phase_total, :tasks_done, :live_results, :live_counts, :current_run_id,
-                  :spinner_index, :settings_cursor, :settings_editing, :catalog_cursor, :catalog_tool_scroll
+                  :spinner_index, :settings_cursor, :settings_editing, :catalog_cursor, :catalog_tool_scroll,
+                  :result_query, :searching, :search_buffer, :search_cursor, :result_sort_index
 
       def initialize(config:, workspace:, lang: "en", env: ENV, cols: 108, rows: 32)
         @config = config
@@ -125,6 +128,11 @@ module HongLing
         @filter_index = 0
         @result_cursor = 0
         @detail_scroll = 0
+        @result_query = ""
+        @searching = false
+        @search_buffer = +""
+        @search_cursor = 0
+        @result_sort_index = 0
       end
 
       def t(key, vars = {})
@@ -181,6 +189,11 @@ module HongLing
         @filter_index = 0
         @result_cursor = 0
         @detail_scroll = 0
+        @result_query = ""
+        @searching = false
+        @search_buffer = +""
+        @search_cursor = 0
+        @result_sort_index = 0
         @graph_scroll = 0
         @graph_cursor = 0
         @current_run_id = outcome.run.id if outcome
@@ -207,6 +220,11 @@ module HongLing
 
         if @editing || @settings_editing
           handle_edit_key(key, raw)
+          return
+        end
+
+        if @searching
+          handle_search_key(key, raw)
           return
         end
 
@@ -427,12 +445,49 @@ module HongLing
         end
       end
 
-      # 当前筛选条件下的结果列表与选中项。
+      # 当前状态筛选、搜索关键词与排序方式共同决定的结果列表。
+      # 搜索编辑期间直接使用未提交的 search_buffer，实现边输入边过滤。
       def filtered_results
         return [] unless @outcome
 
         filter = STATUS_FILTERS[@filter_index]
-        filter.nil? ? @outcome.results : @outcome.results.select { |result| result.status == filter }
+        results = filter.nil? ? @outcome.results : @outcome.results.select { |result| result.status == filter }
+        query = (@searching ? @search_buffer : @result_query).to_s.strip.downcase
+        unless query.empty?
+          tokens = query.split(/\s+/)
+          results = results.select do |result|
+            haystack = result_search_haystack(result)
+            tokens.all? { |token| haystack.include?(token) }
+          end
+        end
+        sort_results(results)
+      end
+
+      # 搜索匹配平台、来源、标题、目标、类型、分类、状态、人工核验原因、dork 与最近动态文本。
+      def result_search_haystack(result)
+        evidence = result.evidence.is_a?(Hash) ? result.evidence : {}
+        evidence_values = evidence.reject { |key, _value| key.to_s == "recent_posts" }.values
+        recent_posts = Array(evidence["recent_posts"]).flat_map do |post|
+          post.is_a?(Hash) ? [post["title"], post["summary"], post["platform"]] : [post]
+        end
+        dorks = Array(result.dorks).flat_map { |dork| dork.is_a?(Hash) ? [dork["label"], dork["url"], dork["engine"]] : [dork] }
+        localized_status = t("tui.status.#{result.status.to_s.downcase}")
+        [
+          result.status, localized_status, result.platform, result.source, result.kind, result.category,
+          result.target_type, result.target_value, result.title, result.snippet, result.primary_link,
+          evidence["gate_reason"], *evidence_values, *recent_posts, *dorks
+        ].compact.join(" ").downcase
+      end
+
+      def sort_results(results)
+        case RESULT_SORTS[@result_sort_index]
+        when :confidence
+          results.sort_by { |result| [-result.confidence.to_f, result.platform.to_s.downcase, result.title.to_s.downcase] }
+        when :platform
+          results.sort_by { |result| [result.platform.to_s.downcase, result.target_value.to_s.downcase, -result.confidence.to_f, result.title.to_s.downcase] }
+        else
+          results
+        end
       end
 
       def selected_result
@@ -521,6 +576,19 @@ module HongLing
         adopt_outcome(outcome, switch: true)
       rescue StandardError => e
         set_flash(localize_error(e), :error)
+      end
+
+      def export_current_run
+        unless @outcome
+          set_flash(t("tui.results.toast.export_failed", message: "no investigation loaded"), :warn)
+          return
+        end
+        written = Report::Exporter.new(catalog: @catalog).export(@outcome, formats: %w[md json], out_dir: @config.reports_dir)
+        @outcome.reports = written if @outcome.respond_to?(:reports=)
+        files = written.values.map { |path| File.basename(path) }.join(", ")
+        set_flash(t("tui.results.toast.exported", files: files), :ok)
+      rescue StandardError => e
+        set_flash(t("tui.results.toast.export_failed", message: e.message), :error)
       end
 
       def export_selected_run
@@ -750,6 +818,21 @@ module HongLing
       end
 
       def handle_results_key(key)
+        case key
+        when "/"
+          start_result_search if @outcome
+          return
+        when "s"
+          cycle_result_sort
+          return
+        when "e"
+          export_current_run
+          return
+        when :esc
+          clear_result_query
+          return
+        end
+
         list = filtered_results
         # 空筛选（例如 SKIPPED）时仍允许用 f 继续切换筛选，否则用户会被困在空列表里。
         return if list.empty? && !%i[pgup pgdn].include?(key) && key != "f"
@@ -782,6 +865,82 @@ module HongLing
         when "y"
           copy_selected_link
         end
+      end
+
+      # 进入结果搜索：把已有搜索词放进编辑缓冲并定位到末尾；输入时实时过滤结果列表。
+      def start_result_search
+        @searching = true
+        @search_buffer = @result_query.to_s.dup
+        @search_cursor = @search_buffer.chars.length
+      end
+
+      def handle_search_key(key, raw)
+        changed = false
+        case key
+        when :esc
+          @searching = false
+          @search_buffer = +""
+          @search_cursor = 0
+        when :enter
+          @result_query = @search_buffer.to_s.strip
+          @searching = false
+          @search_buffer = +""
+          @search_cursor = 0
+          @result_cursor = 0
+          @detail_scroll = 0
+        when :backspace
+          if @search_cursor.positive?
+            @search_buffer = @search_buffer.chars.tap { |chars| chars.delete_at(@search_cursor - 1) }.join
+            @search_cursor -= 1
+            changed = true
+          end
+        when :delete
+          chars = @search_buffer.chars
+          if @search_cursor < chars.length
+            chars.delete_at(@search_cursor)
+            @search_buffer = chars.join
+            changed = true
+          end
+        when :left
+          @search_cursor = [@search_cursor - 1, 0].max
+        when :right
+          @search_cursor = [@search_cursor + 1, @search_buffer.chars.length].min
+        when :home
+          @search_cursor = 0
+        when :end
+          @search_cursor = @search_buffer.chars.length
+        else
+          if printable?(raw)
+            chars = @search_buffer.chars
+            chars.insert(@search_cursor, raw)
+            @search_buffer = chars.join
+            @search_cursor += raw.to_s.length
+            changed = true
+          end
+        end
+        if changed
+          @result_cursor = 0
+          @detail_scroll = 0
+        end
+      end
+
+      def clear_result_query
+        return if @result_query.to_s.empty? && !@searching
+
+        @result_query = ""
+        @search_buffer = +""
+        @search_cursor = 0
+        @searching = false
+        @result_cursor = 0
+        @detail_scroll = 0
+      end
+
+      def cycle_result_sort
+        @result_sort_index = (@result_sort_index + 1) % RESULT_SORTS.length
+        @result_cursor = 0
+        @detail_scroll = 0
+        sort_key = RESULT_SORTS[@result_sort_index]
+        set_flash(t("tui.results.sort.changed", sort: t("tui.results.sort.#{sort_key}")), :ok)
       end
 
       def handle_graph_key(key)
