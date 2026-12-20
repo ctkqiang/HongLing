@@ -606,6 +606,65 @@ class TuiRendererTest < Minitest::Test
     end
   end
 
+  def test_termux_friendly_medium_dual_column_and_tall_compact_layouts
+    with_tmpdir do |dir|
+      # 76×57 是手机终端常见的宽高组合：使用完整双栏、精简页头与全部六个页签，不再退化成巨大空白表单。
+      model, ws, = new_model(dir, cols: 76, rows: 57, lang: "zh")
+      model.form_inputs[:username] = "ctkqiang"
+      frame = render_frame(model, cols: 76, rows: 57)
+      assert_frame_geometry(frame, 76, 57)
+      plain = strip_ansi(frame)
+      %w[1\ 扫描 2\ 结果 3\ 关系图 4\ 历史 5\ 工具目录 6\ 设置].each do |tab|
+        assert_includes plain, tab
+      end
+      assert_includes plain, "新建被动调查"
+      assert_includes plain, "范围与行动安全"
+      assert_includes plain, "中国平台处理器"
+      assert_includes plain, "OSINT Framework 工具"
+      refute_includes plain, "Tab 切换 · ? 帮助"
+      category_rows = plain.split(/\r?\n/).select { |line| line.include?("✓ 用户名 / 社交") || line.include?("✓ 邮箱元数据") || line.include?("✓ 电话号码") }
+      assert_operator category_rows.length, :>=, 2
+      category_rows.each { |line| refute_includes line, "…", "medium layout category label should not be ellipsized: #{line}" }
+
+      model.adopt_outcome(demo_outcome(lang: "zh"))
+      result_frame = render_frame(model, cols: 76, rows: 57)
+      assert_frame_geometry(result_frame, 76, 57)
+      result_plain = strip_ansi(result_frame)
+      assert_includes result_plain, "已找到 3"
+      assert_includes result_plain, "受阻 2"
+      assert_includes result_plain, "未找到 1"
+      assert_includes result_plain, "错误 1"
+      assert_includes result_plain, "‹ 已确认 ›"
+      assert_includes result_plain, "3/7"
+      assert_includes result_plain, "结果详情"
+      refute_includes result_plain, "✖…"
+
+      # 50×40 竖屏紧凑布局：表单下方展示范围与工作区摘要卡，避免大片空白，提示完整换行。
+      compact, compact_ws, = new_model(File.join(dir, "compact"), cols: 50, rows: 40, lang: "zh")
+      compact.form_inputs[:username] = "ctkqiang"
+      compact_frame = render_frame(compact)
+      assert_frame_geometry(compact_frame, 50, 40)
+      compact_plain = strip_ansi(compact_frame)
+      assert_includes compact_plain, "范围与工作区"
+      assert_includes compact_plain, "中国平台处理器: 10"
+      assert_includes compact_plain, "OSINT Framework 工具: 1170"
+      assert_includes compact_plain, "仅查询公开来源"
+      hint_lines = compact_plain.split(/\r?\n/).select { |line| line.include?("编辑文本或切换选项") }
+      refute_empty hint_lines
+      hint_lines.each { |line| refute_includes line, "…" }
+
+      # 40 列窄屏上七个分类芯片自动改为单列，长标签不再被截断。
+      narrow, narrow_ws, = new_model(File.join(dir, "narrow"), cols: 40, rows: 34, lang: "en")
+      narrow_plain = strip_ansi(render_frame(narrow))
+      assert_includes narrow_plain, "✓ Email metadata"
+      assert_includes narrow_plain, "✓ Phone numbers"
+      assert_includes narrow_plain, "✓ Domain & DNS"
+      compact_ws.close
+      narrow_ws.close
+      ws.close
+    end
+  end
+
   def test_theme_setting_cycles_palette_immediately_and_persists
     with_tmpdir do |dir|
       model, ws, config = new_model(dir)

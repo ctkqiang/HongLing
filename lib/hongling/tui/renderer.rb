@@ -70,7 +70,9 @@ module HongLing
         }
       }.freeze
 
-      MIN_COLS = 92
+      # 完整双栏布局在 72 列即可使用，覆盖 Termux 等窄终端常见的 76～90 列窗口；
+      # 更窄的窗口或高度不足 28 行时退回单栏紧凑布局。
+      MIN_COLS = 72
       MIN_ROWS = 28
       COMPACT_MIN_COLS = 36
       COMPACT_MIN_ROWS = 10
@@ -188,29 +190,78 @@ module HongLing
       def render_scan_compact(body_h)
         return progress_box(body_h, @cols) if @model.scanning
 
+        inner_w = @cols - 4
+        entries = compact_form_entries(inner_w)
+        hint_lines = wrap_text(t("tui.scan.hint"), inner_w)
+        natural_h = entries.length + 1 + hint_lines.length
+        # 高而窄的屏幕（如竖屏 Termux）在表单下方增加范围与工作区信息卡，避免整屏大片空白；
+        # 高度不足以完整显示表单时仍使用滚动表单，保持焦点控件可见。
+        if body_h >= natural_h + 2 + 8
+          form_lines = build_compact_form_lines(inner_w, natural_h)
+          form_h = form_lines.length + 2
+          info_h = body_h - form_h - 1
+          info_lines = compact_scan_info_lines(inner_w, [info_h - 2, 1].max)
+          out = box(title: t("tui.scan.form_title"), width: @cols, height: form_h, lines: form_lines, active: true, bg: SURFACE)
+          out << ""
+          out.concat(box(title: t("tui.scan.compact_context_title"), width: @cols, height: info_h, lines: info_lines, bg: SURFACE))
+          return out.first(body_h)
+        end
+
         inner_h = [body_h - 2, 1].max
-        lines = build_compact_form_lines(@cols - 4, inner_h)
+        lines = build_compact_form_lines(inner_w, inner_h)
         box(title: t("tui.scan.form_title"), width: @cols, height: body_h, lines: lines, active: true, bg: SURFACE)
       end
 
-      def build_compact_form_lines(inner_w, max_h)
+      def compact_form_entries(inner_w)
         label_w = [18, [inner_w / 3, 8].max].max
         entries = []
         Model::FORM_FIELDS.each_with_index { |field, index| entries << [form_field_line(field, index, inner_w, label_w), index] }
         form_category_lines(inner_w).each { |line| entries << [line, Model::FORM_CATEGORIES_INDEX] }
         Model::FORM_TOGGLES.each { |slot, key| entries << [form_toggle_line(slot, key, inner_w), slot] }
         entries << [form_run_line(inner_w), FORM_RUN_INDEX]
+        entries
+      end
+
+      def build_compact_form_lines(inner_w, max_h)
+        entries = compact_form_entries(inner_w)
         focus = entries.index { |_line, owner| owner == @model.form_cursor } || 0
         if entries.length <= max_h
           lines = entries.map(&:first)
-          if lines.length + 2 <= max_h
+          hint_lines = wrap_text(t("tui.scan.hint"), inner_w).map { |part| fit(sgr(part, fg: MUTED), inner_w) }
+          available = max_h - lines.length
+          if available >= 2
             lines << ""
-            lines << fit(sgr(t("tui.scan.hint"), fg: MUTED), inner_w)
+            lines.concat(hint_lines.first(available - 1))
           end
           return lines.first(max_h)
         end
         start = [[focus - max_h / 2, 0].max, [entries.length - max_h, 0].max].min
         entries[start, max_h].to_a.map(&:first)
+      end
+
+      # 竖屏紧凑布局下的范围与工作区摘要：把安全边界与关键统计压缩成几行可读提示。
+      def compact_scan_info_lines(inner_w, max_h)
+        lines = []
+        [1, 2, 3].each do |index|
+          wrap_text(t("tui.scan.side.scope_#{index}"), [inner_w - 4, 1].max).each_with_index do |part, idx|
+            prefix = idx.zero? ? "◆ " : "  "
+            lines << sgr("#{prefix}#{part}", fg: TEXT)
+          end
+        end
+        lines << ""
+        proxy = @model.config.proxy ? @model.config.proxy.to_s : t("tui.scan.side.proxy_none")
+        pairs = [
+          [t("tui.scan.side.cached"), "#{@model.stats[:cache_entries].to_i} (#{format_bytes(@model.stats[:cache_bytes].to_i)})"],
+          [t("tui.scan.side.runs"), @model.stats[:runs].to_i.to_s],
+          [t("tui.scan.side.global_sites"), (@model.manifest ? @model.manifest.size : "—").to_s],
+          [t("tui.scan.side.cn_platforms"), @model.cn_platforms.length.to_s],
+          [t("tui.scan.side.framework_tools"), (@model.catalog ? @model.catalog.tools.length : "—").to_s],
+          [t("tui.scan.side.proxy"), proxy]
+        ]
+        pairs.each do |label, value|
+          wrap_text("#{label}: #{value}", [inner_w - 2, 1].max).each { |part| lines << sgr("  #{part}", fg: MUTED) }
+        end
+        lines.first(max_h)
       end
 
       def render_results_compact(body_h)
@@ -223,7 +274,7 @@ module HongLing
         filter = filter_label(Model::STATUS_FILTERS[@model.filter_index])
         fixed = []
         fixed << fit(" #{sgr(t('tui.results.header.filter'), fg: MUTED)} #{sgr("‹ #{filter} ›", fg: CYAN, bold: true)}  #{sgr(t('tui.results.count', shown: list.length, total: outcome.results.length), fg: MUTED)}", @cols)
-        fixed << fit(" #{summary_chips(counts, offline_misses: misses)}", @cols)
+        fixed << fit(" #{summary_chips(counts, offline_misses: misses, short: true)}", @cols)
         if results_search_active?
           fixed << results_toolbar_line(@cols)
         elsif misses.positive? && body_h - fixed.length >= 8
@@ -422,12 +473,22 @@ module HongLing
         text.to_s.split(/\s+/).each do |word|
           next if word.empty?
 
-          if visible_width(word) > width
-            lines << current unless current.empty?
-            current = +""
+          wide_word = word.each_char.any? { |char| UI::Theme.char_width(char) == 2 }
+          if visible_width(word) > width || (wide_word && !current.empty? && visible_width("#{current} #{word}") > width)
+            # 中文长句没有空格，按字符折行；若当前行已有英文单词，先把中文开头填入剩余宽度，
+            # 避免出现一行只有 "Enter"、下一行才开始中文的碎片化断行。
+            unless current.empty?
+              candidate = "#{current} "
+              if visible_width(candidate) < width
+                current = candidate
+              else
+                lines << current
+                current = +""
+              end
+            end
             word.each_char do |char|
               if visible_width(current + char) > width
-                lines << current
+                lines << current unless current.empty?
                 current = char.dup
               else
                 current << char
@@ -574,7 +635,11 @@ module HongLing
       end
 
       def render_header
-        brand_left = "#{sgr('▌▌▌▌▌', fg: RED, bold: true)} #{sgr('红绫', fg: GOLD, bold: true)} #{sgr('//', fg: RED, bold: true)} #{sgr('HONGLING', fg: TEXT, bold: true)}  #{sgr(t('app.tagline'), fg: MUTED)}"
+        # 72～95 列的中等宽度终端省略长副标题和冗长统计，保留品牌、状态胶囊与全部页签，
+        # 让 Termux/手机终端在双栏布局下也能完整看到 1～6 号页签。
+        medium = @cols < 96
+        brand = "#{sgr('▌▌▌▌▌', fg: RED, bold: true)} #{sgr('红绫', fg: GOLD, bold: true)} #{sgr('//', fg: RED, bold: true)} #{sgr('HONGLING', fg: TEXT, bold: true)}"
+        brand_left = medium ? brand : "#{brand}  #{sgr(t('app.tagline'), fg: MUTED)}"
         lang_pill = sgr(" #{t("tui.pill.#{@model.lang}")} ", fg: BG, bg: TEXT, bold: true)
         passive_pill = sgr(" #{t('tui.pill.passive')} ", fg: TEXT, bg: RED, bold: true)
         proxy_pill = if @model.config.proxy
@@ -597,7 +662,11 @@ module HongLing
         tool_count = @model.catalog ? @model.catalog.tools.length : 0
         mode_pill = @model.toggles[:offline] ? t("tui.pill.offline") : t("tui.pill.live")
         status_dot = sgr("●", fg: @model.toggles[:offline] ? AMBER : GREEN, bold: true)
-        right_info = "#{status_dot} #{sgr(t("tui.header.stats", mode: mode_pill, global: global_count, cn: cn_count, tools: tool_count), fg: MUTED)}"
+        right_info = if medium
+                       "#{status_dot} #{sgr(mode_pill, fg: MUTED)}"
+                     else
+                       "#{status_dot} #{sgr(t("tui.header.stats", mode: mode_pill, global: global_count, cn: cn_count, tools: tool_count), fg: MUTED)}"
+                     end
         line2 = left_right(" #{tabs}", right_info, @cols)
 
         accent = [@cols, 12].min
@@ -848,17 +917,20 @@ module HongLing
         active_row = @model.form_cursor == Model::FORM_CATEGORIES_INDEX && !@model.scanning
         prefix = active_row ? sgr("▸ ", fg: RED, bold: true) : "  "
         lines = ["#{prefix}#{sgr(t('tui.scan.field.categories'), fg: active_row ? GOLD : MUTED, bold: active_row)}"]
-        # 预留两列前缀与中间分隔空格：2 * (chip 文本宽 + 2 边距) + 1 间隔 + 2 缩进 <= inner_w，
-        # 避免最后一个字符被 fit 截断成省略号。
-        chip_w = [((inner_w - 5) / 2), 8].max
-        Collectors::CATEGORIES.each_slice(2).with_index do |slice, row_index|
+        # 每个芯片占 chip_w 列（含两侧空格），两列时 2 缩进 + 2*chip_w + 1 间隔 <= inner_w；
+        # 只有当前语言下最长分类名能完整放入两列时才用两列，否则改用单列，避免截断中文/英文标签。
+        labels = Collectors::CATEGORIES.map { |category| "✓ #{t("tui.scan.cat.#{category}")}" }
+        max_label_w = labels.map { |label| visible_width(label) }.max
+        two_col_w = (inner_w - 3) / 2
+        columns = two_col_w - 2 >= max_label_w ? 2 : 1
+        chip_w = [((inner_w - (columns + 1)) / columns), 8].max
+        Collectors::CATEGORIES.each_slice(columns).with_index do |slice, row_index|
           cells = slice.each_with_index.map do |category, col_index|
-            index = row_index * 2 + col_index
+            index = row_index * columns + col_index
             selected = @model.categories.include?(category)
             focused = active_row && @model.category_cursor == index
             mark = selected ? "✓" : "○"
-            text = " #{mark} #{t("tui.scan.cat.#{category}")}"
-            text = fit(text, chip_w - 1)
+            text = fit("#{mark} #{t("tui.scan.cat.#{category}")}", chip_w - 2)
             if focused
               sgr(" #{text} ", fg: BG, bg: GOLD, bold: true)
             elsif selected
@@ -867,7 +939,7 @@ module HongLing
               sgr(" #{text} ", fg: MUTED, bg: SURFACE_ALT)
             end
           end
-          cells << pane_line(SURFACE, " " * (chip_w + 1)) while cells.length < 2
+          cells << pane_line(SURFACE, " " * chip_w) while cells.length < columns
           lines << fit("  #{cells.join(' ')}", inner_w)
         end
         lines
@@ -954,37 +1026,46 @@ module HongLing
       end
 
       def idle_right_column(body_h, width)
-        scope_h = 8
-        work_h = 9
-        latest_h = [body_h - scope_h - 1 - work_h - 1, 5].max
+        inner_w = width - 4
         scope_lines = []
         [1, 2, 3].each do |index|
-          wrap_text(t("tui.scan.side.scope_#{index}"), width - 4 - 2).each_with_index do |part, idx|
+          wrap_text(t("tui.scan.side.scope_#{index}"), [inner_w - 2, 1].max).each_with_index do |part, idx|
             prefix = idx.zero? ? sgr("◆ ", fg: RED, bold: true) : "  "
-            scope_lines << fit("#{prefix}#{sgr(part, fg: TEXT)}", width - 4)
+            scope_lines << fit("#{prefix}#{sgr(part, fg: TEXT)}", inner_w)
           end
         end
+        scope_h = scope_lines.length + 2
         scope_box = box(title: t("tui.scan.side.scope_title"), width: width, height: scope_h, lines: scope_lines, bg: SURFACE)
 
-        work_lines = []
-        label_w = [24, (width - 4) / 2].min
-        proxy_text = @model.config.proxy ? fit(@model.config.proxy, 24) : t("tui.scan.side.proxy_none")
+        proxy_value = @model.config.proxy ? @model.config.proxy.to_s : t("tui.scan.side.proxy_none")
         pairs = [
           [t("tui.scan.side.cached"), "#{@model.stats[:cache_entries].to_i} (#{format_bytes(@model.stats[:cache_bytes].to_i)})"],
           [t("tui.scan.side.runs"), @model.stats[:runs].to_i.to_s],
           [t("tui.scan.side.global_sites"), (@model.manifest ? @model.manifest.size : "—").to_s],
           [t("tui.scan.side.cn_platforms"), @model.cn_platforms.length.to_s],
           [t("tui.scan.side.framework_tools"), (@model.catalog ? @model.catalog.tools.length : "—").to_s],
-          [t("tui.scan.side.proxy"), proxy_text]
+          [t("tui.scan.side.proxy"), proxy_value]
         ]
-        pairs.each do |label, value|
-          work_lines << fit("#{sgr(fit(label, label_w), fg: MUTED)} #{sgr(value, fg: TEXT, bold: true)}", width - 4)
+        # 宽布局对齐数值列；窄双栏（如 72～80 列）按每行自然宽度排版，让
+        # "China platform handlers 10" 这类长标签短数值的组合仍能完整显示。
+        max_label_w = pairs.map { |label, _value| visible_width(label) }.max
+        max_value_w = pairs.map { |_label, value| visible_width(value) }.max
+        aligned = max_label_w + 1 + max_value_w <= inner_w
+        work_lines = pairs.map do |label, value|
+          label_cell = if aligned
+                         fit(label, max_label_w)
+                       else
+                         fit(label, [inner_w - 1 - visible_width(value), 1].max)
+                       end
+          value_cell = fit(value, [inner_w - visible_width(label_cell) - 1, 1].max)
+          fit("#{sgr(label_cell, fg: MUTED)} #{sgr(value_cell, fg: TEXT, bold: true)}", inner_w)
         end
+        work_h = work_lines.length + 2
         work_box = box(title: t("tui.scan.side.workspace_title"), width: width, height: work_h, lines: work_lines, bg: SURFACE)
 
         latest_lines = []
         latest = @model.stats[:latest_run]
-        inner_w = width - 4
+        latest_h = [body_h - scope_h - 1 - work_h - 1, 5].max
         if latest
           status_color_run, icon = run_status_style(latest.status)
           latest_lines << fit("#{sgr(icon, fg: status_color_run, bold: true)} #{sgr(latest.id, fg: GOLD, bold: true)}", inner_w)
@@ -1014,19 +1095,21 @@ module HongLing
         end
       end
 
-      def summary_chips(counts, offline_misses: 0)
+      def summary_chips(counts, offline_misses: 0, short: false)
+        label = lambda { |status| status_label(status, short: short) }
         chips = [
-          sgr("● #{status_label('FOUND')} #{counts['found']}", fg: GREEN, bold: true),
-          sgr("◐ #{status_label('GATED_MANUAL')} #{counts['gated_manual']}", fg: AMBER, bold: true),
-          sgr("○ #{status_label('NOT_FOUND')} #{counts['not_found']}", fg: MUTED, bold: true)
+          sgr("● #{label.call('FOUND')} #{counts['found']}", fg: GREEN, bold: true),
+          sgr("◐ #{label.call('GATED_MANUAL')} #{counts['gated_manual']}", fg: AMBER, bold: true),
+          sgr("○ #{label.call('NOT_FOUND')} #{counts['not_found']}", fg: MUTED, bold: true)
         ]
         if offline_misses.positive?
           chips << sgr("⊘ #{t('tui.status.offline_miss')} #{offline_misses}", fg: AMBER, bold: true)
-          chips << sgr("✖ #{status_label('ERROR')} #{[counts['error'].to_i - offline_misses, 0].max}", fg: ERROR_RED, bold: true)
+          chips << sgr("✖ #{label.call('ERROR')} #{[counts['error'].to_i - offline_misses, 0].max}", fg: ERROR_RED, bold: true)
         else
-          chips << sgr("✖ #{status_label('ERROR')} #{counts['error']}", fg: ERROR_RED, bold: true)
+          chips << sgr("✖ #{label.call('ERROR')} #{counts['error']}", fg: ERROR_RED, bold: true)
         end
-        chips << sgr("– #{status_label('SKIPPED')} #{counts['skipped']}", fg: MUTED)
+        # 窄屏/紧凑布局下省略为 0 的 SKIPPED 以腾出宽度，非零时仍然完整显示。
+        chips << sgr("– #{label.call('SKIPPED')} #{counts['skipped']}", fg: MUTED) unless short && counts["skipped"].to_i.zero?
         chips.join("  ")
       end
 
@@ -1044,8 +1127,12 @@ module HongLing
         total_results = outcome.results.length
         list = @model.filtered_results
         misses = @model.offline_cache_miss_count(outcome)
-        top2 = left_right(" #{summary_chips(counts, offline_misses: misses)}",
-                          "#{sgr(t('tui.results.header.filter'), fg: MUTED)} #{sgr("‹ #{filter_name} ›", fg: CYAN, bold: true)}  #{sgr(t('tui.results.count', shown: list.length, total: total_results), fg: MUTED)} ", @cols)
+        filter_right = if @cols < 90
+                         "#{sgr("‹ #{filter_name} ›", fg: CYAN, bold: true)}  #{sgr("#{list.length}/#{total_results}", fg: MUTED)} "
+                       else
+                         "#{sgr(t('tui.results.header.filter'), fg: MUTED)} #{sgr("‹ #{filter_name} ›", fg: CYAN, bold: true)}  #{sgr(t('tui.results.count', shown: list.length, total: total_results), fg: MUTED)} "
+                       end
+        top2 = left_right(" #{summary_chips(counts, offline_misses: misses, short: @cols < 96)}", filter_right, @cols)
 
         panes_h = body_h - 3
         left_w = [[(@cols * 0.50).round, 42].max, 60].min
@@ -1096,8 +1183,9 @@ module HongLing
           scroll_pos = [@model.detail_scroll, [all_detail.length - detail_h, 0].max].min
           detail_extra = "#{selected.kind} · #{scroll_pos + 1}/#{all_detail.length}"
         end
+        # 极窄双栏（右侧不足 36 列）省略详情标题栏的附加标签，优先完整显示 "Finding detail / 结果详情"。
         right_box = box(title: t("tui.results.detail_title"), width: right_w, height: panes_h, lines: detail_lines, bg: SURFACE,
-                        extra: detail_extra)
+                        extra: right_w >= 36 ? detail_extra : nil)
         third_line = if results_search_active?
                        results_toolbar_line(@cols)
                      elsif misses.positive?
@@ -1151,7 +1239,10 @@ module HongLing
         icon = offline_miss ? "⊘" : status_icon(result.status)
         platform = result.platform.to_s.empty? ? result.source.to_s : result.platform.to_s
         prefix = selected ? sgr("▸ ", fg: RED, bold: true) : "  "
-        body = "#{sgr(icon, fg: color, bold: true)} #{sgr(fit(platform, 17), fg: selected ? TEXT : CYAN, bold: selected)} #{sgr(fit(result.target_value, 15), fg: MUTED)} #{sgr(result.title, fg: selected ? TEXT : TEXT, bold: selected)}"
+        # 窄双栏列表只有约 36～40 列时缩短平台与目标列，把空间留给标题而不是让标题只剩省略号。
+        platform_w = width >= 48 ? 17 : 12
+        target_w = width >= 48 ? 15 : 8
+        body = "#{sgr(icon, fg: color, bold: true)} #{sgr(fit(platform, platform_w), fg: selected ? TEXT : CYAN, bold: selected)} #{sgr(fit(result.target_value, target_w), fg: MUTED)} #{sgr(result.title, fg: selected ? TEXT : TEXT, bold: selected)}"
         line = fit("#{prefix}#{body}", width)
         selected ? pane_line(SELECTED_BG, line) : line
       end

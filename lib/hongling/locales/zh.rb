@@ -438,6 +438,7 @@ module HongLing
       "tui.footer.help" => "按任意键关闭帮助",
       "tui.footer.quitting" => "正在取消进行中的任务并退出控制台…",
       "tui.scan.form_title" => "新建被动调查",
+      "tui.scan.compact_context_title" => "范围与工作区",
       "tui.scan.field.username" => "用户名 / 账号",
       "tui.scan.field.domain" => "域名（可选）",
       "tui.scan.field.email" => "邮箱（可选）",

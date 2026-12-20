@@ -53,7 +53,8 @@
 
 - 报告与界面清理内部来源名：`SiteCollector` 与平台处理器统一输出 `source/subcategory = platform`，`Result` 在加载旧记录时自动把 `sherlock` / `cn_social` / `chinese_social` 归一化为 `platform` 并重算旧指纹；Markdown、终端、CSV、JSON 报告与 TUI 不再显示 `(sherlock)` 或 `(cn_social)` 后缀，运行 options 导出改为 `platform_handlers` / `global_platforms`；OSINT Framework 的下一步推荐过滤掉 Sherlock 条目；CLI/MCP 输出字段改为 `platform_handlers` / `platform_handlers_count` / `global_platforms`（MCP 旧参数 `cn_social` / `global_social` 仍兼容），帮助与收集器描述去掉上游名称。
 
-- TUI 自适应布局与主题系统：完整双栏布局要求 ≥ 92×28；窄屏或小窗口自动切换单栏紧凑布局（紧凑标题栏、可滚动表单、列表/详情上下排列、六边形图谱自适应缩放，最低 36×10 仍可用），极小窗口输出极简信息帧而不是“终端窗口过小”报错。新增 5 套配色主题 `crimson` / `matrix` / `amber` / `ice` / `mono`，在设置页用 `←/→` 即时切换并持久化到 `ui.theme`（`hongling config set ui.theme matrix` 同样生效）；新增自适应尺寸与主题切换测试。
+- TUI 自适应布局与主题系统：完整双栏布局要求调整为 ≥ 72×28（72–95 列使用精简页头，隐藏长副标题与冗长统计但保留全部 1–6 号页签）；窄屏或小窗口自动切换单栏紧凑布局（紧凑标题栏、可滚动表单、列表/详情上下排列、六边形图谱自适应缩放，最低 36×10 仍可用），极小窗口输出极简信息帧而不是“终端窗口过小”报错。新增 5 套配色主题 `crimson` / `matrix` / `amber` / `ice` / `mono`，在设置页用 `←/→` 即时切换并持久化到 `ui.theme`（`hongling config set ui.theme matrix` 同样生效）；新增自适应尺寸与主题切换测试。
+- Termux / 窄终端适配改进：完整双栏下探到 72 列，右侧范围/工作区面板按内容动态计算高度与标签宽度（窄双栏完整显示“中国平台处理器 10”“OSINT Framework 工具 1170”等），状态摘要使用短标签并省略为 0 的 SKIPPED；窄双栏列表缩短平台/目标列以保留标题、右侧详情标题完整显示；竖屏紧凑布局在表单下方增加“范围与工作区”摘要卡，提示按中英文混排折行（修复 “Enter” 单独一行及单行省略号截断）；分类芯片按当前语言最长标签自动选择两列或单列，40 列窄屏也不截断分类名；补充 76×57、50×40、40×34 Termux 典型窗口测试。
 
 ### 已知限制
 

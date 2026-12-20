@@ -438,6 +438,7 @@ module HongLing
       "tui.footer.help" => "Press any key to close help",
       "tui.footer.quitting" => "Cancelling active work and leaving the console…",
       "tui.scan.form_title" => "New passive investigation",
+      "tui.scan.compact_context_title" => "Scope & workspace",
       "tui.scan.field.username" => "Username / handle",
       "tui.scan.field.domain" => "Domain (optional)",
       "tui.scan.field.email" => "Email (optional)",

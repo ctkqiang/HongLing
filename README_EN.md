@@ -78,6 +78,7 @@ Unlike a username scanner that only answers “where does this handle exist?”,
 - **Declarative extension**: drop a YAML/JSON file into the collectors directory to add a public-API collector without editing Ruby or reinstalling.
 - **Bilingual and persistent**: the first interactive run asks for 中文 or English and saves the choice to `config.yaml`; CLI, TUI, terminal reports and Markdown briefs follow it. The TUI Settings tab switches language live.
 - **Responsive TUI for every window size**: three-tier adaptive layout (full dual-column → single-column compact → minimal status frame), five instantly switchable persisted colour themes, hexagon link chart, recent-post details, live scan progress, confirmed-only default result filter, `/` live search, `s` sorting, `e` export, offline/blocked guidance, auto-sized keyboard help and full keyboard control.
+- **Termux / narrow terminal friendly**: the full dual-column layout starts at 72×28 (72–95 columns use a condensed header that drops the long tagline while keeping all 1–6 tabs); narrow dual-column side panels compute heights and label widths from content, and list rows shorten platform/target columns so titles stay readable; tall portrait compact layouts add a Scope & workspace summary card below the form, wrap mixed Chinese/English hints properly and choose one- or two-column category chips based on the longest localized label; when the soft keyboard reduces height below 28 rows, the TUI falls back to the scrollable compact form.
 - **MCP server for LLMs**: `hongling mcp` (or `mcp/server.rb`) exposes 8 tools, 7 resources and 3 prompts over stdio MCP so Claude Desktop, Cursor, VS Code and other LLM clients can run scans, read diffs and graphs, and organise manual verification while guidance forbids presenting `GATED_MANUAL` as confirmed accounts.
 
 ---
@@ -137,7 +138,7 @@ Press `6` to open Settings: `↑↓` selects an item, `Enter` edits/toggles, `�
 
 The "Offline cache only" switch in the scan form is off by default; when enabled, no live requests are sent and uncached sites/APIs return `ERROR`. The TUI shows an inline amber warning while the switch is on and blocks an offline scan entirely when the local cache is empty, prompting you to turn the switch off. Results render offline cache misses with an amber `⊘ OFFLINE MISS` counter and icon instead of a wall of red `ERROR` rows, with a top notice explaining that these requests were skipped by offline mode, not failed. Turn the switch off and re-run to fetch live data.
 
-The TUI adapts with a three-tier layout: at ≥ 92 columns and ≥ 28 rows it renders the full two-column interface; smaller windows switch to a single-column compact layout (two-line compact header, scrollable form keeping the focused control visible, results list/detail stacked vertically, auto-scaled hexagon chart, single-column runs/catalog lists, usable down to 36×10); extremely tiny windows (< 36 columns or < 10 rows) render a minimal status frame (brand, active tab, mode, summary, footer) instead of a hard "terminal too small" error.
+The TUI adapts with a three-tier layout: at ≥ 72 columns and ≥ 28 rows it renders the full two-column interface (72–95 columns automatically use a condensed header without the long tagline but with all 1–6 tabs, so a common 76×57 phone terminal can use the dual-column form and Scope/Workspace side panels); narrower or shorter windows switch to a single-column compact layout (two-line compact header, scrollable form keeping the focused control visible, plus a Scope & workspace summary card below the form when portrait height allows; results list/detail stacked vertically, auto-scaled hexagon chart, single-column runs/catalog lists, usable down to 36×10); extremely tiny windows (< 36 columns or < 10 rows) render a minimal status frame (brand, active tab, mode, summary, footer) instead of a hard "terminal too small" error.
 
 When stdin/stdout is not a real TTY, `--plain` is passed, or `NO_COLOR` is honoured, `hongling tui` falls back to a bilingual line console (scan wizard, latest report, graph, history, OSINT Framework search, sites, language switch, help) that is equally scriptable.
 
@@ -735,7 +736,7 @@ Claude Desktop / Cursor configuration example (more in [`mcp/config/`](mcp/confi
 
 ```bash
 bundle install
-bundle exec rake test          # fully offline Minitest suite (192 tests, 3,621 assertions)
+bundle exec rake test          # fully offline Minitest suite (193 tests, 3,841 assertions)
 make test-file FILE=test/tui_test.rb
 make lint                      # ruby -c over lib, exe, tools and test
 make check                     # lint + tests + gem build
