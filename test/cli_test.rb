@@ -68,7 +68,8 @@ class CliBasicsTest < Minitest::Test
       assert_includes out.string, "用法：hongling"
       saved = YAML.safe_load(File.read(env["HONGLING_CONFIG"]))
       assert_equal "zh", saved["language"]
-      assert_equal 0o600, File.stat(env["HONGLING_CONFIG"]).mode & 0o777
+      # Windows 上 Ruby 的 File.chmod 只映射只读标志，无法表示 0600 权限位；仅在 POSIX 平台校验。
+      assert_equal 0o600, File.stat(env["HONGLING_CONFIG"]).mode & 0o777 unless Gem.win_platform?
 
       out2 = StringIO.new
       status2 = HongLing::Application::Main.new(["--no-color", "version"], stdin: StringIO.new(""), stdout: out2, stderr: err, env: env, tty: true).call

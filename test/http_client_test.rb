@@ -54,12 +54,27 @@ class HttpClientTest < Minitest::Test
     mount_routes
     @port = @server.listeners.first.addr[1]
     @thread = Thread.new { @server.start }
-    sleep 0.05
+    wait_for_server
   end
 
   def teardown
     @server.shutdown
     @thread.join(2)
+  end
+
+  # Windows 与较慢的 CI 机器上 WEBrick 启动可能超过 50ms，轮询端口直到监听就绪。
+  def wait_for_server
+    deadline = Time.now + 5
+    loop do
+      begin
+        TCPSocket.new("127.0.0.1", @port).close
+        return
+      rescue SystemCallError
+        raise if Time.now >= deadline || !@thread.alive?
+
+        sleep 0.02
+      end
+    end
   end
 
   def base_url(path = "")

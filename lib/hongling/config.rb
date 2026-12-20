@@ -292,10 +292,17 @@ module HongLing
       FileUtils.mkdir_p(File.dirname(@path), mode: 0o700)
       temp_path = "#{@path}.tmp.#{Process.pid}"
       File.write(temp_path, YAML.dump(@data), mode: "w", perm: 0o600)
-      File.rename(temp_path, @path)
+      begin
+        File.rename(temp_path, @path)
+      rescue SystemCallError
+        # Windows 上目标文件已存在或被短暂占用时 rename 可能失败，退回先删除再重命名。
+        FileUtils.rm_f(@path)
+        File.rename(temp_path, @path)
+      end
       File.chmod(0o600, @path)
       @path
     rescue SystemCallError => e
+      FileUtils.rm_f(temp_path) if defined?(temp_path) && temp_path
       raise ConfigError, "cannot write config #{@path}: #{e.message}"
     end
 
