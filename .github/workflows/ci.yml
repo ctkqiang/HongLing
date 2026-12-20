@@ -22,7 +22,13 @@ jobs:
           ruby-version: ${{ matrix.ruby }}
           bundler-cache: true
       - name: Run offline test suite
-        run: bundle exec rake test
+        shell: bash
+        run: |
+          set -o pipefail
+          bundle exec rake test 2>&1 | tee test-output.log
+      - name: Annotate test failures
+        if: failure()
+        run: ruby tools/ci_annotate.rb test-output.log
       - name: Build gem
         run: gem build hongling.gemspec
       - name: CLI smoke test
