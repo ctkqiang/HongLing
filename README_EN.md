@@ -71,13 +71,14 @@ Unlike a username scanner that only answers “where does this handle exist?”,
 - **Sherlock compatibility**: global rules keep upstream fields and semantics: `status_code`, `message`, `response_url`, POST JSON payloads, `regexCheck`, `isNSFW`, `{?}` delimiter expansion and `{username}` placeholders. Sites with `manual_gated: true` (such as Facebook) are never probed; they produce `GATED_MANUAL` with the configured in-site search link and dorks.
 - **Declarative extension**: drop a YAML/JSON file into the collectors directory to add a public-API collector without editing Ruby or reinstalling.
 - **Bilingual and persistent**: the first interactive run asks for 中文 or English and saves the choice to `config.yaml`; CLI, TUI, terminal reports and Markdown briefs follow it. The TUI Settings tab switches language live.
+- **Responsive TUI for every window size**: three-tier adaptive layout (full dual-column → single-column compact → minimal status frame), five instantly switchable persisted colour themes, hexagon link chart, live scan progress, confirmed-only default result filter, offline/blocked guidance and full keyboard control.
 - **MCP server for LLMs**: `hongling mcp` (or `mcp/server.rb`) exposes 8 tools, 7 resources and 3 prompts over stdio MCP so Claude Desktop, Cursor, VS Code and other LLM clients can run scans, read diffs and graphs, and organise manual verification while guidance forbids presenting `GATED_MANUAL` as confirmed accounts.
 
 ---
 
 ## TUI console
 
-`hongling tui` (aliases `interactive`, `menu`, `-i`) launches a pure-Ruby full-screen console. The screenshots below are real frames (112×34, demo data) rendered by the actual `Model` + `Renderer` and wrapped in Carbon-style windows by `tools/carbon_render.py`; regenerate with `make preview`.
+`hongling tui` (aliases `interactive`, `menu`, `-i`) launches a pure-Ruby full-screen console. The default look is a high-contrast dark crimson operator terminal: near-black background, warm ivory text, crimson accents, square panels with a red `▸` title locator, barcode-style brand row and `▰/▱` segmented progress/confidence bars; five colour themes can be switched in Settings (see "Settings and colour themes" below). The screenshots below are real frames (112×34, demo data) rendered by the actual `Model` + `Renderer` and wrapped in Carbon-style windows by `tools/carbon_render.py`; regenerate with `make preview`.
 
 ### New passive investigation
 
@@ -85,13 +86,13 @@ Unlike a username scanner that only answers “where does this handle exist?”,
 
 The left pane is the investigation form: username/handle (required) plus optional domain, email, organisation and ASN fields marked "(optional)" with "e.g. …" placeholder examples; six toggleable category chips; switches for China/custom platforms, global social platforms, NSFW sites and offline-cache mode; and the run button. While editing, inputs render live text with a gold cursor and scroll left for long values. The right pane shows Scope & OPSEC guidance, Workspace statistics (cached responses, saved runs, 482 global sites, 10 China/custom platforms, 1,170 tools, proxy) and the latest run.
 
-Once a scan starts the left pane switches to a **This investigation** summary listing only real targets, selected stages, platform scope and live/offline mode (no misleading placeholder values); the right pane becomes a live progress card with a gold progress bar and percentage, localized status counters (found / blocked / not found / error) and a concise live feed (site name + status without repeating the target).
+Once a scan starts the left pane switches to a **This investigation** summary listing only real targets, selected stages, platform scope and live/offline mode (no misleading placeholder values); the right pane becomes a live progress card with a crimson `▰/▱` segmented progress bar and percentage, localized status counters (found / blocked / not found / error) and a concise live feed (site name + status without repeating the target).
 
 ### Results and manual verification
 
 ![TUI results view (English)](docs/assets/results-en.png)
 
-The results header shows run ID, seeds, new-findings badge, previous run, localized status counters and the active filter. **The default filter is "CONFIRMED" (FOUND only)**, so `GATED_MANUAL` rows (blocked by login walls / anti-bot controls; unverified, not findings) and hundreds of negative `NOT_FOUND` rows (normal 404/410 responses) do not pollute the results list; `f` cycles `CONFIRMED → GATED_MANUAL → NOT_FOUND → ERROR → SKIPPED → ALL` (and still works from an empty filter). The left list is colour-coded by semantic status; the right detail pane shows status, platform/source, links, kind, a confidence bar, evidence fields, ready-to-open dorks and raw HTTP metadata, plus explanations that GATED_MANUAL is unverified because HongLing does not bypass access controls and that a 404 NOT_FOUND is a normal negative result rather than a request failure. `y` copies the primary link with a cross-platform clipboard helper.
+The results header shows run ID, seeds, new-findings badge, previous run, localized status counters and the active filter. **The default filter is "CONFIRMED" (FOUND only)**, so `GATED_MANUAL` rows (blocked by login walls / anti-bot controls; unverified, not findings) and hundreds of negative `NOT_FOUND` rows (normal 404/410 responses) do not pollute the results list; `f` cycles `CONFIRMED → GATED_MANUAL → NOT_FOUND → ERROR → SKIPPED → ALL` (and still works from an empty filter). The left list is colour-coded by semantic status; the right detail pane shows status, platform (internal source names are normalised to `platform` with no legacy suffix), links, kind, a confidence bar, evidence fields, ready-to-open dorks and raw HTTP metadata, plus explanations that GATED_MANUAL is unverified because HongLing does not bypass access controls and that a 404 NOT_FOUND is a normal negative result rather than a request failure. `y` copies the primary link with a cross-platform clipboard helper.
 
 ### Identity clusters and entity graph
 
@@ -105,6 +106,14 @@ The top pane is a **hexagon link chart**: the centre `⬢` is the investigated u
 
 All 33 top-level categories with recursive tool counts on the left; the selected category's tools with pricing badges, URLs and descriptions on the right; `PgUp`/`PgDn` scroll the tool list.
 
+### Run history and export
+
+Press `4` to open Runs: `↑↓` selects a run, `Enter` loads it into Results (still defaulting to the CONFIRMED filter), and `e` exports Markdown + JSON reports into the data directory's `reports/`. The line console (`--plain` or non-TTY) offers the latest report, history, graph, catalog search, sites and language switch as well.
+
+### Settings and colour themes
+
+Press `6` to open Settings: `↑↓` selects an item, `Enter` edits/toggles, `←→` adjusts numbers or cycles the palette; every change persists immediately to `config.yaml`. Configurable items include interface language, proxy URL, worker concurrency, per-host rate, request timeout, default NSFW inclusion, China/custom platform switch, default offline cache mode, and five colour themes: `Crimson Ops` (default), `Terminal Green`, `Amber CRT`, `Ice Blue` and `Monochrome`; Data directory and Config path are read-only. CLI equivalent: `hongling config set ui.theme matrix`.
+
 ### Key reference
 
 | Scope | Keys | Action |
@@ -114,15 +123,15 @@ All 33 top-level categories with recursive tool counts on the left; the selected
 | Scan form (navigation) | `↑↓`, `Enter`, `Space`, `←→`, `Ctrl+R` | Move fields; edit/toggle/press Run; pick category with `←→` and toggle with `Space`; `Ctrl+R` runs from anywhere; typing on a text field enters edit mode |
 | Editing | characters, `Backspace`, `Delete`, `←→`, `Home/End`, `Enter`, `Esc` | Insert/delete; save; cancel |
 | While scanning | `Esc` | Cooperative cancel; partial results are saved as a `cancelled` run |
-| Results | `↑↓` / `j k`, `PgUp/PgDn`, `f`, `y`, `Home/End` | Move list, scroll detail, cycle status filter, copy link |
+| Results | `↑↓` / `j k`, `PgUp/PgDn`, `f`, `y`, `Home/End` | Move list, scroll detail, cycle filter (CONFIRMED → GATED_MANUAL → NOT_FOUND → ERROR → SKIPPED → ALL), copy link |
 | Graph | `↑↓` / `j k`, `Home/End`, `PgUp/PgDn` | Move selection between hexagon nodes; jump to first/last node; scroll selected-node detail |
 | Runs | `↑↓`, `Enter`, `e` | Select run; open it in Results; export Markdown + JSON |
 | Catalog | `↑↓`, `PgUp/PgDn` | Switch category, scroll tools |
-| Settings | `↑↓`, `Enter`, `←→`, `Space` | Select; edit/toggle; adjust numbers; changes persist immediately to `config.yaml` |
+| Settings | `↑↓`, `Enter`, `←→`, `Space` | Select; edit language/theme/proxy/numbers or toggle booleans; changes persist immediately to `config.yaml` |
 
 The "Offline cache only" switch in the scan form is off by default; when enabled, no live requests are sent and uncached sites/APIs return `ERROR`. The TUI shows an inline amber warning while the switch is on and blocks an offline scan entirely when the local cache is empty, prompting you to turn the switch off. Results render offline cache misses with an amber `⊘ OFFLINE MISS` counter and icon instead of a wall of red `ERROR` rows, with a top notice explaining that these requests were skipped by offline mode, not failed. Turn the switch off and re-run to fetch live data.
 
-The TUI adapts to any terminal size: at ≥ 92 columns and ≥ 28 rows it renders the full two-column layout; smaller windows switch to a single-column compact layout (compact header, scrollable form, list/detail stacked vertically, auto-scaled hexagon chart, usable down to 36×10); extremely tiny windows still render a minimal status frame instead of a hard "terminal too small" error. Settings also offers five colour themes that switch instantly and persist: `Crimson Ops` (default), `Terminal Green`, `Amber CRT`, `Ice Blue` and `Monochrome`, stored in `config.yaml` as `ui.theme`.
+The TUI adapts with a three-tier layout: at ≥ 92 columns and ≥ 28 rows it renders the full two-column interface; smaller windows switch to a single-column compact layout (two-line compact header, scrollable form keeping the focused control visible, results list/detail stacked vertically, auto-scaled hexagon chart, single-column runs/catalog lists, usable down to 36×10); extremely tiny windows (< 36 columns or < 10 rows) render a minimal status frame (brand, active tab, mode, summary, footer) instead of a hard "terminal too small" error.
 
 When stdin/stdout is not a real TTY, `--plain` is passed, or `NO_COLOR` is honoured, `hongling tui` falls back to a bilingual line console (scan wizard, latest report, graph, history, OSINT Framework search, sites, language switch, help) that is equally scriptable.
 
@@ -263,7 +272,7 @@ Global options may appear before or after the command:
 | `hongling catalog [list \| show <category> \| search <term>] [--limit N] [--json]` | Offline OSINT Framework browser |
 | `hongling history [list \| show <run_id> \| diff <run_id> [base]] [--limit N] [--json]` | Run history, stored briefs and diffs |
 | `hongling graph [<run_id>] [--format text\|dot\|json]` | Stored entity-edge graph as tables, Graphviz DOT or JSON |
-| `hongling collectors [--json]` | Built-in, China, declarative collectors and manifest totals |
+| `hongling collectors [--json]` | Built-in platform, social and declarative collectors plus manifest totals |
 | `hongling config <path\|show\|get\|set\|keys>` | Read or modify persistent settings |
 | `hongling db <path\|stats\|reset --yes>` | Inspect or reset the SQLite workspace |
 | `hongling doctor [--json]` | Offline diagnostics: config, data dir, DB integrity, manifest, catalog, collectors, proxy |
@@ -276,15 +285,15 @@ Global options may appear before or after the command:
 | --- | --- |
 | `--username` / `--domain` / `--email` / `--org` / `--asn` | Seeds (any combination). Email seeds derive a domain when none is given; derived free-mail domains skip domain/DNS expansion |
 | `--categories LIST` | `all` or a combination of `username, domain_dns, ip_infra, archives, public_code, email_metadata` |
-| `--cn-social` / `--no-cn-social` | Enable/disable the China platform module (default from config, enabled) |
-| `--global-social` / `--no-global-social` | Enable/disable Sherlock-compatible global checks |
+| `--cn-social` / `--no-cn-social` | Enable/disable China & custom platform handlers (default from config, enabled) |
+| `--global-social` / `--no-global-social` | Enable/disable global platform checks from `platforms.yaml` |
 | `--include-nsfw` | Include manifest sites marked `isNSFW: true` (excluded by default) |
 | `--proxy URL` | `http://`, `https://`, `socks5://` or `socks5h://` |
 | `--output json,md,csv` | Report formats; `none` writes no files; default `output.formats` (`md,json`) |
 | `--out-dir DIR` | Report directory (default `<data_dir>/reports`) |
 | `--offline` / `--refresh` (`--no-cache`) | Cache-only mode / bypass fresh cache entries |
 | `--platforms-file PATH` | Select a unified platform manifest (`platforms.yaml` / JSON) deep-merged by `id` with the bundled manifest |
-| `--sites-file PATH` | Legacy Sherlock-compatible JSON/YAML override (replaces the global part of the platform manifest when set) |
+| `--sites-file PATH` | Legacy JSON/YAML site manifest override (replaces the global part of the platform manifest when set) |
 | `--sites LIST` | Only global sites whose name or URL contains any given substring (e.g. `GitHub,GitLab`) |
 | `--collectors-dir DIR` | Declarative collector directory |
 | `--workers N` / `--timeout SEC` / `--rps RATE` | Worker count, request timeout, per-host rate overrides |
@@ -292,6 +301,8 @@ Global options may appear before or after the command:
 | `--quiet` / `--no-progress` | Disable TTY live progress lines |
 
 Exit codes: `0` success, `1` runtime error (checksum, broken manifest), `2` usage/config/scope/seed/category error, `130` interrupted.
+
+Structured JSON fields: `sites --json` exposes `platform_handlers` (enabled platform handlers), `collectors --json` uses `platform_handlers_count`, and the `doctor --json` handler check is named `platform_handlers`; MCP tools use `platform_handlers` / `global_platforms` (legacy `cn_social` / `global_social` arguments remain accepted).
 
 ---
 
@@ -518,6 +529,7 @@ Each run locates the most recent completed or cancelled run with the same `ident
 - **CSV**: stable English headers `run_id,status,kind,source,category,subcategory,platform,target_type,target_value,title,url,profile_url,confidence,first_seen,last_seen,snippet,evidence,dorks,raw_meta`; nested values are compact JSON strings.
 - **Markdown**: follows the run locale. Metadata table, summary counts, new/upgraded/downgraded sections, identity clusters and cross-entity link tables, FOUND table, GATED_MANUAL table with complete manual and dork links, ERROR table, SKIPPED/NOT_FOUND summaries, graph edge list, OSINT Framework next pivots with links/descriptions, and the scope/passivity/provenance statement.
 - **Terminal summary**: grouped sections `FOUND (N)`, `GATED_MANUAL (N)`, `ERROR (N)`, `SKIPPED (N)`, `NOT_FOUND (N)`; tables for FOUND/GATED/ERROR (capped at 30 rows with a pointer to the full reports); compact grids for NOT_FOUND/SKIPPED. CJK widths and ANSI-safe truncation keep both languages aligned.
+- **Clean internal source names**: global platform and platform-handler results expose `source`/`subcategory` as `platform`; Markdown, terminal, CSV, JSON and TUI no longer append legacy internal source suffixes; `run.options` uses `platform_handlers` / `global_platforms`; old stored runs are normalised on load with fingerprints recomputed; OSINT Framework next-step suggestions filter out upstream-named tools.
 
 ---
 
@@ -550,7 +562,7 @@ See [`configs/config.yaml`](configs/config.yaml) for the fully commented sample.
 | `enrichment.otx_enabled` | `false` | Register the OTX passive DNS collector |
 | `output.formats` / `dir` | `[md, json]` / `reports` | Report formats and directory relative to data dir |
 
-`hongling config set <key> <value>` handles typed keys across `language`, `network.*`, `scan.*`, `scope.*` lists, `enrichment.*` and `output.*`; `hongling config keys` lists every settable key.
+`hongling config set <key> <value>` handles typed keys across `language`, `ui.theme`, `network.*`, `scan.*`, `scope.*` lists, `enrichment.*` and `output.*`; `hongling config keys` lists every settable key.
 
 ---
 
@@ -652,7 +664,7 @@ make preview                   # regenerate docs/assets/*.png with the real TUI 
 bundle exec ruby -Ilib exe/hongling --lang en --no-color doctor
 ```
 
-Coverage includes canonicalisation/seeds/config/locale key parity, SQLite storage and lifecycle, HTTP client behaviour against a local WEBrick server (redirects, retries, Retry-After, timeout, truncation, cache, offline/stale, cancellation), unified `platforms.yaml` loading/deep-merge/validation and user overrides, Facebook `manual_gated`, all three `GenericPlatform` strategies, Sherlock loading and all three evaluation modes, WAF gating, `{?}` expansion, declarative collectors, the 10 China platform state machines, OSINT Framework catalog, RDAP/DNS/CT/HostSearch/OTX/Wayback/GitHub/GitLab/Gitee/package registries/email DNS/email format/HIBP/Gravatar, IP/ASN intelligence and hosting classification, graph correlation, diffing, real pipeline runs (two-run upgrade/downgrade diff and subdomain-to-IP enrichment), JSON/CSV/Markdown/terminal reports, every CLI subcommand (including an end-to-end offline scan from a prefilled SQLite cache that writes reports and then drives history/graph), and TUI frame geometry plus every tab interaction; the MCP server has its own `test/mcp_test.rb` covering handshake, tools/resources/prompts, an offline end-to-end scan from a prefilled cache and the standalone `mcp/server.rb` subprocess. The TUI was additionally smoke-tested with real keypresses in a pseudo-terminal.
+Coverage includes canonicalisation/seeds/config/locale key parity, TUI responsive layouts across window sizes and colour-theme switching, SQLite storage and lifecycle, HTTP client behaviour against a local WEBrick server (redirects, retries, Retry-After, timeout, truncation, cache, offline/stale, cancellation), unified `platforms.yaml` loading/deep-merge/validation and user overrides, Facebook `manual_gated`, all three `GenericPlatform` strategies, Sherlock loading and all three evaluation modes, WAF gating, `{?}` expansion, declarative collectors, the 10 China platform state machines, OSINT Framework catalog, RDAP/DNS/CT/HostSearch/OTX/Wayback/GitHub/GitLab/Gitee/package registries/email DNS/email format/HIBP/Gravatar, IP/ASN intelligence and hosting classification, graph correlation, diffing, real pipeline runs (two-run upgrade/downgrade diff and subdomain-to-IP enrichment), JSON/CSV/Markdown/terminal reports, every CLI subcommand (including an end-to-end offline scan from a prefilled SQLite cache that writes reports and then drives history/graph), and TUI frame geometry plus every tab interaction; the MCP server has its own `test/mcp_test.rb` covering handshake, tools/resources/prompts, an offline end-to-end scan from a prefilled cache and the standalone `mcp/server.rb` subprocess. The TUI was additionally smoke-tested with real keypresses in a pseudo-terminal.
 
 ---
 

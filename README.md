@@ -71,13 +71,14 @@
 - **Sherlock 兼容**：全球规则保持上游字段与判定语义，支持 `status_code`、`message`、`response_url`、POST JSON 请求体、`regexCheck`、`isNSFW`、`{?}` 分隔符与 `{username}` 占位符；`manual_gated: true` 的站点（如 Facebook）不发起探测，直接生成带站内搜索链接与 dorks 的 `GATED_MANUAL`。
 - **声明式扩展**：把 YAML/JSON 放进收集器目录即可新增公开 API 收集器，无需改 Ruby 代码或重新安装。
 - **双语且记住选择**：首次交互运行询问中文或 English 并写入 `config.yaml`，之后 CLI、TUI、终端报告与 Markdown 简报都沿用该语言；TUI 设置页可即时切换。
+- **全尺寸自适应 TUI**：完整双栏 → 单栏紧凑 → 极简信息帧三级自适应布局；5 套可即时切换并持久化的配色主题；六边形关联图谱、实时进度、已确认结果筛选、离线/受阻提示与全键盘操作。
 - **MCP 服务器（LLM 集成）**：`hongling mcp`（或 `mcp/server.rb`）通过 stdio 暴露 8 个工具、7 个资源与 3 个提示词，让 Claude Desktop、Cursor、VS Code 等 LLM 客户端直接调用红绫完成扫描、历史差异、图谱关联与人工核验整理，同时用 `guidance` 约束模型不得把 `GATED_MANUAL` 当成确认结果。
 
 ---
 
 ## TUI 全屏控制台
 
-`hongling tui`（别名 `interactive`、`menu`、`-i`）启动纯 Ruby 全屏控制台。下面的截图由真实的 `Model` + `Renderer` 渲染帧（112×34，演示数据）经 `tools/carbon_render.py` 生成 Carbon 风格窗口，可用 `make preview` 复现。
+`hongling tui`（别名 `interactive`、`menu`、`-i`）启动纯 Ruby 全屏控制台。界面默认采用高对比深色猩红主题：近黑背景、象牙白正文、猩红强调色、方角面板与红色 `▸` 标题定位符、条码式品牌栏、`▰/▱` 分段进度与置信度条；可在设置页切换 5 套配色主题（见下文「设置页与配色主题」）。下面的截图由真实的 `Model` + `Renderer` 渲染帧（112×34，演示数据）经 `tools/carbon_render.py` 生成 Carbon 风格窗口，可用 `make preview` 复现。
 
 ### 新建被动调查
 
@@ -85,13 +86,13 @@
 
 左侧是调查表单：用户名/账号（必填）与带“（可选）”标记和“例如 …”占位提示的域名、邮箱、机构、ASN；六个分类芯片可单独勾选；可切换中国/自定义平台、全球社交平台、NSFW 站点与仅离线缓存；底部是运行按钮。编辑输入框时实时显示输入内容与金色光标，长输入自动向左滚动。右侧显示范围与行动安全提示、工作区统计（缓存、历史运行、482 个全球站点、10 个中国/自定义平台、1,170 个工具、代理状态）与最近一次运行。
 
-扫描开始后左侧自动切换为**本次调查摘要**（只列出真实填写的目标、已选分类、平台范围与实时/离线模式，不再显示容易误认成输入值的占位符）；右侧切换为实时进度卡片：金色进度条与百分比、按界面语言显示的状态计数（已找到 / 受阻 / 未找到 / 错误）以及精简的实时发现流（站点名 + 状态，不再重复用户名）。
+扫描开始后左侧自动切换为**本次调查摘要**（只列出真实填写的目标、已选分类、平台范围与实时/离线模式，不再显示容易误认成输入值的占位符）；右侧切换为实时进度卡片：猩红色 `▰/▱` 分段进度条与百分比、按界面语言显示的状态计数（已找到 / 受阻 / 未找到 / 错误）以及精简的实时发现流（站点名 + 状态，不再重复用户名）。
 
 ### 调查结果与人工核验
 
 ![TUI 结果页（中文）](docs/assets/results-zh.png)
 
-结果页顶部是运行编号、种子、新增徽标与上一运行，以及按语言显示的状态计数与筛选器。**默认筛选为「已确认」（仅 FOUND）**，不会把 `GATED_MANUAL`（登录墙/反爬导致的受阻未判定状态，不是发现结果）或数百条 `NOT_FOUND`（站点返回 404/410、用户名未注册的正常否定结果）混进结果列表；按 `f` 依次切换 `已确认 → 受阻未判定 → 未找到 → 错误 → 已跳过 → 全部`（空筛选时仍可继续按 `f` 切走）。左侧结果列表用语义色区分状态；右侧详情展示状态、平台/来源、链接、类型、置信度条、证据字段、可点击的人工核验 dork 与原始 HTTP 元数据；查看「受阻未判定」会明确说明该项未确认且工具不绕过访问控制，查看「未找到」会说明这是 404 否定结果而非请求失败。`y` 复制当前主链接到剪贴板。
+结果页顶部是运行编号、种子、新增徽标与上一运行，以及按语言显示的状态计数与筛选器。**默认筛选为「已确认」（仅 FOUND）**，不会把 `GATED_MANUAL`（登录墙/反爬导致的受阻未判定状态，不是发现结果）或数百条 `NOT_FOUND`（站点返回 404/410、用户名未注册的正常否定结果）混进结果列表；按 `f` 依次切换 `已确认 → 受阻未判定 → 未找到 → 错误 → 已跳过 → 全部`（空筛选时仍可继续按 `f` 切走）。左侧结果列表用语义色区分状态；右侧详情展示状态、平台（内部来源统一显示为 `platform`，不再追加旧来源后缀）、链接、类型、置信度条、证据字段、可点击的人工核验 dork 与原始 HTTP 元数据；查看「受阻未判定」会明确说明该项未确认且工具不绕过访问控制，查看「未找到」会说明这是 404 否定结果而非请求失败。`y` 复制当前主链接到剪贴板。
 
 ### 身份聚类与实体关系
 
@@ -105,6 +106,14 @@
 
 左侧 33 个一级分类与工具数，右侧显示当前分类的工具名称、定价标签、URL 与说明，`PgUp/PgDn` 滚动工具列表。
 
+### 历史运行与导出
+
+按 `4` 打开历史页：`↑↓` 选择运行，`Enter` 把该运行载入结果页（默认仍为「已确认」筛选），`e` 将 Markdown 与 JSON 报告导出到数据目录的 `reports/`。行式控制台（`--plain` 或非 TTY）同样提供最近报告、历史、关系图、目录搜索、站点清单与语言切换。
+
+### 设置页与配色主题
+
+按 `6` 打开设置页：`↑↓` 选择设置项，`Enter` 编辑/切换，`←→` 调整数值或循环配色主题，修改立即保存到 `config.yaml`。可配置界面语言、代理 URL、并发线程数、单主机速率、请求超时、默认包含 NSFW、中国/自定义平台开关、默认离线缓存，以及 5 套配色主题：`猩红行动`（默认）、`终端绿`、`琥珀屏`、`冰蓝`、`黑白`；Data directory 与 Config path 为只读展示。命令行等价操作：`hongling config set ui.theme matrix`。
+
 ### 按键说明
 
 | 范围 | 按键 | 作用 |
@@ -114,15 +123,15 @@
 | 扫描表单（导航模式） | `↑↓`、`Enter`、`Space`、`←→`、`Ctrl+R` | 选择字段；进入编辑/切换开关/点击运行；在分类行用 `←→` 选分类、`Space` 勾选；`Ctrl+R` 直接运行；在文本字段上直接键入可进入编辑 |
 | 编辑模式 | 字符、`Backspace`、`Delete`、`←→`、`Home/End`、`Enter`、`Esc` | 输入/删除文本；保存并退出；取消 |
 | 扫描进行中 | `Esc` | 协作取消扫描；已发现的部分结果仍会保存为 `cancelled` 运行 |
-| 结果页 | `↑↓` / `j k`、`PgUp/PgDn`、`f`、`y`、`Home/End` | 移动列表、滚动详情、循环筛选状态、复制链接、跳到首尾 |
+| 结果页 | `↑↓` / `j k`、`PgUp/PgDn`、`f`、`y`、`Home/End` | 移动列表、滚动详情、循环筛选（已确认 → 受阻未判定 → 未找到 → 错误 → 已跳过 → 全部）、复制链接、跳到首尾 |
 | 关系图 | `↑↓` / `j k`、`Home/End`、`PgUp/PgDn` | 在六边形节点间切换选中；跳到首个/最后一个节点；滚动选中节点详情 |
 | 历史页 | `↑↓`、`Enter`、`e` | 选择运行；在结果页打开该运行；导出 Markdown + JSON 到报告目录 |
 | 工具目录 | `↑↓`、`PgUp/PgDn` | 切换分类、滚动工具列表 |
-| 设置页 | `↑↓`、`Enter`、`←→`、`Space` | 选择设置；编辑代理/数值或切换布尔项；调整数值；修改立即保存到 `config.yaml` |
+| 设置页 | `↑↓`、`Enter`、`←→`、`Space` | 选择设置；编辑代理、语言、主题或数值项；切换布尔项；修改立即保存到 `config.yaml` |
 
 扫描表单里的「仅使用本地缓存（离线）」默认关闭；开启后不会发起任何实时请求，缺少缓存的站点/API 会返回 `ERROR`。TUI 会在开关开启时于表单内显示橙色警告，若本地缓存为空则直接阻止离线扫描并提示关闭开关；结果页会把离线缺失单独显示为琥珀色 `⊘ OFFLINE MISS` 计数与图标（而非满屏红色 `ERROR`），并在顶部说明这些请求因离线模式被跳过、不是站点或网络故障。关闭该开关后重新运行即可实时抓取。
 
-TUI 会按终端尺寸自动切换布局：宽度 ≥ 92 列且高度 ≥ 28 行时使用完整双栏界面；更小的窗口自动切换为单栏自适应布局（紧凑标题栏、可滚动表单、列表与详情上下排列、六边形图谱自动缩放，最低 36×10 仍可正常操作）；更极端的极小窗口也会输出极简信息帧，不再出现“终端窗口过小”的硬性错误。设置页还提供 5 套可即时切换并持久化的配色主题：`猩红行动`（默认）、`终端绿`、`琥珀屏`、`冰蓝`、`黑白`，对应 `config.yaml` 的 `ui.theme`。
+TUI 会按终端尺寸自动切换三级自适应布局：宽度 ≥ 92 列且高度 ≥ 28 行时使用完整双栏界面；更小的窗口自动切换为单栏紧凑布局（两行紧凑标题栏、可滚动且保持焦点可见的表单、结果列表/详情上下排列、六边形图谱自动缩放、历史与目录单栏列表，最低 36×10 仍可操作）；更极端的极小窗口（< 36 列或 < 10 行）输出极简信息帧（品牌、当前页、模式、摘要、底部提示），不再出现“终端窗口过小”的硬性错误。
 
 当标准输入/输出不是真实 TTY、传入 `--plain`，或环境变量 `NO_COLOR` 生效时，`hongling tui` 会退化为同一语言的行式控制台（扫描向导、查看最近报告、关系图、历史、OSINT Framework 搜索、站点清单、语言切换、帮助），同样可通过管道脚本驱动。
 
@@ -263,7 +272,7 @@ hongling graph <run_id> --format dot | dot -Tsvg > graph.svg
 | `hongling catalog [list \| show <分类> \| search <词>] [--limit N] [--json]` | 离线浏览/搜索 OSINT Framework 目录 |
 | `hongling history [list \| show <run_id> \| diff <run_id> [基准]] [--limit N] [--json]` | 历史运行列表、详情简报与差异对比 |
 | `hongling graph [<run_id>] [--format text\|dot\|json]` | 输出实体-关系图（文本表格、Graphviz DOT 或 JSON） |
-| `hongling collectors [--json]` | 列出内置、中国平台、声明式收集器及清单规模 |
+| `hongling collectors [--json]` | 列出内置、平台、社交与声明式收集器及清单规模 |
 | `hongling config <path\|show\|get\|set\|keys>` | 查看或修改持久化配置 |
 | `hongling db <path\|stats\|reset --yes>` | 查看或重置本地工作区 |
 | `hongling doctor [--json]` | 离线环境自检（配置、数据目录、数据库完整性、清单、目录、收集器、代理） |
@@ -276,15 +285,15 @@ hongling graph <run_id> --format dot | dot -Tsvg > graph.svg
 | --- | --- |
 | `--username` / `--domain` / `--email` / `--org` / `--asn` | 调查种子，可组合提供；提供邮箱时会自动推导域名（免费邮箱域名不会继续做域名/DNS 扩展） |
 | `--categories LIST` | `all` 或 `username, domain_dns, ip_infra, archives, public_code, email_metadata` 的组合 |
-| `--cn-social` / `--no-cn-social` | 启用/关闭中国平台模块（默认读取配置，默认开启） |
-| `--global-social` / `--no-global-social` | 启用/关闭 Sherlock 兼容全球站点检查 |
+| `--cn-social` / `--no-cn-social` | 启用/关闭中国与自定义平台处理器（默认读取配置，默认开启） |
+| `--global-social` / `--no-global-social` | 启用/关闭统一平台清单 `platforms.yaml` 的全球站点检查 |
 | `--include-nsfw` | 包含清单中 `isNSFW: true` 的站点（默认排除） |
 | `--proxy URL` | `http://`、`https://`、`socks5://` 或 `socks5h://` |
 | `--output json,md,csv` | 报告格式，`none` 表示不写文件；默认读取 `output.formats`（`md,json`） |
 | `--out-dir DIR` | 报告输出目录，默认 `<数据目录>/reports` |
 | `--offline` / `--refresh`（`--no-cache`） | 仅读缓存 / 忽略未过期缓存重新请求 |
 | `--platforms-file PATH` | 指定统一平台清单（`platforms.yaml` / JSON），与内置清单按 `id` 深度合并 |
-| `--sites-file PATH` | 兼容旧版 Sherlock 兼容 JSON/YAML 清单（设置后替代平台清单的全球部分） |
+| `--sites-file PATH` | 兼容旧版 JSON/YAML 站点清单（设置后替代平台清单的全球部分） |
 | `--sites LIST` | 只用名称或 URL 包含给定子串的全球站点（如 `GitHub,GitLab`） |
 | `--collectors-dir DIR` | 声明式收集器目录 |
 | `--workers N` / `--timeout SEC` / `--rps RATE` | 覆盖并发线程数、请求超时、单主机速率 |
@@ -292,6 +301,8 @@ hongling graph <run_id> --format dot | dot -Tsvg > graph.svg
 | `--quiet` / `--no-progress` | 关闭 TTY 实时进度行 |
 
 退出码：`0` 成功；`1` 运行时错误（如校验和、清单损坏）；`2` 用法/配置/范围/种子/分类错误；`130` 中断。
+
+结构化 JSON 输出字段：`sites --json` 使用 `platform_handlers`（已启用平台处理器），`collectors --json` 使用 `platform_handlers_count`，`doctor --json` 的处理器检查名称为 `platform_handlers`；MCP 工具对应参数为 `platform_handlers` / `global_platforms`（旧参数 `cn_social` / `global_social` 仍兼容）。
 
 ---
 
@@ -518,6 +529,7 @@ HongLing/
 - **CSV**：固定英文表头 `run_id,status,kind,source,category,subcategory,platform,target_type,target_value,title,url,profile_url,confidence,first_seen,last_seen,snippet,evidence,dorks,raw_meta`，嵌套字段为紧凑 JSON 字符串。
 - **Markdown**：跟随运行语言。包含元数据表、结果摘要、自上次运行以来的新增/升级/降级、身份聚类与跨实体线索表、FOUND 表、GATED_MANUAL 表（含完整人工核验与 dork 链接）、ERROR 表、SKIPPED/NOT_FOUND 汇总、图谱边列表、OSINT Framework 下一步线索（工具链接与说明）以及范围/被动原则/溯源声明。
 - **终端摘要**：分组标题 `FOUND (N)`、`GATED_MANUAL (N)`、`ERROR (N)`、`SKIPPED (N)`、`NOT_FOUND (N)`；FOUND/GATED/ERROR 使用表格，超过 30 行提示查看完整报告；NOT_FOUND/SKIPPED 以紧凑网格列出平台名。CJK 宽度与 ANSI 截断保证中英文对齐。
+- **内部来源名清理**：全球平台与平台处理器结果的 `source`/`subcategory` 统一为 `platform`，Markdown / 终端 / CSV / JSON 与 TUI 不再追加旧内部来源后缀；`run.options` 使用 `platform_handlers` / `global_platforms`；读取旧记录时自动归一化并重算旧指纹；OSINT Framework 下一步推荐会过滤上游同名工具。
 
 ---
 
@@ -550,7 +562,7 @@ HongLing/
 | `enrichment.otx_enabled` | `false` | 是否注册 OTX 被动 DNS 收集器 |
 | `output.formats` / `dir` | `[md, json]` / `reports` | 报告格式与相对数据目录的输出目录 |
 
-`hongling config set <key> <value>` 支持的类型化键包括 `language`、`network.*`、`scan.*`、`scope.*` 列表、`enrichment.*`、`output.*`；`hongling config keys` 列出全部可设置键。
+`hongling config set <key> <value>` 支持的类型化键包括 `language`、`ui.theme`、`network.*`、`scan.*`、`scope.*` 列表、`enrichment.*`、`output.*`；`hongling config keys` 列出全部可设置键。
 
 ---
 
@@ -652,7 +664,7 @@ make preview                   # 用真实 TUI 渲染器重新生成 docs/assets
 bundle exec ruby -Ilib exe/hongling --lang en --no-color doctor
 ```
 
-测试覆盖：规范化/种子/配置/语言键一致性、SQLite 存储与生命周期、HTTP 客户端（本地 WEBrick 服务器验证重定向、重试、Retry-After、超时、截断、缓存、离线/过期、取消）、统一平台清单 `platforms.yaml` 的加载/深度合并/校验与用户覆盖、Facebook `manual_gated`、`GenericPlatform` 三种策略、Sherlock 加载与三种判定、WAF 门禁、`{?}` 展开、声明式收集器、10 个中国平台状态机、OSINT Framework 目录、RDAP/DNS/CT/HostSearch/OTX/Wayback/GitHub/GitLab/Gitee/包注册表/邮件 DNS/邮箱格式/HIBP/Gravatar、IP/ASN 情报与托管分类、图谱关联、差异对比、真实流水线（含两轮升级/降级差异与子域名解析到 IP 的链路）、JSON/CSV/Markdown/终端报告、全部 CLI 子命令（包括从预填 SQLite 缓存离线完成端到端扫描并导出报告）、TUI 帧几何与全部页面交互；MCP 服务器另有独立测试文件 `test/mcp_test.rb`，覆盖协议握手、工具/资源/提示词、预填缓存的离线端到端扫描与独立 `mcp/server.rb` 子进程。TUI 另外在伪终端中做过真实按键冒烟测试。
+测试覆盖：规范化/种子/配置/语言键一致性、TUI 多尺寸自适应布局与配色主题切换、SQLite 存储与生命周期、HTTP 客户端（本地 WEBrick 服务器验证重定向、重试、Retry-After、超时、截断、缓存、离线/过期、取消）、统一平台清单 `platforms.yaml` 的加载/深度合并/校验与用户覆盖、Facebook `manual_gated`、`GenericPlatform` 三种策略、Sherlock 加载与三种判定、WAF 门禁、`{?}` 展开、声明式收集器、10 个中国平台状态机、OSINT Framework 目录、RDAP/DNS/CT/HostSearch/OTX/Wayback/GitHub/GitLab/Gitee/包注册表/邮件 DNS/邮箱格式/HIBP/Gravatar、IP/ASN 情报与托管分类、图谱关联、差异对比、真实流水线（含两轮升级/降级差异与子域名解析到 IP 的链路）、JSON/CSV/Markdown/终端报告、全部 CLI 子命令（包括从预填 SQLite 缓存离线完成端到端扫描并导出报告）、TUI 帧几何与全部页面交互；MCP 服务器另有独立测试文件 `test/mcp_test.rb`，覆盖协议握手、工具/资源/提示词、预填缓存的离线端到端扫描与独立 `mcp/server.rb` 子进程。TUI 另外在伪终端中做过真实按键冒烟测试。
 
 ---
 
