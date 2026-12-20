@@ -107,7 +107,7 @@ class TuiRendererTest < Minitest::Test
       %w[HONGLING Scan Results Graph Runs Catalog Settings PASSIVE\ ONLY].each { |text| assert_includes plain, text }
       assert_includes plain, "New passive investigation"
       assert_includes plain, "Username / handle"
-      assert_includes plain, "China platform module"
+      assert_includes plain, "China & custom platforms"
       assert_includes plain, "Run passive scan"
       assert_includes plain, "Scope & OPSEC"
       assert_includes plain, "Workspace"
@@ -121,7 +121,7 @@ class TuiRendererTest < Minitest::Test
       assert_includes zh_plain, "新建被动调查"
       assert_includes zh_plain, "仅被动查询"
       assert_includes zh_plain, "用户名 / 账号"
-      assert_includes zh_plain, "中国社交平台模块"
+      assert_includes zh_plain, "中国/自定义平台"
       zh_ws.close
       ws.close
     end
@@ -346,6 +346,7 @@ class TuiRendererTest < Minitest::Test
     with_tmpdir do |dir|
       model, ws, = new_model(dir)
       outcome = demo_outcome
+      model.form_inputs[:username] = "blue"
       model.handle_event([:run_started, { "run" => outcome.run }])
       model.instance_variable_set(:@scanning, true)
       model.instance_variable_set(:@scan_status, :running)
@@ -360,12 +361,42 @@ class TuiRendererTest < Minitest::Test
       assert_includes plain, "1/12"
       assert_includes plain, "Live findings"
       assert_includes plain, "GATED"
+      assert_includes plain, "This investigation"
+      assert_includes plain, "Mode: live public-source queries"
+      refute_includes plain, "e.g. example.com"
       model.handle_event([:finished, { "outcome" => outcome }])
       model.handle_event([:done, outcome])
       refute model.scanning
       assert_equal :results, model.tab
       assert_equal outcome, model.outcome
       assert_equal "completed", model.scan_status.to_s
+      ws.close
+    end
+  end
+
+  def test_chinese_scan_progress_uses_localized_summary_and_status_labels
+    with_tmpdir do |dir|
+      model, ws, = new_model(dir, lang: "zh")
+      outcome = demo_outcome(lang: "zh")
+      model.form_inputs[:username] = "blue"
+      model.form_inputs[:domain] = "example.com"
+      model.handle_event([:run_started, { "run" => outcome.run }])
+      model.instance_variable_set(:@scanning, true)
+      model.instance_variable_set(:@scan_status, :running)
+      model.handle_event([:phase, { "stage" => "collect", "total" => 10, "workers" => 4 }])
+      model.handle_event([:result, { "result" => outcome.results[0] }])
+      model.handle_event([:result, { "result" => outcome.results[3] }])
+      frame = render_frame(model)
+      assert_frame_geometry(frame, 112, 34)
+      plain = strip_ansi(frame)
+      assert_includes plain, "本次调查"
+      assert_includes plain, "调查目标"
+      assert_includes plain, "已选分类"
+      assert_includes plain, "平台范围"
+      assert_includes plain, "实时查询"
+      assert_includes plain, "正在检查 10 个平台与数据源"
+      assert_includes plain, "已找到"
+      assert_includes plain, "待人工核验"
       ws.close
     end
   end

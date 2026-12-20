@@ -249,19 +249,24 @@ module HongLing
         (STATUS_COLORS[status] || [MUTED, :solid]).first
       end
 
-      def status_pill(status)
-        color = status_color(status)
-        sgr(" #{status_icon(status)} #{status} ", fg: BG, bg: color, bold: true)
+      def status_label(status, short: false)
+        key = short ? "tui.status.short.#{status.to_s.downcase}" : "tui.status.#{status.to_s.downcase}"
+        t(key)
       end
 
-      # 离线模式下缺少缓存的 ERROR 并不是站点故障：用琥珀色“OFFLINE MISS”呈现，避免结果列表满屏红色。
+      def status_pill(status)
+        color = status_color(status)
+        sgr(" #{status_icon(status)} #{status_label(status)} ", fg: BG, bg: color, bold: true)
+      end
+
+      # 离线模式下缺少缓存的 ERROR 并不是站点故障：用琥珀色“离线缺失”呈现，避免结果列表满屏红色。
       def offline_miss_result?(result)
         evidence = result.evidence
         evidence.is_a?(Hash) && evidence["offline_cache_miss"] == true
       end
 
       def result_status_pill(result)
-        return sgr(" ⊘ OFFLINE MISS ", fg: BG, bg: AMBER, bold: true) if offline_miss_result?(result)
+        return sgr(" ⊘ #{t('tui.status.offline_miss')} ", fg: BG, bg: AMBER, bold: true) if offline_miss_result?(result)
 
         status_pill(result.status)
       end
@@ -312,7 +317,7 @@ module HongLing
         cn_count = @model.cn_platforms.length
         tool_count = @model.catalog ? @model.catalog.tools.length : 0
         mode_pill = @model.toggles[:offline] ? t("tui.pill.offline") : t("tui.pill.live")
-        right_info = sgr("#{mode_pill} · #{global_count} global · #{cn_count} CN · #{tool_count} tools", fg: MUTED)
+        right_info = sgr(t("tui.header.stats", mode: mode_pill, global: global_count, cn: cn_count, tools: tool_count), fg: MUTED)
         line2 = left_right(" #{tabs}", right_info, @cols)
         line3 = sgr("─" * @cols, fg: BORDER)
         [line1, line2, line3]
@@ -401,8 +406,8 @@ module HongLing
       def render_scan(body_h)
         left_w = [[(@cols * 0.46).round, 44].max, 58].min
         right_w = @cols - left_w - 2
-        left_title = @model.scanning ? t("tui.scan.progress.title") : t("tui.scan.form_title")
-        left_lines = build_form_lines(left_w - 4)
+        left_title = @model.scanning ? t("tui.scan.summary_title") : t("tui.scan.form_title")
+        left_lines = @model.scanning ? scan_summary_lines(left_w - 4) : build_form_lines(left_w - 4)
         left_box = box(title: left_title, width: left_w, height: body_h, lines: left_lines,
                        active: !@model.scanning && @model.form_cursor < FORM_RUN_INDEX, bg: SURFACE,
                        extra: @model.scanning ? "#{@model.spinner}" : nil)
@@ -415,6 +420,53 @@ module HongLing
       end
 
       FORM_RUN_INDEX = Model::FORM_RUN_INDEX
+
+      # 扫描进行中左侧不再显示看似可编辑、却用占位符冒充字段值的表单，而是列出本次调查的真实摘要：
+      # 实际种子、已选分类、启用的平台范围与实时/离线模式，避免用户误以为 example.com 等占位符是输入。
+      def scan_summary_lines(inner_w)
+        lines = [sgr(t("tui.scan.summary.targets"), fg: GOLD, bold: true)]
+        label_w = [18, inner_w / 3].max
+        shown = 0
+        Model::FORM_FIELDS.each do |field|
+          value = @model.form_inputs[field].to_s.strip
+          next if value.empty?
+
+          shown += 1
+          label = fit(t("tui.scan.target.#{field}"), label_w)
+          lines << fit("  #{sgr(label, fg: MUTED)} #{sgr(value, fg: TEXT, bold: true)}", inner_w)
+        end
+        lines << sgr("  —", fg: MUTED) if shown.zero?
+        lines << ""
+        lines << sgr(t("tui.scan.summary.categories"), fg: GOLD, bold: true)
+        selected = Model::CATEGORIES.select { |category| @model.categories.include?(category) }
+        categories = selected.map { |category| t("tui.scan.cat.#{category}") }
+        wrap_text(categories.join(" · "), inner_w - 2).each { |part| lines << sgr("  #{part}", fg: TEXT) }
+        lines << ""
+        lines << sgr(t("tui.scan.summary.platforms"), fg: GOLD, bold: true)
+        platform_lines = []
+        if @model.toggles[:global_social]
+          nsfw = @model.toggles[:include_nsfw] ? t("tui.scan.summary.nsfw_included") : t("tui.scan.summary.nsfw_excluded")
+          platform_lines << t("tui.scan.summary.global_on", count: @model.manifest ? @model.manifest.size : 0, nsfw: nsfw)
+        else
+          platform_lines << t("tui.scan.summary.global_off")
+        end
+        platform_lines << if @model.toggles[:cn_social]
+                            t("tui.scan.summary.cn_on", count: @model.cn_platforms.length)
+                          else
+                            t("tui.scan.summary.cn_off")
+                          end
+        platform_lines.each do |line|
+          wrap_text(line, inner_w - 2).each { |part| lines << sgr("  #{part}", fg: TEXT) }
+        end
+        if @model.toggles[:offline]
+          wrap_text(t("tui.scan.summary.mode_offline"), inner_w - 2).each { |part| lines << sgr("  #{part}", fg: AMBER, bold: true) }
+        else
+          wrap_text(t("tui.scan.summary.mode_live"), inner_w - 2).each { |part| lines << sgr("  #{part}", fg: GREEN, bold: true) }
+        end
+        lines << ""
+        wrap_text(t("tui.scan.summary.note"), inner_w - 2).first(3).each { |part| lines << sgr("  #{part}", fg: MUTED) }
+        lines
+      end
 
       def build_form_lines(inner_w)
         lines = []
@@ -567,16 +619,18 @@ module HongLing
         lines << fit("#{sgr(@model.spinner, fg: GOLD, bold: true)} #{sgr(phase_text, fg: TEXT, bold: true)}", inner_w)
         done = [@model.tasks_done, @model.phase_total].min
         total = @model.phase_total
-        bar_w = [inner_w - 12, 8].max
+        percent = total.positive? ? ((done.to_f / total) * 100).round.clamp(0, 100) : 0
+        bar_w = [inner_w - 16, 8].max
         filled = total.positive? ? ((done.to_f / total) * bar_w).round.clamp(0, bar_w) : 0
-        bar = sgr("█" * filled, fg: RED) + sgr("░" * (bar_w - filled), fg: DIM)
-        lines << "#{bar} #{sgr("#{done}/#{total}", fg: TEXT, bold: true)}"
+        # 进度条使用金色而非错误红，红色只保留给真正的 ERROR 状态。
+        bar = sgr("█" * filled, fg: GOLD) + sgr("░" * (bar_w - filled), fg: DIM)
+        lines << "#{bar} #{sgr("#{done}/#{total}", fg: TEXT, bold: true)} #{sgr("#{percent}%", fg: MUTED)}"
         counts = @model.live_counts
-        chip = lambda do |status, short|
-          sgr(" #{status_icon(status)} #{short} #{counts[status].to_i} ", fg: BG, bg: status_color(status), bold: true)
+        chip = lambda do |status|
+          sgr(" #{status_icon(status)} #{status_label(status, short: true)} #{counts[status].to_i} ", fg: BG, bg: status_color(status), bold: true)
         end
-        lines << fit("#{chip.call('FOUND', 'FOUND')} #{chip.call('GATED_MANUAL', 'GATED')}", inner_w)
-        lines << fit("#{chip.call('NOT_FOUND', 'NOT_FOUND')} #{chip.call('ERROR', 'ERROR')}", inner_w)
+        lines << fit("#{chip.call('FOUND')} #{chip.call('GATED_MANUAL')}", inner_w)
+        lines << fit("#{chip.call('NOT_FOUND')} #{chip.call('ERROR')}", inner_w)
         lines << ""
         lines << sgr(t("tui.scan.progress.live_feed"), fg: GOLD, bold: true)
 
@@ -589,9 +643,10 @@ module HongLing
         else
           feed.each do |result|
             color = status_color(result.status)
-            platform = result.platform.to_s.empty? ? result.source : result.platform
-            detail = [platform, result.target_value, result.title].reject { |v| v.to_s.empty? }.join(" · ")
-            lines << fit("#{sgr(status_icon(result.status), fg: color, bold: true)} #{sgr(detail, fg: TEXT)}", inner_w)
+            fallback = result.platform.to_s.empty? ? result.source.to_s : result.platform.to_s
+            title = result.title.to_s.empty? ? fallback : result.title.to_s
+            label = status_label(result.status)
+            lines << fit("#{sgr(status_icon(result.status), fg: color, bold: true)} #{sgr(title, fg: TEXT)} #{sgr("· #{label}", fg: color)}", inner_w)
           end
         end
         lines << sgr(t("tui.scan.progress.stopping"), fg: AMBER, bold: true) if cancelling
@@ -655,17 +710,17 @@ module HongLing
 
       def summary_chips(counts, offline_misses: 0)
         chips = [
-          sgr("● FOUND #{counts['found']}", fg: GREEN, bold: true),
-          sgr("◐ GATED_MANUAL #{counts['gated_manual']}", fg: AMBER, bold: true),
-          sgr("○ NOT_FOUND #{counts['not_found']}", fg: MUTED, bold: true)
+          sgr("● #{status_label('FOUND')} #{counts['found']}", fg: GREEN, bold: true),
+          sgr("◐ #{status_label('GATED_MANUAL')} #{counts['gated_manual']}", fg: AMBER, bold: true),
+          sgr("○ #{status_label('NOT_FOUND')} #{counts['not_found']}", fg: MUTED, bold: true)
         ]
         if offline_misses.positive?
-          chips << sgr("⊘ OFFLINE MISS #{offline_misses}", fg: AMBER, bold: true)
-          chips << sgr("✖ ERROR #{[counts['error'].to_i - offline_misses, 0].max}", fg: ERROR_RED, bold: true)
+          chips << sgr("⊘ #{t('tui.status.offline_miss')} #{offline_misses}", fg: AMBER, bold: true)
+          chips << sgr("✖ #{status_label('ERROR')} #{[counts['error'].to_i - offline_misses, 0].max}", fg: ERROR_RED, bold: true)
         else
-          chips << sgr("✖ ERROR #{counts['error']}", fg: ERROR_RED, bold: true)
+          chips << sgr("✖ #{status_label('ERROR')} #{counts['error']}", fg: ERROR_RED, bold: true)
         end
-        chips << sgr("– SKIPPED #{counts['skipped']}", fg: MUTED)
+        chips << sgr("– #{status_label('SKIPPED')} #{counts['skipped']}", fg: MUTED)
         chips.join("  ")
       end
 

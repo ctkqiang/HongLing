@@ -83,7 +83,9 @@ Unlike a username scanner that only answers “where does this handle exist?”,
 
 ![TUI scan view (English)](docs/assets/scan-en.png)
 
-The left pane is the investigation form: username, domain, email, organisation, ASN; six toggleable category chips; switches for China platforms, global Sherlock sites, NSFW sites and offline-cache mode; and the run button. The right pane shows Scope & OPSEC guidance, Workspace statistics (cached responses, saved runs, 482 global sites, 10 China handlers, 1,170 tools, proxy) and the latest run. During a scan the right pane becomes a live progress card: phase description, block progress bar, coloured status counters and a streaming findings feed.
+The left pane is the investigation form: username/handle (required) plus optional domain, email, organisation and ASN fields marked "(optional)" with "e.g. …" placeholder examples; six toggleable category chips; switches for China/custom platforms, global social platforms, NSFW sites and offline-cache mode; and the run button. While editing, inputs render live text with a gold cursor and scroll left for long values. The right pane shows Scope & OPSEC guidance, Workspace statistics (cached responses, saved runs, 482 global sites, 10 China/custom platforms, 1,170 tools, proxy) and the latest run.
+
+Once a scan starts the left pane switches to a **This investigation** summary listing only real targets, selected stages, platform scope and live/offline mode (no misleading placeholder values); the right pane becomes a live progress card with a gold progress bar and percentage, localized status counters (found / manual check / not found / error) and a concise live feed (site name + status without repeating the target).
 
 ### Results and manual verification
 
@@ -635,7 +637,7 @@ Claude Desktop / Cursor configuration example (more in [`mcp/config/`](mcp/confi
 
 ```bash
 bundle install
-bundle exec rake test          # fully offline Minitest suite (160 tests, 2,219 assertions)
+bundle exec rake test          # fully offline Minitest suite (161 tests, 2,276 assertions)
 make test-file FILE=test/tui_test.rb
 make lint                      # ruby -c over lib, exe, tools and test
 make check                     # lint + tests + gem build
