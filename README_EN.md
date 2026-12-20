@@ -85,13 +85,13 @@ Unlike a username scanner that only answers “where does this handle exist?”,
 
 The left pane is the investigation form: username/handle (required) plus optional domain, email, organisation and ASN fields marked "(optional)" with "e.g. …" placeholder examples; six toggleable category chips; switches for China/custom platforms, global social platforms, NSFW sites and offline-cache mode; and the run button. While editing, inputs render live text with a gold cursor and scroll left for long values. The right pane shows Scope & OPSEC guidance, Workspace statistics (cached responses, saved runs, 482 global sites, 10 China/custom platforms, 1,170 tools, proxy) and the latest run.
 
-Once a scan starts the left pane switches to a **This investigation** summary listing only real targets, selected stages, platform scope and live/offline mode (no misleading placeholder values); the right pane becomes a live progress card with a gold progress bar and percentage, localized status counters (found / manual check / not found / error) and a concise live feed (site name + status without repeating the target).
+Once a scan starts the left pane switches to a **This investigation** summary listing only real targets, selected stages, platform scope and live/offline mode (no misleading placeholder values); the right pane becomes a live progress card with a gold progress bar and percentage, localized status counters (found / blocked / not found / error) and a concise live feed (site name + status without repeating the target).
 
 ### Results and manual verification
 
 ![TUI results view (English)](docs/assets/results-en.png)
 
-The results header shows run ID, seeds, new-findings badge, previous run, localized status counters and the active filter. **The default filter is "Key findings" (FOUND + GATED_MANUAL)**, so hundreds of negative `NOT_FOUND` rows (normal 404 / handle-not-registered responses) do not bury the useful results; `f` cycles `Key findings → FOUND → GATED_MANUAL → NOT_FOUND → ERROR → SKIPPED → ALL` (and still works from an empty filter). The left list is colour-coded by semantic status; the right detail pane shows status, platform/source, links, kind, a confidence bar, evidence fields, ready-to-open manual-verification dorks and raw HTTP metadata, plus an explanation that a 404 NOT_FOUND is a normal negative result rather than a request failure. `y` copies the primary link with a cross-platform clipboard helper.
+The results header shows run ID, seeds, new-findings badge, previous run, localized status counters and the active filter. **The default filter is "CONFIRMED" (FOUND only)**, so `GATED_MANUAL` rows (blocked by login walls / anti-bot controls; unverified, not findings) and hundreds of negative `NOT_FOUND` rows (normal 404/410 responses) do not pollute the results list; `f` cycles `CONFIRMED → GATED_MANUAL → NOT_FOUND → ERROR → SKIPPED → ALL` (and still works from an empty filter). The left list is colour-coded by semantic status; the right detail pane shows status, platform/source, links, kind, a confidence bar, evidence fields, ready-to-open dorks and raw HTTP metadata, plus explanations that GATED_MANUAL is unverified because HongLing does not bypass access controls and that a 404 NOT_FOUND is a normal negative result rather than a request failure. `y` copies the primary link with a cross-platform clipboard helper.
 
 ### Identity clusters and entity graph
 
@@ -639,7 +639,7 @@ Claude Desktop / Cursor configuration example (more in [`mcp/config/`](mcp/confi
 
 ```bash
 bundle install
-bundle exec rake test          # fully offline Minitest suite (162 tests, 2,309 assertions)
+bundle exec rake test          # fully offline Minitest suite (162 tests, 2,312 assertions)
 make test-file FILE=test/tui_test.rb
 make lint                      # ruby -c over lib, exe, tools and test
 make check                     # lint + tests + gem build

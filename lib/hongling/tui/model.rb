@@ -13,9 +13,9 @@ module HongLing
       FORM_TOGGLES = { 6 => :cn_social, 7 => :global_social, 8 => :include_nsfw, 9 => :offline }.freeze
       FORM_RUN_INDEX = 10
       FORM_ITEM_COUNT = 11
-      # 结果页默认只展示“重点发现”（FOUND + GATED_MANUAL）；NOT_FOUND/ERROR/SKIPPED 等否定结果
-      # 需要按 f 切换到对应筛选或“全部”查看，避免一次扫描后用 400+ 条 404/NOT_FOUND 刷屏。
-      STATUS_FILTERS = [:actionable, "FOUND", "GATED_MANUAL", "NOT_FOUND", "ERROR", "SKIPPED", nil].freeze
+      # 结果页默认只展示已确认的 FOUND；GATED_MANUAL 只是被登录墙/反爬拦截的未判定状态，
+      # 不是发现结果，必须按 f 单独查看，更不与 FOUND 混在一起计数。
+      STATUS_FILTERS = ["FOUND", "GATED_MANUAL", "NOT_FOUND", "ERROR", "SKIPPED", nil].freeze
       CATEGORIES = Collectors::CATEGORIES
       SPINNER = %w[⠋ ⠙ ⠹ ⠸ ⠼ ⠴ ⠦ ⠧ ⠇ ⠏].freeze
 
@@ -426,11 +426,7 @@ module HongLing
         return [] unless @outcome
 
         filter = STATUS_FILTERS[@filter_index]
-        case filter
-        when nil then @outcome.results
-        when :actionable then @outcome.results.select(&:actionable?)
-        else @outcome.results.select { |result| result.status == filter }
-        end
+        filter.nil? ? @outcome.results : @outcome.results.select { |result| result.status == filter }
       end
 
       def selected_result

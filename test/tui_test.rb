@@ -189,16 +189,13 @@ class TuiRendererTest < Minitest::Test
       assert_includes plain, "confidence"
       assert_includes plain, "http_status"
 
-      # 默认只展示重点发现（FOUND + GATED_MANUAL），不把 404/NOT_FOUND 等否定结果铺满列表。
-      assert_equal :actionable, HongLing::TUI::Model::STATUS_FILTERS[model.filter_index]
-      assert_equal 5, model.filtered_results.length
-      assert model.filtered_results.all?(&:actionable?)
-      assert_includes plain, "KEY FINDINGS"
-      refute_includes plain, "github_api"
-
-      model.handle_key("f")
+      # 默认只展示已确认的 FOUND；受阻未判定（GATED_MANUAL）不再与已确认结果混在一起。
       assert_equal "FOUND", HongLing::TUI::Model::STATUS_FILTERS[model.filter_index]
       assert_equal 3, model.filtered_results.length
+      assert model.filtered_results.all?(&:found?)
+      assert_includes plain, "CONFIRMED"
+      refute_includes plain, "github_api"
+
       model.handle_key("f")
       assert_equal "GATED_MANUAL", HongLing::TUI::Model::STATUS_FILTERS[model.filter_index]
       assert_equal 2, model.filtered_results.length
@@ -208,6 +205,7 @@ class TuiRendererTest < Minitest::Test
       assert_includes plain, "xiaohongshu_login_or_antibot_wall"
       assert_includes plain, "Manual verification links"
       assert_includes plain, "Raw response metadata"
+      assert_includes plain, "Unverified"
       model.handle_key("\e[6~")
       assert_operator model.detail_scroll, :>=, 8
       model.handle_key("y")
@@ -418,7 +416,7 @@ class TuiRendererTest < Minitest::Test
       assert_includes plain, "实时查询"
       assert_includes plain, "正在检查 10 个平台与数据源"
       assert_includes plain, "已找到"
-      assert_includes plain, "待人工核验"
+      assert_includes plain, "受阻未判定"
       ws.close
     end
   end

@@ -711,7 +711,7 @@ module HongLing
       def filter_label(filter)
         case filter
         when nil then t("tui.results.filter.all")
-        when :actionable then t("tui.results.filter.actionable")
+        when "FOUND" then t("tui.results.filter.confirmed")
         else status_label(filter)
         end
       end
@@ -830,6 +830,8 @@ module HongLing
         lines << "#{sgr(t('common.confidence'), fg: MUTED)} #{confidence_bar(result.confidence, 10)} #{sgr(format('%.2f', result.confidence), fg: TEXT, bold: true)}"
         if result.not_found?
           wrap_text(t("tui.results.not_found_hint"), width).first(4).each { |part| lines << sgr(part, fg: MUTED) }
+        elsif result.gated? && !offline_miss_result?(result)
+          wrap_text(t("tui.results.gated_hint"), width).first(4).each { |part| lines << sgr(part, fg: AMBER) }
         end
 
         evidence = result.evidence || {}

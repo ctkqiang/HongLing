@@ -226,6 +226,17 @@ class SocialSiteCollectorTest < Minitest::Test
     assert_equal 418, found.raw_meta["head_fallback_from"]
     assert_equal 200, found.evidence["http_status"]
 
+    # HEAD 403 也可能只是拒绝 HEAD；GET 返回 200 时同样应判为 FOUND 而不是受阻。
+    calls_403 = []
+    head_403 = FakeHttp.new do |method, url, _body|
+      calls_403 << method
+      http_response(status: method == "HEAD" ? 403 : 200, url: url, method: method)
+    end
+    found_403 = result_from(c, target("blue"), http: head_403).first
+    assert_equal %w[HEAD GET], calls_403
+    assert_equal "FOUND", found_403.status
+    assert_equal 403, found_403.raw_meta["head_fallback_from"]
+
     # 404 与 410 才是明确否定。
     %w[404 410].each do |code|
       http = FakeHttp.new { |method, url, _body| http_response(status: code.to_i, url: url, method: method) }

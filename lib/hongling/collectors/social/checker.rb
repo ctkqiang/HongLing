@@ -61,9 +61,9 @@ module HongLing
           "Accept-Language" => "en-US,en;q=0.9,zh-CN;q=0.8"
         }.freeze
         DELIMITERS = %w[_ - .].freeze
-        # 部分站点拒绝 HEAD 请求而不是返回 405/501（例如返回 418 "I'm a teapot" 或 406）；
-        # 这些状态用 GET 重试一次，避免把纯 HEAD 限制误判成账号不存在。
-        HEAD_FALLBACK_STATUSES = [400, 405, 406, 418, 501].freeze
+        # 部分站点拒绝 HEAD 请求而不是返回 405/501（例如返回 403、418 "I'm a teapot" 或 406）；
+        # 这些状态用 GET 重试一次，避免把纯 HEAD 限制误判成账号不存在或被拦截。
+        HEAD_FALLBACK_STATUSES = [400, 403, 405, 406, 418, 501].freeze
 
         attr_reader :site
 
