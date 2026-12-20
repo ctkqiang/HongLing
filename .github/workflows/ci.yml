@@ -27,9 +27,9 @@ jobs:
         run: gem build hongling.gemspec
       - name: CLI smoke test
         run: |
-          ruby -Ilib exe/hongling --lang en --no-color --help
-          ruby -Ilib exe/hongling --lang zh --no-color catalog search shodan --limit 3
-          ruby -Ilib exe/hongling --lang en --no-color doctor
+          bundle exec ruby -Ilib exe/hongling --lang en --no-color --help
+          bundle exec ruby -Ilib exe/hongling --lang zh --no-color catalog search shodan --limit 3
+          bundle exec ruby -Ilib exe/hongling --lang en --no-color doctor
 
   debian-package:
     name: Build .deb on Ubuntu
