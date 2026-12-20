@@ -228,7 +228,7 @@ module HongLing
           nil
         end
         {
-          "cn_social" => cn_social, "global_social" => global_social, "include_nsfw" => include_nsfw,
+          "platform_handlers" => cn_social, "global_platforms" => global_social, "include_nsfw" => include_nsfw,
           "sites_filter" => Array(sites_filter), "offline" => @config.network["offline"] == true,
           "refresh" => @config.network["refresh"] == true, "proxy" => proxy,
           "scope" => @scope_guard.snapshot, "collectors" => @registry.all.map(&:name)

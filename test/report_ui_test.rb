@@ -142,6 +142,41 @@ class ReportTest < Minitest::Test
     assert_equal "run_20261220T010000Z_abc123", gated["run_id"]
   end
 
+  def test_reports_and_legacy_results_do_not_expose_internal_source_names
+    outcome = build_outcome("en")
+    catalog = HongLing::Collectors::OsintFramework::Catalog.load_default
+    outputs = {
+      "json" => HongLing::Report::JsonReport.render(outcome, catalog: catalog),
+      "csv" => HongLing::Report::CsvReport.render(outcome),
+      "markdown_en" => HongLing::Report::MarkdownReport.new(outcome, catalog: catalog).render,
+      "markdown_zh" => HongLing::Report::MarkdownReport.new(build_outcome("zh"), catalog: catalog).render,
+      "terminal" => HongLing::Report::TerminalReport.new(theme: HongLing::UI::Theme.new(io: StringIO.new, color: false), lang: "en").render(outcome)
+    }
+    outputs.each do |name, text|
+      refute_match(/sherlock|cn_social|chinese_social/i, text, "#{name} report must not expose internal legacy source names")
+    end
+    assert_equal "platform", outcome.results.first.source
+    assert_equal "platform", outcome.results[1].subcategory
+    legacy_result = HongLing::Models::Result.new(
+      status: "FOUND", kind: "profile", source: "sherlock", subcategory: "cn_social",
+      category: "username", platform: "GitHub", target_type: "username", target_value: "blue",
+      title: "blue", tags: ["social", "cn_social", "sherlock"]
+    )
+    assert_equal "platform", legacy_result.source
+    assert_equal "platform", legacy_result.subcategory
+    assert_equal %w[social platform], legacy_result.tags
+
+    legacy_run = HongLing::Models::Run.new(
+      locale: "en", seed: HongLing::Models::Seed.new(username: "blue"),
+      options: { "cn_social" => true, "global_social" => true, "include_nsfw" => false }
+    )
+    options = legacy_run.to_h["options"]
+    refute options.key?("cn_social")
+    refute options.key?("global_social")
+    assert_equal true, options["platform_handlers"]
+    assert_equal true, options["global_platforms"]
+  end
+
   def test_markdown_report_english_and_chinese_sections
     catalog = HongLing::Collectors::OsintFramework::Catalog.load_default
     en = HongLing::Report::MarkdownReport.new(build_outcome("en"), catalog: catalog, generated_at: Time.utc(2026, 12, 20, 2, 0, 0)).render

@@ -825,7 +825,8 @@ module HongLing
         lines = []
         platform = result.platform.to_s.empty? ? result.source.to_s : result.platform.to_s
         source = result.source.to_s
-        lines << fit("#{result_status_pill(result)} #{sgr(platform, fg: TEXT, bold: true)}#{source.empty? || source == platform ? '' : " #{sgr("(#{source})", fg: MUTED)}"}", width)
+        source_suffix = source.empty? || source == platform || source == "platform" ? "" : " #{sgr("(#{source})", fg: MUTED)}"
+        lines << fit("#{result_status_pill(result)} #{sgr(platform, fg: TEXT, bold: true)}#{source_suffix}", width)
         lines << fit(sgr(result.title, fg: TEXT, bold: true), width)
         link = result.primary_link.to_s
         unless link.empty?

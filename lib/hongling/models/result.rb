@@ -11,6 +11,16 @@ module HongLing
     class Result
       STATUSES = %w[FOUND GATED_MANUAL NOT_FOUND ERROR SKIPPED].freeze
       STATUS_ORDER = STATUSES.each_with_index.to_h.freeze
+      # 兼容旧版本落库/导出的内部来源名；对用户呈现统一使用 platform，不再出现上游清单或内部模块名。
+      LEGACY_SOURCE_ALIASES = {
+        "sherlock" => "platform", "cn_social" => "platform", "chinese_social" => "platform"
+      }.freeze
+      LEGACY_SUBCATEGORY_ALIASES = {
+        "cn_social" => "platform", "chinese_social" => "platform"
+      }.freeze
+      LEGACY_TAG_ALIASES = {
+        "sherlock" => "platform", "cn_social" => "platform", "chinese_social" => "platform"
+      }.freeze
       ASSIGNED_ATTRIBUTES = %i[
         run_id status kind source category subcategory platform target_type target_value
         title url profile_url confidence slug snippet evidence dorks tags raw_meta
@@ -22,6 +32,15 @@ module HongLing
       # 同时接受关键字参数和单个哈希，方便收集器与测试用各自习惯的方式构造记录。
       def initialize(attrs = nil, **kwargs)
         attrs = (attrs || {}).merge(kwargs)
+        raw_source = (attrs[:source] || attrs["source"]).to_s
+        raw_subcategory = (attrs[:subcategory] || attrs["subcategory"]).to_s
+        raw_tags = Array(attrs[:tags] || attrs["tags"]).map(&:to_s)
+        legacy_identity = LEGACY_SOURCE_ALIASES.key?(raw_source) ||
+                          LEGACY_SUBCATEGORY_ALIASES.key?(raw_subcategory) ||
+                          raw_tags.any? { |tag| LEGACY_TAG_ALIASES.key?(tag) }
+        attrs[:source] = LEGACY_SOURCE_ALIASES.fetch(raw_source, raw_source)
+        attrs[:subcategory] = LEGACY_SUBCATEGORY_ALIASES.fetch(raw_subcategory, raw_subcategory)
+        attrs[:tags] = raw_tags.map { |tag| LEGACY_TAG_ALIASES.fetch(tag, tag) }.uniq
         ASSIGNED_ATTRIBUTES.each { |name| public_send("#{name}=", attrs[name] || attrs[name.to_s]) }
         @status = @status.to_s.upcase
         raise ArgumentError, "unknown result status: #{@status.inspect}" unless STATUSES.include?(@status)
@@ -43,7 +62,9 @@ module HongLing
         @tags = Array(@tags).map(&:to_s).uniq
         @first_seen = normalize_time(@first_seen)
         @last_seen = normalize_time(@last_seen)
-        @fingerprint = (@fingerprint || compute_fingerprint).to_s
+        # 旧记录的指纹包含旧来源名；忽略它并重新计算，保证迁移后与同名新扫描结果仍能正确做差异匹配。
+        stored_fingerprint = legacy_identity ? nil : (@fingerprint || attrs[:fingerprint] || attrs["fingerprint"])
+        @fingerprint = (stored_fingerprint || compute_fingerprint).to_s
       end
 
       def found?

@@ -641,7 +641,7 @@ Claude Desktop / Cursor 配置示例（完整文件见 [`mcp/config/`](mcp/confi
 
 ```bash
 bundle install
-bundle exec rake test          # 全部离线 Minitest：162 个用例、2,355 个断言
+bundle exec rake test          # 全部离线 Minitest：163 个用例、2,374 个断言
 make test-file FILE=test/tui_test.rb
 make lint                      # 对 lib/exe/tools/test 全部 Ruby 文件执行 ruby -c
 make check                     # 语法 + 测试 + gem build

@@ -13,8 +13,8 @@ module HongLing
         def initialize
           super(
             name: "gitee_repos", category: "public_code", inputs: [:username], source: "gitee_api", platform: "gitee",
-            description_en: "Gitee public repositories for a username (profile itself is handled by cn_social:gitee)",
-            description_zh: "查询 Gitee 用户名下的公开仓库（用户档案由 cn_social 的 Gitee 处理器负责）"
+            description_en: "Gitee public repositories for a username (the profile itself is handled by the Gitee platform handler)",
+            description_zh: "查询 Gitee 用户名下的公开仓库（用户档案由 Gitee 平台处理器负责）"
           )
         end
 

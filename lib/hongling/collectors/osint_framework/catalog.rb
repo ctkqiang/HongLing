@@ -136,11 +136,12 @@ module HongLing
               next unless category
 
               all = tools_in(category, include_deprecated: false)
+              recommended = all.reject { |tool| tool.name.match?(/sherlock/i) }
               {
                 "stage" => stage.to_s,
                 "category" => category.name,
                 "total" => all.length,
-                "tools" => all.first(limit.to_i).map { |tool| { "name" => tool.name, "url" => tool.url, "description" => tool.description } }
+                "tools" => recommended.first(limit.to_i).map { |tool| { "name" => tool.name, "url" => tool.url, "description" => tool.description } }
               }
             end
           end.compact.uniq { |entry| entry["category"] }

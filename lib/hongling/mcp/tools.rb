@@ -41,8 +41,8 @@ module HongLing
                 "type" => "array", "items" => { "type" => "string", "enum" => CATEGORY_ENUM },
                 "description" => "Subset of stages to run. Omit to run all six categories. Smaller subsets finish faster."
               },
-              "cn_social" => { "type" => "boolean", "description" => "Enable China platform handlers (weibo, wechat, xiaohongshu, douyin, bilibili, zhihu, tieba, juejin, csdn, gitee). Defaults to config." },
-              "global_social" => { "type" => "boolean", "description" => "Enable Sherlock-compatible global site checks (hundreds of HTTP requests). Defaults to config." },
+              "platform_handlers" => { "type" => "boolean", "description" => "Enable platform handlers (weibo, wechat, xiaohongshu, douyin, bilibili, zhihu, tieba, juejin, csdn, gitee, plus custom platforms). Defaults to config." },
+              "global_platforms" => { "type" => "boolean", "description" => "Enable global platform checks from platforms.yaml (hundreds of HTTP requests). Defaults to config." },
               "include_nsfw" => { "type" => "boolean", "description" => "Include manifest sites marked isNSFW (default false)." },
               "sites" => {
                 "type" => "array", "items" => { "type" => "string" },
@@ -113,7 +113,7 @@ module HongLing
         {
           "name" => "hongling_sites",
           "title" => "HongLing social site manifest",
-          "description" => "Inspect the platforms.yaml manifest: 482 global platform rules (481 Sherlock-compatible sites plus manual-gated Facebook) and the enabled China/custom platform handlers (the 10 built-ins: Weibo, WeChat, Xiaohongshu, Douyin, Bilibili, Zhihu, Tieba, Juejin, CSDN, Gitee, plus user-added entries). Global entries include search_url and manual_gated when declared. Supports scope, substring search and limits. Read-only.",
+          "description" => "Inspect the platforms.yaml manifest: 482 global platform rules (481 public profile sites plus manual-gated Facebook) and the enabled China/custom platform handlers (the 10 built-ins: Weibo, WeChat, Xiaohongshu, Douyin, Bilibili, Zhihu, Tieba, Juejin, CSDN, Gitee, plus user-added entries). Global entries include search_url and manual_gated when declared. Supports scope, substring search and limits. Read-only.",
           "inputSchema" => {
             "type" => "object",
             "properties" => {
@@ -330,8 +330,12 @@ module HongLing
         scan_overrides = {}
         scan_overrides["sites_filter"] = sites_filter if sites_filter
         scan_overrides["include_nsfw"] = boolean_arg(args, "include_nsfw", config.scan["include_nsfw"] == true) if args.key?("include_nsfw")
-        scan_overrides["cn_social"] = boolean_arg(args, "cn_social", config.scan["cn_social"] == true) if args.key?("cn_social")
-        scan_overrides["global_social"] = boolean_arg(args, "global_social", config.scan["global_social"] == true) if args.key?("global_social")
+        handlers_given = args.key?("platform_handlers") || args.key?("cn_social")
+        handlers_value = args.key?("platform_handlers") ? boolean_arg(args, "platform_handlers", true) : boolean_arg(args, "cn_social", true)
+        scan_overrides["cn_social"] = handlers_value if handlers_given
+        platforms_given = args.key?("global_platforms") || args.key?("global_social")
+        platforms_value = args.key?("global_platforms") ? boolean_arg(args, "global_platforms", true) : boolean_arg(args, "global_social", true)
+        scan_overrides["global_social"] = platforms_value if platforms_given
 
         overrides = {}
         overrides["network"] = network unless network.empty?
@@ -346,8 +350,8 @@ module HongLing
         guard = Services::ScopeGuard.new(effective.scope).merge(scope_extra)
         guard.check_seed!(seed)
 
-        cn_social = args.key?("cn_social") ? boolean_arg(args, "cn_social", true) : nil
-        global_social = args.key?("global_social") ? boolean_arg(args, "global_social", true) : nil
+        cn_social = handlers_given ? handlers_value : nil
+        global_social = platforms_given ? platforms_value : nil
         include_nsfw = args.key?("include_nsfw") ? boolean_arg(args, "include_nsfw", true) : nil
 
         workspace = open_workspace(effective)
@@ -510,7 +514,7 @@ module HongLing
           }
         end
         if %w[all cn].include?(scope)
-          payload["cn_social"] = cn.map do |platform|
+          payload["platform_handlers"] = cn.map do |platform|
             {
               "platform" => platform.key, "name" => platform.display, "handle_note" => platform.handle_note,
               "strategy" => platform.strategy, "description" => platform.description(lang)
@@ -575,7 +579,7 @@ module HongLing
         list = category ? registry.for_category(category) : registry.all
         {
           "ok" => true, "count" => list.length, "total_registered" => registry.all.length,
-          "cn_social_count" => registry.cn_social.length, "social_sites" => social.size,
+          "platform_handlers_count" => registry.cn_social.length, "social_sites" => social.size,
           "errors" => registry.errors,
           "collectors" => list.map do |collector|
             {

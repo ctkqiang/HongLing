@@ -78,11 +78,19 @@ module HongLing
           "seed" => @seed.to_h,
           "canonical_seed" => @seed.canonical_h,
           "categories" => @categories,
-          "options" => @options,
+          "options" => public_options,
           "previous_run_id" => @previous_run_id,
           "summary" => counts,
           "error" => @error
         }
+      end
+
+      # 兼容旧运行记录：旧字段名只在内部/历史数据库出现，导出的运行信息统一使用 platform_handlers/global_platforms。
+      def public_options
+        options = @options.transform_keys(&:to_s)
+        options["platform_handlers"] = options.delete("cn_social") if options.key?("cn_social") && !options.key?("platform_handlers")
+        options["global_platforms"] = options.delete("global_social") if options.key?("global_social") && !options.key?("global_platforms")
+        options
       end
 
       def self.from_row(row)

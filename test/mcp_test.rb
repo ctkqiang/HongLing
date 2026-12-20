@@ -146,7 +146,7 @@ class McpServerTest < Minitest::Test
       config_resource = JSON.parse(responses[8].dig("result", "text"))
       assert_equal env["HONGLING_CONFIG"], config_resource["path"]
       cn_resource = JSON.parse(responses[9].dig("result", "text"))
-      assert_equal 10, cn_resource["cn_social"].length
+      assert_equal 10, cn_resource["platform_handlers"].length
       catalog_resource = JSON.parse(responses[10].dig("result", "text"))
       assert_equal 33, catalog_resource["categories"].length
     end
@@ -187,8 +187,8 @@ class McpServerTest < Minitest::Test
       assert_includes search["tools"].map { |tool| tool["name"] }, "Shodan"
 
       cn = tool_payload(responses[3])
-      assert_equal 10, cn["cn_social"].length
-      assert_includes cn["cn_social"].map { |platform| platform["platform"] }, "weibo"
+      assert_equal 10, cn["platform_handlers"].length
+      assert_includes cn["platform_handlers"].map { |platform| platform["platform"] }, "weibo"
       refute cn.key?("global")
 
       global = tool_payload(responses[4])
@@ -199,7 +199,7 @@ class McpServerTest < Minitest::Test
       collectors = tool_payload(responses[5])
       assert_equal 27, collectors["count"]
       assert_equal 482, collectors["social_sites"]
-      assert_equal 10, collectors["cn_social_count"]
+      assert_equal 10, collectors["platform_handlers_count"]
       domain = tool_payload(responses[6])
       assert_equal 4, domain["count"]
       assert domain["collectors"].all? { |collector| collector["category"] == "domain_dns" }
@@ -245,7 +245,7 @@ class McpServerTest < Minitest::Test
       # 第一步：通过 MCP 运行离线扫描。
       scan_responses, = run_mcp(env, [
         tool_call(1, "hongling_scan", {
-          "username" => "alice", "categories" => ["username"], "cn_social" => false, "global_social" => true,
+          "username" => "alice", "categories" => ["username"], "platform_handlers" => false, "global_platforms" => true,
           "sites" => ["GitHub"], "offline" => true, "write_reports" => true, "formats" => ["json", "md"], "max_findings" => 10
         }),
         tool_call(2, "hongling_scan", {}),

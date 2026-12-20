@@ -41,8 +41,8 @@ module HongLing
             name: "#{name_prefix}_#{@key}",
             category: "username",
             inputs: [:username],
-            source: @group,
-            subcategory: @group,
+            source: "platform",
+            subcategory: "platform",
             platform: (@definition["platform"] || @key).to_s,
             description_en: (@definition["description_en"] || @display).to_s,
             description_zh: (@definition["description_zh"] || @definition["description_en"] || @display).to_s
@@ -65,8 +65,13 @@ module HongLing
           emit.call(make_error(target, message: e.message))
         end
 
+        # 引擎仍需识别内置中国平台以响应 --cn-social 开关；对外结果字段统一为 platform。
+        def cn_social?
+          @group == "cn_social"
+        end
+
         def platform_tags(extra = [])
-          ["social", @group, @key] + Array(extra)
+          ["social", @group == "cn_social" ? "platform" : @group, @key] + Array(extra)
         end
 
         protected

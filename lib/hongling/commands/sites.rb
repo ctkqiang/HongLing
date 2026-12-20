@@ -34,7 +34,7 @@ module HongLing
             "source" => social.source,
             "stats" => stats,
             "global" => include_global ? global_sites.map { |s| { "name" => s.name, "url" => s.url, "url_main" => s.url_main, "error_type" => s.error_types, "nsfw" => s.is_nsfw, "regex" => s.regex_check, "probe" => s.url_probe, "method" => s.request_method, "search_url" => s.search_url, "manual_gated" => s.manual_gated } } : [],
-            "cn_social" => include_cn ? cn_platforms.map { |p| { "platform" => p.key, "name" => p.display, "handle_note" => p.handle_note, "strategy" => p.strategy, "description" => p.description(@lang) } } : []
+            "platform_handlers" => include_cn ? cn_platforms.map { |p| { "platform" => p.key, "name" => p.display, "handle_note" => p.handle_note, "strategy" => p.strategy, "description" => p.description(@lang) } } : []
           }
           say(JSON.pretty_generate(payload))
           return 0

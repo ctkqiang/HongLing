@@ -297,7 +297,8 @@ module HongLing
 
       def platform_cell(result)
         base = result.platform.to_s.empty? ? result.source.to_s : result.platform.to_s
-        result.source.to_s.empty? || result.source == base ? md_cell(base) : "#{md_cell(base)} (`#{result.source}`)"
+        source = result.source.to_s
+        source.empty? || source == base || source == "platform" ? md_cell(base) : "#{md_cell(base)} (`#{source}`)"
       end
 
       def status_cell(status)

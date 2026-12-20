@@ -56,14 +56,15 @@ module HongLing
         type = type.to_s
         raise ArgumentError, "unsupported node type: #{type}" unless NODE_TYPES.include?(type)
 
+        attributes = normalize_legacy_source_attributes(stringify(attributes))
         existing = @nodes[id]
         if existing
-          existing.attributes = existing.attributes.merge(stringify(attributes))
+          existing.attributes = existing.attributes.merge(attributes)
           existing.label = label.to_s if existing.label.to_s.empty? && !label.to_s.empty?
           return existing
         end
 
-        node = Node.new(id: id, type: type, label: label.to_s.empty? ? id : label.to_s, attributes: stringify(attributes))
+        node = Node.new(id: id, type: type, label: label.to_s.empty? ? id : label.to_s, attributes: attributes)
         @nodes[id] = node
         node
       end
@@ -80,15 +81,16 @@ module HongLing
         return nil if src == dst || src.empty? || dst.empty?
 
         key = [src, dst, type, label]
+        evidence = normalize_legacy_source_attributes(stringify(evidence))
         existing = @edges[key]
         if existing
           existing.confidence = [existing.confidence.to_f, confidence.to_f].max
-          existing.evidence = existing.evidence.merge(stringify(evidence))
+          existing.evidence = existing.evidence.merge(evidence)
           return existing
         end
 
         edge = Edge.new(src: src, dst: dst, type: type, label: label, confidence: confidence.to_f,
-                        evidence: stringify(evidence))
+                        evidence: evidence)
         @edges[key] = edge
         edge
       end
@@ -153,6 +155,14 @@ module HongLing
       end
 
       private
+
+      def normalize_legacy_source_attributes(attributes)
+        return attributes unless attributes.is_a?(Hash)
+
+        source = attributes["source"].to_s
+        mapped = { "sherlock" => "platform", "cn_social" => "platform", "chinese_social" => "platform" }.fetch(source, source)
+        mapped == source ? attributes : attributes.merge("source" => mapped)
+      end
 
       def stringify(value)
         case value

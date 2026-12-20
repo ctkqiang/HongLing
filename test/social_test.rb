@@ -74,7 +74,7 @@ class SocialSiteCollectorTest < Minitest::Test
     assert_equal "https://www.example.test/blue", found.profile_url
     assert_equal 200, found.raw_meta["http_status"]
     assert_equal "HEAD", http.requests.first[:method]
-    assert_equal "sherlock", found.source
+    assert_equal "platform", found.source
     assert_equal "username", found.category
     assert_equal %w[social global], found.tags
 

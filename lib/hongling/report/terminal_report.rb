@@ -183,8 +183,9 @@ module HongLing
 
       def platform_label(result)
         platform = result.platform.to_s.empty? ? result.source.to_s : result.platform.to_s
-        if !result.source.to_s.empty? && result.source != platform && result.kind != "profile" && result.kind != "org_profile"
-          "#{platform} (#{result.source})"
+        source = result.source.to_s
+        if !source.empty? && source != platform && source != "platform" && result.kind != "profile" && result.kind != "org_profile"
+          "#{platform} (#{source})"
         else
           platform
         end

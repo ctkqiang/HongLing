@@ -54,9 +54,9 @@ module HongLing
 
         begin
           platforms = Collectors::CnSocial.platforms(config: config, env: options[:env] || ENV)
-          add.call("cn_social", "doctor.cn", t("doctor.cn_ok", count: platforms.length))
+          add.call("platform_handlers", "doctor.cn", t("doctor.cn_ok", count: platforms.length))
         rescue StandardError => e
-          add.call("cn_social", "doctor.cn", e.message, ok: false)
+          add.call("platform_handlers", "doctor.cn", e.message, ok: false)
         end
 
         begin

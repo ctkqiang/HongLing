@@ -42,6 +42,8 @@
 
 - 全球站点 HTTP 状态分级升级（不再照搬 Sherlock）：只有 404/410 判为 `NOT_FOUND`；401/403/406/407/409/418/421/423/425/428/429/451 等状态降级为 `GATED_MANUAL`；其他未预期 4xx 也保守进入人工核验而不是误报不存在；5xx 仍为 `ERROR`。`status_code` 站点 HEAD 返回 400/403/405/406/418/501 时自动回退 GET 并在 `raw_meta.head_fallback_from` 记录原因，修复 chaos.social（HEAD 418 / GET 200）以及对 HEAD 返回 403 但 GET 返回 200 的站点被误判为 NOT_FOUND/受阻的问题。新增对应单元测试并更新中英文文档。
 
+- 报告与界面清理内部来源名：`SiteCollector` 与平台处理器统一输出 `source/subcategory = platform`，`Result` 在加载旧记录时自动把 `sherlock` / `cn_social` / `chinese_social` 归一化为 `platform` 并重算旧指纹；Markdown、终端、CSV、JSON 报告与 TUI 不再显示 `(sherlock)` 或 `(cn_social)` 后缀，运行 options 导出改为 `platform_handlers` / `global_platforms`；OSINT Framework 的下一步推荐过滤掉 Sherlock 条目；CLI/MCP 输出字段改为 `platform_handlers` / `platform_handlers_count` / `global_platforms`（MCP 旧参数 `cn_social` / `global_social` 仍兼容），帮助与收集器描述去掉上游名称。
+
 ### 已知限制
 
 - 受登录墙、验证码或反爬机制保护的平台（微博访客墙、小红书、抖音、知乎、贴吧、CSDN、掘金昵称等）只能给出 `GATED_MANUAL` 与人工核验链接，这是有意的被动设计，不是缺陷。

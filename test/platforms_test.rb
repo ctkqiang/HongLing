@@ -287,7 +287,7 @@ class GenericPlatformTest < Minitest::Test
 
       assert_equal "GATED_MANUAL", result.status
       assert_equal "linkhub_link_only", result.evidence["gate_reason"]
-      assert_equal "custom", result.subcategory
+      assert_equal "platform", result.subcategory
       assert_equal %w[social custom linkhub], result.tags
       assert_equal "https://linkhub.example.test/u/alice", result.profile_url
       assert_equal "https://linkhub.example.test/search?q=alice", result.url
@@ -327,7 +327,7 @@ class GenericPlatformTest < Minitest::Test
       assert_equal "FOUND", found.status
       assert_equal "https://probe.example.test/alice", found.profile_url
       assert_equal "Alice", found.evidence["page_title"]
-      assert_equal %w[social cn_social probenet], found.tags
+      assert_equal %w[social platform probenet], found.tags
 
       missing = FakeHttp.new { |_method, url, _body| http_response(status: 404, url: url) }
       assert_equal "NOT_FOUND", result_from(platform, { type: "username", value: "alice" }, http: missing).first.status

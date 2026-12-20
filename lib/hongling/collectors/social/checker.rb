@@ -73,11 +73,11 @@ module HongLing
             name: "social:#{site.name}",
             category: "username",
             inputs: [:username],
-            source: "sherlock",
+            source: "platform",
             subcategory: "social",
             platform: site.name,
-            description_en: "Sherlock-compatible check for #{site.name} (#{site.error_types.join('+')})",
-            description_zh: "兼容 Sherlock 的 #{site.name} 账号检查（#{site.error_types.join('+')}）"
+            description_en: "Declarative public profile check for #{site.name} (#{site.error_types.join('+')})",
+            description_zh: "声明式公开档案检查：#{site.name}（#{site.error_types.join('+')}）"
           )
         end
 

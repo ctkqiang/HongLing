@@ -147,8 +147,8 @@ class CliCommandsTest < Minitest::Test
       payload = JSON.parse(out)
       assert_equal 482, payload["stats"]["total"]
       assert_equal 482, payload["global"].size
-      assert_equal 10, payload["cn_social"].size
-      assert_includes payload["cn_social"].map { |p| p["platform"] }, "weibo"
+      assert_equal 10, payload["platform_handlers"].size
+      assert_includes payload["platform_handlers"].map { |p| p["platform"] }, "weibo"
 
       status, out, = capture_cli(["--lang", "zh", "--no-color", "sites", "--cn"], env: env)
       assert_equal 0, status
@@ -182,7 +182,7 @@ class CliCommandsTest < Minitest::Test
       assert_equal 0, status
       payload = JSON.parse(out)
       assert_equal 27, payload["count"]
-      assert_equal 10, payload["cn_social_count"]
+      assert_equal 10, payload["platform_handlers_count"]
       assert_equal 482, payload["social_sites"]
 
       status, out, = capture_cli(["--lang", "en", "doctor", "--json"], env: env)
@@ -190,9 +190,9 @@ class CliCommandsTest < Minitest::Test
       payload = JSON.parse(out)
       assert payload["ok"], payload["issues"].inspect
       names = payload["checks"].map { |check| check["name"] }
-      %w[ruby config language data_dir database cache manifest cn_social catalog collectors proxy].each { |name| assert_includes names, name }
-      assert_equal "13", payload["checks"].find { |c| c["name"] == "cn_social" }["value"][/13/] if false
-      assert_includes payload["checks"].find { |c| c["name"] == "cn_social" }["value"], "10"
+      %w[ruby config language data_dir database cache manifest platform_handlers catalog collectors proxy].each { |name| assert_includes names, name }
+      assert_equal "13", payload["checks"].find { |c| c["name"] == "platform_handlers" }["value"][/13/] if false
+      assert_includes payload["checks"].find { |c| c["name"] == "platform_handlers" }["value"], "10"
 
       status, out, = capture_cli(["--lang", "zh", "--no-color", "doctor"], env: env)
       assert_equal 0, status

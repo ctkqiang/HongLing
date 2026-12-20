@@ -22,7 +22,7 @@ module HongLing
         cn_count = registry.cn_social.length
         payload = {
           "count" => registry.all.length,
-          "cn_social_count" => cn_count,
+          "platform_handlers_count" => cn_count,
           "social_sites" => social.size,
           "errors" => registry.errors,
           "collectors" => registry.all.map do |collector|

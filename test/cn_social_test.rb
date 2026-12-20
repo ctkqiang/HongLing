@@ -8,8 +8,8 @@ class CnSocialRegistryTest < Minitest::Test
     assert_equal %w[weibo wechat xiaohongshu douyin bilibili zhihu tieba juejin csdn gitee], platforms.map(&:key)
     platforms.each do |platform|
       assert_equal "username", platform.category
-      assert_equal "cn_social", platform.subcategory
-      assert_equal "cn_social", platform.source
+      assert_equal "platform", platform.subcategory
+      assert_equal "platform", platform.source
       assert platform.cn_social?
       assert platform.accepts?(:username)
       refute_empty platform.description("en")
