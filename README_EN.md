@@ -118,7 +118,7 @@ All 33 top-level categories with recursive tool counts on the left; the selected
 | Catalog | `↑↓`, `PgUp/PgDn` | Switch category, scroll tools |
 | Settings | `↑↓`, `Enter`, `←→`, `Space` | Select; edit/toggle; adjust numbers; changes persist immediately to `config.yaml` |
 
-The "Offline cache only" switch in the scan form is off by default; when enabled, no live requests are sent and uncached sites/APIs return `ERROR`. The TUI shows an amber notice when the switch is turned on, when a scan starts, and at the top of the Results tab explaining that offline mode skipped uncached requests (not a site/network failure); turn the switch off and re-run to fetch live data.
+The "Offline cache only" switch in the scan form is off by default; when enabled, no live requests are sent and uncached sites/APIs return `ERROR`. The TUI shows an inline amber warning while the switch is on and blocks an offline scan entirely when the local cache is empty, prompting you to turn the switch off. Results render offline cache misses with an amber `⊘ OFFLINE MISS` counter and icon instead of a wall of red `ERROR` rows, with a top notice explaining that these requests were skipped by offline mode, not failed. Turn the switch off and re-run to fetch live data.
 
 When stdin/stdout is not a real TTY, `--plain` is passed, or `NO_COLOR` is honoured, `hongling tui` falls back to a bilingual line console (scan wizard, latest report, graph, history, OSINT Framework search, sites, language switch, help) that is equally scriptable.
 
@@ -635,7 +635,7 @@ Claude Desktop / Cursor configuration example (more in [`mcp/config/`](mcp/confi
 
 ```bash
 bundle install
-bundle exec rake test          # fully offline Minitest suite (159 tests, 2,169 assertions)
+bundle exec rake test          # fully offline Minitest suite (159 tests, 2,176 assertions)
 make test-file FILE=test/tui_test.rb
 make lint                      # ruby -c over lib, exe, tools and test
 make check                     # lint + tests + gem build

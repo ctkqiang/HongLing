@@ -254,6 +254,18 @@ module HongLing
         sgr(" #{status_icon(status)} #{status} ", fg: BG, bg: color, bold: true)
       end
 
+      # 离线模式下缺少缓存的 ERROR 并不是站点故障：用琥珀色“OFFLINE MISS”呈现，避免结果列表满屏红色。
+      def offline_miss_result?(result)
+        evidence = result.evidence
+        evidence.is_a?(Hash) && evidence["offline_cache_miss"] == true
+      end
+
+      def result_status_pill(result)
+        return sgr(" ⊘ OFFLINE MISS ", fg: BG, bg: AMBER, bold: true) if offline_miss_result?(result)
+
+        status_pill(result.status)
+      end
+
       def run_status_style(status)
         case status.to_s
         when "completed" then [GREEN, "●"]
@@ -416,7 +428,11 @@ module HongLing
         Model::FORM_TOGGLES.each do |slot, key|
           lines << form_toggle_line(slot, key, inner_w)
         end
-        lines << ""
+        if @model.toggles[:offline]
+          lines << fit(" ⚠ #{sgr(t('tui.scan.form.offline_warning'), fg: AMBER, bold: true)}", inner_w)
+        else
+          lines << ""
+        end
         lines << form_run_line(inner_w)
         lines << ""
         wrap_text(t("tui.scan.hint"), inner_w).first(3).each { |part| lines << sgr(part, fg: MUTED) }
@@ -495,8 +511,13 @@ module HongLing
         active = @model.form_cursor == slot && !@model.scanning
         prefix = active ? sgr("▸ ", fg: RED, bold: true) : "  "
         enabled = @model.toggles[key] == true
-        mark = enabled ? sgr("▣", fg: GREEN, bold: true) : sgr("▢", fg: DIM)
-        label_fg = active ? GOLD : (enabled ? TEXT : MUTED)
+        if key == :offline && enabled
+          mark = sgr("▣", fg: AMBER, bold: true)
+          label_fg = active ? GOLD : AMBER
+        else
+          mark = enabled ? sgr("▣", fg: GREEN, bold: true) : sgr("▢", fg: DIM)
+          label_fg = active ? GOLD : (enabled ? TEXT : MUTED)
+        end
         fit("#{prefix}#{mark} #{sgr(t("tui.scan.field.#{key}"), fg: label_fg, bold: active)}", inner_w)
       end
 
@@ -612,14 +633,20 @@ module HongLing
         UI::Renderer.new.format_bytes(bytes)
       end
 
-      def summary_chips(counts)
-        [
-          [sgr("● FOUND #{counts['found']}", fg: GREEN, bold: true)],
-          [sgr("◐ GATED_MANUAL #{counts['gated_manual']}", fg: AMBER, bold: true)],
-          [sgr("○ NOT_FOUND #{counts['not_found']}", fg: MUTED, bold: true)],
-          [sgr("✖ ERROR #{counts['error']}", fg: ERROR_RED, bold: true)],
-          [sgr("– SKIPPED #{counts['skipped']}", fg: MUTED)]
-        ].flatten.join("  ")
+      def summary_chips(counts, offline_misses: 0)
+        chips = [
+          sgr("● FOUND #{counts['found']}", fg: GREEN, bold: true),
+          sgr("◐ GATED_MANUAL #{counts['gated_manual']}", fg: AMBER, bold: true),
+          sgr("○ NOT_FOUND #{counts['not_found']}", fg: MUTED, bold: true)
+        ]
+        if offline_misses.positive?
+          chips << sgr("⊘ OFFLINE MISS #{offline_misses}", fg: AMBER, bold: true)
+          chips << sgr("✖ ERROR #{[counts['error'].to_i - offline_misses, 0].max}", fg: ERROR_RED, bold: true)
+        else
+          chips << sgr("✖ ERROR #{counts['error']}", fg: ERROR_RED, bold: true)
+        end
+        chips << sgr("– SKIPPED #{counts['skipped']}", fg: MUTED)
+        chips.join("  ")
       end
 
       def render_results(body_h)
@@ -635,7 +662,8 @@ module HongLing
         filter_name = Model::STATUS_FILTERS[@model.filter_index] || t("tui.results.filter.all")
         total_results = outcome.results.length
         list = @model.filtered_results
-        top2 = left_right(" #{summary_chips(counts)}",
+        misses = @model.offline_cache_miss_count(outcome)
+        top2 = left_right(" #{summary_chips(counts, offline_misses: misses)}",
                           "#{sgr(t('tui.results.header.filter'), fg: MUTED)} #{sgr("‹ #{filter_name} ›", fg: CYAN, bold: true)}  #{sgr(t('tui.results.count', shown: list.length, total: total_results), fg: MUTED)} ", @cols)
 
         panes_h = body_h - 3
@@ -678,7 +706,6 @@ module HongLing
                        end
         right_box = box(title: t("tui.results.detail_title"), width: right_w, height: panes_h, lines: detail_lines, bg: SURFACE,
                         extra: selected ? selected.kind : nil)
-        misses = @model.offline_cache_miss_count
         notice = if misses.positive?
                    fit(" #{sgr('⚠', fg: AMBER, bold: true)} #{sgr(t('tui.results.offline_notice', count: misses), fg: AMBER, bold: true)}", @cols)
                  else
@@ -696,10 +723,12 @@ module HongLing
       end
 
       def result_row(result, selected, width)
-        color = status_color(result.status)
+        offline_miss = offline_miss_result?(result)
+        color = offline_miss ? AMBER : status_color(result.status)
+        icon = offline_miss ? "⊘" : status_icon(result.status)
         platform = result.platform.to_s.empty? ? result.source.to_s : result.platform.to_s
         prefix = selected ? sgr("▸ ", fg: RED, bold: true) : "  "
-        body = "#{sgr(status_icon(result.status), fg: color, bold: true)} #{sgr(fit(platform, 17), fg: selected ? TEXT : CYAN, bold: selected)} #{sgr(fit(result.target_value, 15), fg: MUTED)} #{sgr(result.title, fg: selected ? TEXT : TEXT, bold: selected)}"
+        body = "#{sgr(icon, fg: color, bold: true)} #{sgr(fit(platform, 17), fg: selected ? TEXT : CYAN, bold: selected)} #{sgr(fit(result.target_value, 15), fg: MUTED)} #{sgr(result.title, fg: selected ? TEXT : TEXT, bold: selected)}"
         line = fit("#{prefix}#{body}", width)
         selected ? pane_line(SELECTED_BG, line) : line
       end
@@ -708,7 +737,7 @@ module HongLing
         lines = []
         platform = result.platform.to_s.empty? ? result.source.to_s : result.platform.to_s
         source = result.source.to_s
-        lines << fit("#{status_pill(result.status)} #{sgr(platform, fg: TEXT, bold: true)}#{source.empty? || source == platform ? '' : " #{sgr("(#{source})", fg: MUTED)}"}", width)
+        lines << fit("#{result_status_pill(result)} #{sgr(platform, fg: TEXT, bold: true)}#{source.empty? || source == platform ? '' : " #{sgr("(#{source})", fg: MUTED)}"}", width)
         lines << fit(sgr(result.title, fg: TEXT, bold: true), width)
         link = result.primary_link.to_s
         unless link.empty?

@@ -26,7 +26,7 @@
 ### 修复
 
 - 兼容 Ruby 3.2 / 3.3：`Resolv::DNS::Resource::IN::CAA` 在这些版本的标准库中不存在，`dns_resolver.rb` 现在会在缺失时注册一个最小 CAA（RFC 8659，类型 257）资源类与解码器，Ruby 4.0+ 已有原生类时直接复用；修复 GitHub Actions 在 Ruby 3.2.11 上 `require "hongling"` 时的 `NameError`。
-- TUI 离线模式提示：开启「仅使用本地缓存（离线）」开关、开始离线扫描或查看含离线缓存未命中的结果时，界面与结果页顶部会以橙色提示明确说明请求因离线模式被跳过（不是站点或网络故障），引导用户关闭该开关后重新实时抓取。
+- TUI 离线模式提示与防误操作：开启「仅使用本地缓存（离线）」开关时表单内直接显示琥珀色警告；本地缓存为空时阻止离线扫描并提示先关闭开关；结果页把离线缓存缺失从红色 `ERROR` 中拆分显示为琥珀色 `⊘ OFFLINE MISS` 计数/图标，并在顶部说明这些请求因离线模式被跳过（不是站点或网络故障），关闭开关重新扫描即可实时抓取。
 - GitHub Actions：CI 的 CLI smoke test 改用 `bundle exec ruby` 以加载 Bundler 缓存中的 `sqlite3` 等依赖；`release.yml` 将 `RUBYGEMS_API_KEY` 提升为作业级环境变量后再在步骤 `if` 中判断，避免 GitHub 禁止在 `if` 直接引用 `secrets` 导致的 workflow 校验失败。
 - Windows 测试兼容：CLI 首次运行测试不再在 Windows 上断言 POSIX 的 `0600` 权限位（`File.chmod` 在 Windows 只映射只读标志）；HTTP 客户端测试改为轮询本地 WEBrick 端口就绪而不是固定 `sleep 0.05`；`Config#save!` 在 Windows rename 失败时回退为先删除目标再重命名。
 - 修复 SQLite 连接泄漏：`Store::Workspace#open` 改为幂等，避免 `Commands::Base#workspace` 首次访问已打开连接后调用方再次 `workspace.open` 覆盖并泄漏旧连接；行式控制台退出时在 `ensure` 中关闭 `menu_status_lines` 打开的工作区；TUI 中文帧测试关闭第二个工作区。此前在 Windows 上这些未关闭的 SQLite 句柄会导致临时目录清理报 `Errno::EACCES`。CI 另增加失败注解步骤（`tools/ci_annotate.rb`），把 Minitest 失败直接显示在 Actions 运行页面。

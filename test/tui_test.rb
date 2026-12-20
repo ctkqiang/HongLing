@@ -202,6 +202,13 @@ class TuiRendererTest < Minitest::Test
       assert_includes model.flash[:text], "Offline cache only"
       plain = strip_ansi(render_frame(model))
       assert_includes plain, "Offline cache only is ON"
+      assert_includes plain, "no live requests"
+
+      # 空缓存下离线扫描会被直接阻止，而不是生成满屏红色 ERROR。
+      model.form_inputs[:username] = "blue"
+      model.handle_key("\x12")
+      refute model.scanning
+      assert_includes model.flash[:text], "local cache is empty"
 
       outcome = demo_outcome
       outcome.results.last.evidence["offline_cache_miss"] = true
@@ -213,6 +220,7 @@ class TuiRendererTest < Minitest::Test
       plain = strip_ansi(frame)
       assert_includes plain, "Offline cache only was ON"
       assert_includes plain, "not a site/network failure"
+      assert_includes plain, "OFFLINE MISS 1"
       ws.close
     end
   end

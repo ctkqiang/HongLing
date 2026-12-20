@@ -485,6 +485,8 @@ module HongLing
       "tui.scan.validation.no_categories" => "请至少选择一个情报分类。",
       "tui.scan.toast.cancel" => "正在请求取消…",
       "tui.scan.toast.offline_mode" => "“仅使用本地缓存（离线）”已开启：不会发起任何实时请求。把光标移到该选项按空格即可关闭。",
+      "tui.scan.toast.offline_empty_cache" => "已开启“仅使用本地缓存（离线）”但本地缓存为空，继续扫描只会得到大量错误。请把光标移到该选项按空格关闭后重新运行，以实时获取数据。",
+      "tui.scan.form.offline_warning" => "已开启离线缓存：不会发起任何实时请求，按空格可关闭。",
       "tui.results.empty_title" => "尚未载入调查结果",
       "tui.results.empty_body" => "打开“扫描”页，填写用户名、域名、邮箱、机构或 ASN，然后开始被动扫描。",
       "tui.results.header.run" => "运行 %{run_id}",

@@ -485,6 +485,8 @@ module HongLing
       "tui.scan.validation.no_categories" => "Select at least one category.",
       "tui.scan.toast.cancel" => "Cancellation requested…",
       "tui.scan.toast.offline_mode" => "Offline cache only is ON: no live requests are sent. Press Space on 'Offline cache only' to turn it off.",
+      "tui.scan.toast.offline_empty_cache" => "Offline cache only is ON but the local cache is empty; scanning would only produce errors. Turn off 'Offline cache only' (Space) and run again to fetch live data.",
+      "tui.scan.form.offline_warning" => "Offline cache only is ON — no live requests will be sent. Press Space to turn it off.",
       "tui.results.empty_title" => "No investigation loaded",
       "tui.results.empty_body" => "Open the Scan tab, enter a username, domain, email, org, or ASN, then run a passive scan.",
       "tui.results.header.run" => "Run %{run_id}",

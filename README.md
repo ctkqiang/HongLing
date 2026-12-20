@@ -118,7 +118,7 @@
 | 工具目录 | `↑↓`、`PgUp/PgDn` | 切换分类、滚动工具列表 |
 | 设置页 | `↑↓`、`Enter`、`←→`、`Space` | 选择设置；编辑代理/数值或切换布尔项；调整数值；修改立即保存到 `config.yaml` |
 
-扫描表单里的「仅使用本地缓存（离线）」默认关闭；开启后不会发起任何实时请求，缺少缓存的站点/API 会返回 `ERROR`。TUI 会在开关开启、扫描启动和结果页顶部给出橙色提示，说明这是离线模式跳过了无缓存请求，而不是站点或网络故障——关闭该开关后重新运行即可实时抓取。
+扫描表单里的「仅使用本地缓存（离线）」默认关闭；开启后不会发起任何实时请求，缺少缓存的站点/API 会返回 `ERROR`。TUI 会在开关开启时于表单内显示橙色警告，若本地缓存为空则直接阻止离线扫描并提示关闭开关；结果页会把离线缺失单独显示为琥珀色 `⊘ OFFLINE MISS` 计数与图标（而非满屏红色 `ERROR`），并在顶部说明这些请求因离线模式被跳过、不是站点或网络故障。关闭该开关后重新运行即可实时抓取。
 
 当标准输入/输出不是真实 TTY、传入 `--plain`，或环境变量 `NO_COLOR` 生效时，`hongling tui` 会退化为同一语言的行式控制台（扫描向导、查看最近报告、关系图、历史、OSINT Framework 搜索、站点清单、语言切换、帮助），同样可通过管道脚本驱动。
 
@@ -635,7 +635,7 @@ Claude Desktop / Cursor 配置示例（完整文件见 [`mcp/config/`](mcp/confi
 
 ```bash
 bundle install
-bundle exec rake test          # 全部离线 Minitest：159 个用例、2,169 个断言
+bundle exec rake test          # 全部离线 Minitest：159 个用例、2,176 个断言
 make test-file FILE=test/tui_test.rb
 make lint                      # 对 lib/exe/tools/test 全部 Ruby 文件执行 ruby -c
 make check                     # 语法 + 测试 + gem build

@@ -295,6 +295,14 @@ module HongLing
           set_flash(t("tui.scan.validation.no_categories"), :warn)
           return
         end
+        # 离线模式且本地缓存为空时继续扫描只会得到满屏的离线缺失错误，直接阻止并提示用户关闭该开关。
+        if @toggles[:offline]
+          refresh_stats!
+          if @stats[:cache_entries].to_i.zero?
+            set_flash(t("tui.scan.toast.offline_empty_cache"), :error)
+            return
+          end
+        end
 
         overrides = {
           "network" => { "offline" => @toggles[:offline] == true },
