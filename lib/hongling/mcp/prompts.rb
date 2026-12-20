@@ -97,7 +97,7 @@ module HongLing
           Follow this workflow and use the HongLing MCP tools:
 
           1. Turn the target into the right seed fields for `hongling_scan` (username, domain, email, org, or asn). If the target is ambiguous, state your assumption instead of guessing silently.
-          2. Pick the smallest useful scope first: choose a subset of `categories` and, for global social checks, pass a `sites` filter such as ["GitHub","GitLab","Gitee"] and set `cn_social` as appropriate. Avoid scanning all 481 global sites unless the user asks for exhaustive coverage.
+          2. Pick the smallest useful scope first: choose a subset of `categories` and, for global social checks, pass a `sites` filter such as ["GitHub","GitLab","Gitee"] and set `cn_social` as appropriate. Avoid scanning all 482 global platform rules unless the user asks for exhaustive coverage.
           3. Call `hongling_scan` with those arguments. Do not set `offline` unless the user asks for cache-only mode.
           4. Interpret the result:
              - FOUND items are evidence-backed; cite the platform, URL and the most relevant evidence fields (email, blog, company, GitHub/Gitee profile, ASN, DNS, etc.).

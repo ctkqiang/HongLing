@@ -79,13 +79,15 @@ printf '%s\n' \
 | `hongling_scan` | Run a strictly passive pipeline scan and return a compact summary, FOUND / GATED_MANUAL / optional NOT_FOUND findings, errors, identity clusters, graph statistics and optional report paths | `username` / `domain` / `email` / `org` / `asn`, `categories`, `cn_social`, `global_social`, `sites`, `offline`, `refresh`, `write_reports`, `formats`, `max_findings`, `offset`, `include_not_found`, scope overrides `allow_*/deny_*` | No (queries public sources and writes cache) |
 | `hongling_history` | Read stored runs: `action=list`, `show` (latest by default) with summary/findings/correlations/graph stats, or `diff` against the previous run or `base_run_id` | `action`, `run_id`, `base_run_id`, `limit`, `max_findings`, `offset`, `include_not_found` | Yes |
 | `hongling_graph` | Inspect a run's entity-edge graph: `summary` counts and high-confidence links, `json` bounded node/edge lists, `dot` Graphviz source | `run_id`, `format`, `max_nodes`, `max_edges` | Yes |
-| `hongling_sites` | Inspect the bundled 481-site Sherlock-compatible manifest and 10 China platform handlers | `scope` (`all/global/cn`), `search`, `limit`, `include_nsfw` | Yes |
+| `hongling_sites` | Inspect the `platforms.yaml` manifest: 482 global platform rules (481 Sherlock-compatible sites plus manual-gated Facebook) and enabled China/custom platform handlers (10 built-ins by default plus user-added entries) | `scope` (`all/global/cn`), `search`, `limit`, `include_nsfw` | Yes |
 | `hongling_catalog` | Browse the offline OSINT Framework snapshot (33 categories, 1,170 tools) | `action` (`list/show/search`), `query`, `limit`, `include_deprecated` | Yes |
 | `hongling_collectors` | List all registered collectors (built-in, China, declarative) | `category` (optional) | Yes |
 | `hongling_doctor` | Offline diagnostics for config, data dir, SQLite integrity, cache, manifest, catalog, collectors and proxy | none | Yes |
 | `hongling_config` | Read or update typed `config.yaml` settings (only when the user explicitly asks) | `action` (`get/set/keys/path`), `key`, `value` | `get/keys/path` read-only; `set` writes config |
 
 Every tool returns standard MCP `content[0].text` (pretty-printed JSON text) plus `structuredContent` (the same JSON object) and `annotations` (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`).
+
+Platform metadata comes from the unified `data/platforms.yaml`, deep-merged by `id` with the user's `platforms.yaml` in the config directory (or `platforms_file` in `config.yaml`). Users can adjust any platform's `url`, `search_url`, `dorks` or set `enabled: false`, and add new entries with `group: global`, `cn_social` or `custom`. Global entries with `manual_gated: true` (such as Facebook) are never probed over HTTP; scans return `GATED_MANUAL` with the configured search link and dorks. `hongling_sites` and `hongling_scan` pick up these overrides immediately.
 
 `hongling_scan` returns at most 40 findings by default (`max_findings` up to 200, paginate with `offset`) to stay LLM-context friendly, with at most 10 errors separately. The `guidance` field explicitly tells the model that `GATED_MANUAL` is not a confirmed account, that gated links/dorks must be handed to the user for browser verification, and how to fetch more findings.
 
@@ -95,7 +97,7 @@ Every tool returns standard MCP `content[0].text` (pretty-printed JSON text) plu
 | --- | --- | --- |
 | `hongling://guide` | `text/markdown` | Bilingual LLM investigation playbook (follows configured language) |
 | `hongling://config` | `application/json` | Effective configuration and path (no secrets) |
-| `hongling://sites/cn` | `application/json` | 10 China platform handlers with strategies |
+| `hongling://sites/cn` | `application/json` | Enabled China/custom platform handlers from `platforms.yaml` with strategies |
 | `hongling://catalog/categories` | `application/json` | OSINT Framework top-level categories and counts |
 | `hongling://runs/{run_id}` | `application/json` | Stored run summary, findings, correlations and graph stats (`latest` allowed) |
 | `hongling://runs/{run_id}/graph` | `application/json` | Node and edge lists for the run |

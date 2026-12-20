@@ -23,6 +23,7 @@ module HongLing
       "data_dir" => nil,
       "collectors_dir" => nil,
       "sites_file" => nil,
+      "platforms_file" => nil,
       "network" => {
         "timeout" => 10,
         "open_timeout" => 5,
@@ -78,6 +79,8 @@ module HongLing
     SETTABLE_KEYS = {
       "language" => :language,
       "data_dir" => :string_or_nil,
+      "platforms_file" => :string_or_nil,
+      "sites_file" => :string_or_nil,
       "network.proxy" => :string_or_nil,
       "network.concurrency" => :integer,
       "network.per_host_rps" => :float,
@@ -231,6 +234,13 @@ module HongLing
 
     def sites_file
       value = @data["sites_file"].to_s.strip
+      value.empty? ? nil : File.expand_path(value, @config_dir)
+    end
+
+    # 显式指定的统一平台清单（platforms.yaml）。未设置时 Platforms::Manifest 会自动探测
+    # 配置目录下的 platforms.yaml；此处返回 nil 表示“自动探测”，不会阻断默认内置清单。
+    def platforms_file
+      value = @data["platforms_file"].to_s.strip
       value.empty? ? nil : File.expand_path(value, @config_dir)
     end
 

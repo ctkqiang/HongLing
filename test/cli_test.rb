@@ -144,8 +144,8 @@ class CliCommandsTest < Minitest::Test
       status, out, err = capture_cli(["--lang", "en", "sites", "--json"], env: env)
       assert_equal 0, status, err
       payload = JSON.parse(out)
-      assert_equal 481, payload["stats"]["total"]
-      assert_equal 481, payload["global"].size
+      assert_equal 482, payload["stats"]["total"]
+      assert_equal 482, payload["global"].size
       assert_equal 10, payload["cn_social"].size
       assert_includes payload["cn_social"].map { |p| p["platform"] }, "weibo"
 
@@ -182,7 +182,7 @@ class CliCommandsTest < Minitest::Test
       payload = JSON.parse(out)
       assert_equal 27, payload["count"]
       assert_equal 10, payload["cn_social_count"]
-      assert_equal 481, payload["social_sites"]
+      assert_equal 482, payload["social_sites"]
 
       status, out, = capture_cli(["--lang", "en", "doctor", "--json"], env: env)
       assert_equal 0, status, out

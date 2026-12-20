@@ -59,7 +59,7 @@ module HongLing
       # 只有配置 enrichment.otx_enabled=true 时才会注册，避免每次扫描都产生“缺少密钥”的 GATED 记录。
       def self.build_default(config: nil, env: ENV)
         registry = new
-        CnSocial.platforms.each { |platform| registry.register(platform) }
+        CnSocial.platforms(config: config, env: env).each { |platform| registry.register(platform) }
 
         [
           DomainDns::Rdap.new, DomainDns::DnsRecords.new, DomainDns::CrtSh.new, DomainDns::HostSearch.new,

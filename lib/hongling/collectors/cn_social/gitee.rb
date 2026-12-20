@@ -4,19 +4,13 @@ module HongLing
   module Collectors
     module CnSocial
       # Gitee（码云）处理器。使用无需认证的公开 API v5：GET /api/v5/users/{用户名}。
+      # 档案/API/搜索 URL 与 dork 模板全部来自 data/platforms.yaml。
       # 200 返回公开资料即 FOUND；404 为 NOT_FOUND；403/429 或配额提示为 GATED_MANUAL；5xx 为 ERROR。
       class Gitee < Platform
         USER_URL_PATTERN = %r{gitee\.com/([^/?#]+)}i
 
-        def initialize
-          super(
-            key: "gitee",
-            display: "Gitee 码云",
-            strategy: "public JSON API",
-            handle_note: "Gitee username",
-            description_en: "Gitee public API v5 profile lookup with rate-limit gating",
-            description_zh: "Gitee 公开 API v5 用户资料查询，配额受限时降级为人工核验"
-          )
+        def initialize(definition = nil)
+          super(key: "gitee", definition: definition)
         end
 
         def normalize_reference(raw)
@@ -26,11 +20,13 @@ module HongLing
                   else
                     text
                   end
+          vars = vars_for(login)
           {
             login: login,
             handle: login,
-            profile_url: "https://gitee.com/#{encode_path(login)}",
-            api_url: "https://gitee.com/api/v5/users/#{encode_path(login)}"
+            profile_url: url("profile", vars),
+            api_url: url("api", vars),
+            search_url: url("search", vars)
           }
         end
 
@@ -49,7 +45,7 @@ module HongLing
             document = JSON.parse(response.body)
             login = document["login"].to_s
             html_url = document["html_url"].to_s
-            html_url = "https://gitee.com/#{login}" if html_url.empty? && !login.empty?
+            html_url = url("profile", vars_for(login)) if html_url.empty? && !login.empty?
             if !login.empty? && login.casecmp(ref[:login]).zero?
               return found_result(
                 target, profile_url: html_url, url: ref[:api_url], confidence: 0.95,
@@ -79,10 +75,7 @@ module HongLing
         private
 
         def build_dorks(ref)
-          extra = [Dorks.web("baidu", %(site:gitee.com "#{ref[:login]}"))]
-          [
-            Dorks.raw("gitee_search", "Gitee 搜索", "https://search.gitee.com/?q=#{encode(ref[:login])}&type=user")
-          ] + web_dorks(ref[:login], site: "gitee.com", extra: extra)
+          render_dorks(vars_for(ref[:login], "search_url" => ref[:search_url], "profile_url" => ref[:profile_url], "dork_target" => "gitee.com"))
         end
       end
     end

@@ -3,9 +3,9 @@
 require "test_helper"
 
 class SocialManifestTest < Minitest::Test
-  def test_embedded_manifest_matches_sherlock_snapshot
+  def test_embedded_manifest_matches_platform_snapshot
     manifest = HongLing::Collectors::Social::Manifest.load_default
-    assert_equal 481, manifest.size
+    assert_equal 482, manifest.size
     stats = manifest.stats
     assert_equal 19, stats[:nsfw]
     assert_equal 0, stats[:regex_errors]

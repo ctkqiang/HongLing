@@ -3,27 +3,18 @@
 module HongLing
   module Collectors
     module CnSocial
-      # 抖音处理器。公开网页端由登录弹窗、验证码与 JavaScript 虚拟机壳组成，
-      # 因此只做一次匿名公开探测，并把绝大多数响应归入 GATED_MANUAL：
-      # * URL /user/{sec_uid}、sec_uid:... 或 uid:... 会被映射为公开档案链接；
-      # * 普通昵称生成 /search/{keyword}?type=user 搜索链接；
-      # * 只有响应里出现明确的不存在文案才判定 NOT_FOUND，只有拿到结构化用户资料才判定 FOUND。
+      # 抖音处理器。档案/搜索 URL、不存在标记与 dork 模板来自 data/platforms.yaml。
+      # * URL /user/{sec_uid}、sec_uid:...、uid:... 会被映射为公开档案链接；
+      # * 普通昵称生成搜索链接；
+      # * 绝大多数匿名响应是登录弹窗或 JavaScript 虚拟机壳，统一归入 GATED_MANUAL。
       class Douyin < Platform
         USER_URL_PATTERN = %r{douyin\.com/user/([A-Za-z0-9_\-]+)}i
         SEC_UID_PREFIX = /\A(?:sec_uid|secuid|uid)\s*[:：]\s*([A-Za-z0-9_\-]+)\z/i
         SEC_UID_VALUE = /\A(MS4wLjABAAAA[A-Za-z0-9_\-]+)\z/
         NUMERIC_UID = /\A(?:uid\s*[:：]\s*)?(\d{5,})\z/i
-        NOT_FOUND_MARKERS = ["用户不存在", "该用户不存在", "账号不存在", "该账号不存在", "unique_id_not_found"].freeze
 
-        def initialize
-          super(
-            key: "douyin",
-            display: "Douyin 抖音",
-            strategy: "public probe with web-gated fallback",
-            handle_note: "nickname, numeric UID, or sec_uid",
-            description_en: "Douyin handle/UID profile mapping with web-gated fallback and manual search dorks",
-            description_zh: "抖音昵称/UID/sec_uid 档案映射，遇到网页登录或脚本壳时降级为人工核验"
-          )
+        def initialize(definition = nil)
+          super(key: "douyin", definition: definition)
         end
 
         def normalize_reference(raw)
@@ -44,15 +35,12 @@ module HongLing
           else
             mode = "keyword"
           end
-          search_url = "https://www.douyin.com/search/#{encode_path(text)}?type=user"
-          profile_url = id ? "https://www.douyin.com/user/#{id}" : nil
+          vars = vars_for(text, "user_id" => id.to_s)
+          search_url = url("search", vars)
+          profile_url = id ? url("profile", vars) : nil
           {
-            id: id,
-            handle: text,
-            profile_url: profile_url,
-            search_url: search_url,
-            probe_url: profile_url || search_url,
-            mode: mode
+            id: id, handle: text, profile_url: profile_url, search_url: search_url,
+            probe_url: profile_url || search_url, mode: mode
           }
         end
 
@@ -72,13 +60,11 @@ module HongLing
           body = response.body.to_s
           manual_url = ref[:profile_url] || ref[:search_url]
 
-          if status == 404 || NOT_FOUND_MARKERS.any? { |marker| body.include?(marker) }
+          if status == 404 || markers("not_found").any? { |marker| body.include?(marker) }
             return not_found_result(target, url: ref[:probe_url], evidence: { "http_status" => status, "mapped_user_id" => ref[:id] }.compact, raw_meta: meta)
           end
 
-          if server_error?(response)
-            return error_from_response(target, response, meta: meta)
-          end
+          return error_from_response(target, response, meta: meta) if server_error?(response)
 
           if status.between?(200, 299) && structured_profile?(body, ref)
             return found_result(
@@ -113,12 +99,7 @@ module HongLing
         end
 
         def build_dorks(ref)
-          query = ref[:id] ? "douyin.com/user/#{ref[:id]}" : ref[:handle]
-          extra = [Dorks.web("baidu", %(site:douyin.com "#{ref[:handle]}"))]
-          extra << Dorks.web("sogou", %(site:douyin.com/user/#{ref[:id]})) if ref[:id]
-          [
-            Dorks.raw("douyin_search", "抖音用户搜索", ref[:search_url])
-          ] + web_dorks(query, site: "douyin.com", extra: extra)
+          render_dorks(vars_for(ref[:handle], "user_id" => ref[:id].to_s, "search_url" => ref[:search_url]))
         end
       end
     end

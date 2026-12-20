@@ -160,7 +160,9 @@ module HongLing
       end
 
       def social_manifest
-        @social_manifest ||= Collectors::Social::Manifest.load_default(path: @config.sites_file)
+        @social_manifest ||= Collectors::Social::Manifest.load_default(
+          path: @config.sites_file, config: @config, env: @env
+        )
       end
 
       def build_initial_jobs(seed, categories, cn_social:, global_social:, include_nsfw:, sites_filter:)

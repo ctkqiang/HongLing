@@ -23,7 +23,7 @@ module HongLing
         },
         {
           "uri" => "hongling://sites/cn", "name" => "sites-cn", "title" => "China platform handlers",
-          "description" => "The 10 dedicated China platform handlers with handle normalisation notes and private/gated behaviour.",
+          "description" => "Enabled China/custom platform handlers from platforms.yaml (10 built-in handlers plus user-added entries) with handle normalisation notes and private/gated behaviour.",
           "mimeType" => "application/json"
         },
         {
@@ -130,7 +130,7 @@ module HongLing
             ## 推荐流程
 
             1. 先确认种子与授权：明确要调查的用户名、域名、邮箱、机构或 ASN，以及调查目的；只调查你有合法授权或正当公开信息核查需求的对象。
-            2. 快速试探：调用 `hongling_scan`，优先用 `sites`（如 `["GitHub","GitLab"]`）和较小的 `categories` 子集，避免第一次就跑 481 个全球站点。
+            2. 快速试探：调用 `hongling_scan`，优先用 `sites`（如 `["GitHub","GitLab"]`）和较小的 `categories` 子集，避免第一次就跑 482 个全球平台规则。
             3. 解读结果：
                - `FOUND`：来自公开接口或公开页面的明确正向证据，可结合 `evidence` 与 `url` 说明依据。
                - `GATED_MANUAL`：被登录墙、验证码、反爬策略拦截，或属于仅生成链接的平台（微信、邮箱格式、无密钥 HIBP/OTX、掘金昵称）。**它不是已确认发现**，必须把 `url` 与 `dorks` 交给用户在浏览器中人工核验，不要写成“已找到账号”。
@@ -156,7 +156,7 @@ module HongLing
             ## Recommended workflow
 
             1. Confirm seeds and authorisation: identify the username, domain, email, organisation or ASN, the investigative goal, and make sure the investigation is lawful and authorised.
-            2. Start small: call `hongling_scan`, preferably with a `sites` filter (e.g. `["GitHub","GitLab"]`) and a focused `categories` subset, before running all 481 global sites.
+            2. Start small: call `hongling_scan`, preferably with a `sites` filter (e.g. `["GitHub","GitLab"]`) and a focused `categories` subset, before running all 482 global platform rules.
             3. Interpret results:
                - `FOUND`: positive evidence from a public API or public page; cite `evidence` and `url`.
                - `GATED_MANUAL`: blocked by a login wall, CAPTCHA/anti-bot gate, or a link-only platform (WeChat, email format, keyless HIBP/OTX, Juejin nicknames). It is **not a confirmed finding**: give the user the `url` and `dorks` for manual browser verification and never describe it as a confirmed account.

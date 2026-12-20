@@ -31,7 +31,7 @@ module HongLing
       ].freeze
 
       attr_reader :config, :workspace, :lang, :env, :cols, :rows, :tab, :tabs, :help_open, :quit, :flash,
-                  :catalog, :manifest, :stats, :runs, :run_cursor, :outcome, :filter_index, :result_cursor,
+                  :catalog, :manifest, :cn_platforms, :stats, :runs, :run_cursor, :outcome, :filter_index, :result_cursor,
                   :detail_scroll, :graph_scroll, :form_inputs, :categories, :category_cursor, :toggles,
                   :form_cursor, :editing, :edit_buffer, :edit_cursor, :scanning, :scan_status, :scan_error,
                   :phase_stage, :phase_total, :tasks_done, :live_results, :live_counts, :current_run_id,
@@ -56,9 +56,15 @@ module HongLing
           nil
         end
         @manifest = begin
-          Collectors::Social::Manifest.load_default(path: config.sites_file)
+          Collectors::Social::Manifest.load_default(path: config.sites_file, config: config, env: env)
         rescue ManifestError
           nil
+        end
+        # 平台清单损坏时 TUI 仍要能打开设置页修正路径，因此这里把错误降级为空列表而不是中断渲染。
+        @cn_platforms = begin
+          Collectors::CnSocial.platforms(config: config, env: env)
+        rescue ManifestError
+          []
         end
 
         init_scan_form

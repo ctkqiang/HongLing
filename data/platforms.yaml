@@ -1,0 +1,5819 @@
+# 红绫（HongLing）统一平台清单。
+# 这是所有平台（全球社交站点、中国平台与用户自定义平台）的唯一声明式来源；运行时由
+# HongLing::Collectors::Platforms::Manifest 读取，并与用户配置目录下的 platforms.yaml 合并。
+#
+# 覆盖与新增（无需改代码）：
+#   1. 复制本文件到 ~/.config/hongling/platforms.yaml（或在 config.yaml 设置 platforms_file / 使用 --platforms-file）。
+#   2. 只写你要修改或新增的条目即可：同 id 深度合并（例如只改 url、search_url、dorks、enabled），新 id 追加。
+#   3. enabled: false 可停用某个平台。
+#
+# 平台分组：
+#   group: global     —— 兼容 Sherlock 的声明式站点检查（status_code / message / response_url）；manual_gated: true 时仅人工核验。
+#   group: cn_social  —— 中国平台处理器（handler: weibo/wechat/... 使用内置专用逻辑，配置均来自本文件）。
+#   group: custom     —— 用户自定义平台（无需 handler，由 GenericPlatform 按 strategy: link_only / web_probe / api_json 执行）。
+#
+# 模板占位符：
+#   全球站点 url / urlMain / urlProbe 支持 Sherlock 的 {} 或 {username}；search_url 与 dorks 的 url 模板可用 {query} 或 {username}。
+#   全球平台声明 manual_gated: true 时不发起探测，只输出带 search_url 与 dorks 的 GATED_MANUAL（例如 Facebook）。
+#   中国与自定义平台可用 {handle}（去掉 @ 的原始输入）、{handle_enc} / {query}（URL 编码）、{handle_path}（路径编码）、
+#   {uid}、{user_id} 以及各处理器补充的变量；dork 的 query 字段会按引擎自动编码成搜索链接。
+#   没有匹配内置 handler 的 cn_social/custom 新平台由 GenericPlatform 按 strategy（link_only / web_probe / api_json）执行。
+---
+version: 1
+source: https://osintframework.com/ + https://github.com/sherlock-project/sherlock + HongLing built-in platform definitions
+retrieved_at: '2026-12-20'
+platforms:
+- id: facebook
+  name: Facebook
+  group: global
+  enabled: true
+  url: https://www.facebook.com/{username}
+  url_main: https://www.facebook.com/
+  search_url: https://www.facebook.com/search/people/?q={query}
+  error_type:
+  - gated
+  manual_gated: true
+  nsfw: false
+  source: builtin
+  username_claimed: zuck
+  notes_en: >-
+    Anonymous requests are redirected to a login wall, so profile checks are declared manual-only in this manifest; verify with the profile/search
+    links and dorks.
+  notes_zh: 匿名访问会被重定向到登录墙，因此本清单将其声明为仅人工核验；请使用主页/搜索链接与 dork 手动确认。
+- id: weibo
+  name: weibo
+  group: cn_social
+  handler: weibo
+  platform: weibo
+  enabled: true
+  display_name: Weibo 微博
+  strategy: public profile probe with visitor-wall fallback
+  handle_note: nickname or numeric UID
+  description_en: Weibo public profile/search probe with UID normalisation and visitor-wall gating
+  description_zh: 微博公开档案/搜索探测，支持 UID 归一化，并在访客墙处降级为人工核验
+  urls:
+    profile: https://weibo.com/n/{handle_path}
+    probe_profile: https://weibo.com/n/{handle_path}
+    uid_profile: https://weibo.com/u/{uid}
+    probe_uid: https://m.weibo.cn/api/container/getIndex?type=uid&value={uid}
+    search: https://s.weibo.com/user?q={q}
+  markers:
+    visitor:
+    - Sina Visitor System
+    - passport.weibo.com/visitor
+    - visitor.passport.weibo
+    not_found:
+    - 用户不存在
+    - 该账号不存在
+    - 该用户不存在
+    - 抱歉，此用户不存在
+    - 用户不存在或已注销
+  dorks:
+  - engine: weibo_search
+    label: 微博用户搜索
+    url: "{search_url}"
+  - engine: baidu
+    label: 百度
+    query: site:{dork_target} "{username}"
+  - engine: bing
+    label: Bing
+    query: site:{dork_target} "{username}"
+  - engine: sogou
+    label: 搜狗
+    query: site:{dork_target} "{username}"
+  - engine: google
+    label: Google
+    query: site:{dork_target} "{username}"
+- id: wechat
+  name: wechat
+  group: cn_social
+  handler: wechat
+  platform: wechat
+  enabled: true
+  display_name: WeChat 微信
+  strategy: link generation only (no private scraping)
+  handle_note: official account name, article keyword, or gh_ id
+  description_en: WeChat official-account/article search links via Sogou WeChat; no private account scraping
+  description_zh: 微信处理器只生成搜狗微信的公众号/文章搜索链接，不抓取私域账号
+  urls:
+    account_search: https://weixin.sogou.com/weixin?type=1&query={query}
+    article_search: https://weixin.sogou.com/weixin?type=2&query={query}
+  dorks:
+  - engine: sogou_wechat_account
+    label: 搜狗微信 · 公众号
+    url: "{account_search_url}"
+  - engine: sogou_wechat_article
+    label: 搜狗微信 · 文章
+    url: "{article_search_url}"
+  - engine: baidu
+    label: 百度
+    query: site:mp.weixin.qq.com "{username}"
+  - engine: bing
+    label: Bing
+    query: site:mp.weixin.qq.com "{username}"
+  - engine: sogou
+    label: 搜狗
+    query: site:mp.weixin.qq.com "{username}"
+  - engine: google
+    label: Google
+    query: site:mp.weixin.qq.com "{username}"
+- id: xiaohongshu
+  name: xiaohongshu
+  group: cn_social
+  handler: xiaohongshu
+  platform: xiaohongshu
+  enabled: true
+  display_name: Xiaohongshu 小红书
+  strategy: public probe with login/anti-bot gating
+  handle_note: nickname or 24-hex user ID
+  description_en: Xiaohongshu user ID mapping and public search probe; gated pages become GATED_MANUAL with dorks
+  description_zh: 小红书用户 ID 映射与公开搜索探测；登录或反爬拦截时输出带 dork 的 GATED_MANUAL
+  urls:
+    profile: https://www.xiaohongshu.com/user/profile/{user_id}
+    search: https://www.xiaohongshu.com/search_result?keyword={query}
+  markers:
+    not_found:
+    - 用户不存在
+    - 该用户不存在
+    - user_not_found
+    - USER_NOT_FOUND
+    - 笔记不存在
+    gate:
+    - 登录后查看
+    - 请登录
+    - 扫码登录
+    - 安全验证
+    - 验证码
+    - captcha
+    - login-container
+  dorks:
+  - engine: xiaohongshu_search
+    label: 小红书搜索
+    url: "{search_url}"
+  - engine: baidu
+    label: 百度
+    query: site:xiaohongshu.com "{username}"
+  - engine: bing
+    label: Bing
+    query: site:xiaohongshu.com "{username}"
+  - engine: sogou
+    label: 搜狗
+    query: site:xiaohongshu.com "{username}"
+  - engine: google
+    label: Google
+    query: site:xiaohongshu.com "{username}"
+- id: douyin
+  name: douyin
+  group: cn_social
+  handler: douyin
+  platform: douyin
+  enabled: true
+  display_name: Douyin 抖音
+  strategy: public probe with web-gated fallback
+  handle_note: nickname, numeric UID, or sec_uid
+  description_en: Douyin handle/UID profile mapping with web-gated fallback and manual search dorks
+  description_zh: 抖音昵称/UID/sec_uid 档案映射，遇到网页登录或脚本壳时降级为人工核验
+  urls:
+    profile: https://www.douyin.com/user/{user_id}
+    search: https://www.douyin.com/search/{handle_path}?type=user
+  markers:
+    not_found:
+    - 用户不存在
+    - 该用户不存在
+    - 账号不存在
+    - 该账号不存在
+    - unique_id_not_found
+  dorks:
+  - engine: douyin_search
+    label: 抖音用户搜索
+    url: "{search_url}"
+  - engine: baidu
+    label: 百度
+    query: site:douyin.com "{username}"
+  - engine: bing
+    label: Bing
+    query: site:douyin.com "{username}"
+  - engine: sogou
+    label: 搜狗
+    query: site:douyin.com "{username}"
+  - engine: google
+    label: Google
+    query: site:douyin.com "{username}"
+- id: bilibili
+  name: bilibili
+  group: cn_social
+  handler: bilibili
+  platform: bilibili
+  enabled: true
+  display_name: Bilibili 哔哩哔哩
+  strategy: public JSON API
+  handle_note: numeric UID or nickname
+  description_en: Bilibili public card/search APIs; numeric UIDs resolve directly, risk control is gated
+  description_zh: 哔哩哔哩公开 card/搜索接口；数字 UID 可直接确认，风控 412 降级为人工核验
+  urls:
+    profile: https://space.bilibili.com/{uid}
+    api_card: https://api.bilibili.com/x/web-interface/card?mid={uid}&photo=false
+    api_search: https://api.bilibili.com/x/web-interface/search/type?search_type=bili_user&keyword={query}
+    search: https://search.bilibili.com/upuser?keyword={query}
+  api:
+    not_found_codes:
+    - -404
+    - 62002
+    - 62004
+    gated_codes:
+    - -412
+    - -403
+    - -509
+    - -799
+  http:
+    gated_statuses:
+    - 403
+    - 412
+    - 429
+  markers:
+    not_found:
+    - 用户不存在
+    - 账号不存在
+    - 该用户不存在
+    - 啥都木有
+  dorks:
+  - engine: bilibili_search
+    label: 哔哩哔哩用户搜索
+    url: "{search_url}"
+  - engine: baidu
+    label: 百度
+    query: site:{dork_target} "{username}"
+  - engine: bing
+    label: Bing
+    query: site:{dork_target} "{username}"
+  - engine: sogou
+    label: 搜狗
+    query: site:{dork_target} "{username}"
+  - engine: google
+    label: Google
+    query: site:{dork_target} "{username}"
+- id: zhihu
+  name: zhihu
+  group: cn_social
+  handler: zhihu
+  platform: zhihu
+  enabled: true
+  display_name: Zhihu 知乎
+  strategy: public web probe with login-wall gating
+  handle_note: url_token / profile slug
+  description_en: Zhihu public profile probe; 403 or login/security walls become GATED_MANUAL
+  description_zh: 知乎公开主页探测；遇到 403 或登录/安全验证墙时输出 GATED_MANUAL
+  urls:
+    profile: https://www.zhihu.com/people/{handle_path}
+    search: https://www.zhihu.com/search?type=people&q={query}
+  markers:
+    not_found:
+    - 你似乎来到了没有知识存在的荒原
+    - 该用户不存在
+    - 用户不存在
+    - 页面不存在
+    - 404 Not Found
+    login:
+    - need_login
+    - 请您登录
+    - 请登录
+    - 安全验证
+    - unhuman
+    - signin
+    profile:
+    - js-initialData
+    - ProfileHeader
+    - zhihu.com/people/
+  dorks:
+  - engine: zhihu_search
+    label: 知乎用户搜索
+    url: "{search_url}"
+  - engine: baidu
+    label: 百度
+    query: site:zhihu.com "{username}"
+  - engine: bing
+    label: Bing
+    query: site:zhihu.com "{username}"
+  - engine: sogou
+    label: 搜狗
+    query: site:zhihu.com "{username}"
+  - engine: google
+    label: Google
+    query: site:zhihu.com "{username}"
+- id: tieba
+  name: tieba
+  group: cn_social
+  handler: tieba
+  platform: tieba
+  enabled: true
+  display_name: Baidu Tieba 百度贴吧
+  strategy: public web probe with Baidu captcha gating
+  handle_note: Tieba username
+  description_en: Baidu Tieba user home probe; Baidu security verification becomes GATED_MANUAL
+  description_zh: 百度贴吧用户主页探测；遇到百度安全验证时输出 GATED_MANUAL
+  urls:
+    profile: https://tieba.baidu.com/home/main?un={query}
+    search: https://tieba.baidu.com/f/search/res?ie=utf-8&qw={query}
+  markers:
+    not_found:
+    - 用户不存在
+    - 该用户不存在
+    - 贴吧用户不存在
+    - 该用户还没有在贴吧安家
+    - 抱歉，您访问的用户不存在
+    gate:
+    - 百度安全验证
+    - 安全验证
+    - 请输入验证码
+    - wappass.baidu.com/static/captcha
+    profile:
+    - user_name
+    - userinfo
+    - user_info
+    - 贴吧用户
+    - tb.1.
+  dorks:
+  - engine: tieba_search
+    label: 百度贴吧搜索
+    url: "{search_url}"
+  - engine: baidu
+    label: 百度
+    query: site:tieba.baidu.com "{username}"
+  - engine: bing
+    label: Bing
+    query: site:tieba.baidu.com "{username}"
+  - engine: sogou
+    label: 搜狗
+    query: site:tieba.baidu.com "{username}"
+  - engine: google
+    label: Google
+    query: site:tieba.baidu.com "{username}"
+- id: juejin
+  name: juejin
+  group: cn_social
+  handler: juejin
+  platform: juejin
+  enabled: true
+  display_name: Juejin 掘金
+  strategy: opaque user ID probe, manual search for nicknames
+  handle_note: 24-hex / numeric user ID or nickname
+  description_en: Juejin opaque user ID profile probe; nicknames become manual search links with dorks
+  description_zh: 掘金不透明用户 ID 的公开主页探测；昵称输入直接生成人工搜索链接与 dork
+  urls:
+    profile: https://juejin.cn/user/{user_id}
+    search: https://juejin.cn/search?query={query}&type=1
+  markers:
+    not_found:
+    - 用户不存在
+    - 该用户不存在
+    - 页面不存在
+    - 你访问的页面不存在
+    gate:
+    - 请登录
+    - 登录后查看
+    - 安全验证
+    profile:
+    - user_name
+    - user_id
+    - userInfo
+    - nickname
+    - company
+    - job_title
+  dorks:
+  - engine: juejin_search
+    label: 掘金搜索
+    url: "{search_url}"
+  - engine: baidu
+    label: 百度
+    query: site:juejin.cn "{username}"
+  - engine: bing
+    label: Bing
+    query: site:juejin.cn "{username}"
+  - engine: sogou
+    label: 搜狗
+    query: site:juejin.cn "{username}"
+  - engine: google
+    label: Google
+    query: site:juejin.cn "{username}"
+- id: csdn
+  name: csdn
+  group: cn_social
+  handler: csdn
+  platform: csdn
+  enabled: true
+  display_name: CSDN
+  strategy: public web probe with anti-bot gating
+  handle_note: CSDN username (blog.csdn.net slug)
+  description_en: CSDN public blog profile probe; 521/JS anti-bot challenges become GATED_MANUAL
+  description_zh: CSDN 公开博客主页探测；遇到 521/JS 反爬挑战时输出 GATED_MANUAL
+  urls:
+    profile: https://blog.csdn.net/{handle_path}
+    search: https://so.csdn.net/so/search?q={query}&t=blog
+  http:
+    gate_statuses:
+    - 403
+    - 429
+    - 521
+    - 522
+    - 523
+  markers:
+    not_found:
+    - 用户不存在
+    - 该用户不存在
+    - 页面不存在
+    - 你访问的页面不存在
+    - 抱歉，您访问的页面不存在
+    antibot:
+    - window.onload=setTimeout("lu(
+    - __jsl_clearance
+    - acw_sc__v2
+    - document.cookie
+    - captcha
+    - 验证码
+    profile:
+    - 粉丝
+    - 原创
+    - 获赞
+    - 关注
+    - 用户名
+    - user_profile
+    - profile-edu
+  dorks:
+  - engine: csdn_search
+    label: CSDN 搜索
+    url: "{search_url}"
+  - engine: baidu
+    label: 百度
+    query: site:blog.csdn.net "{username}"
+  - engine: bing
+    label: Bing
+    query: site:blog.csdn.net "{username}"
+  - engine: sogou
+    label: 搜狗
+    query: site:blog.csdn.net "{username}"
+  - engine: google
+    label: Google
+    query: site:blog.csdn.net "{username}"
+- id: gitee
+  name: gitee
+  group: cn_social
+  handler: gitee
+  platform: gitee
+  enabled: true
+  display_name: Gitee 码云
+  strategy: public JSON API
+  handle_note: Gitee username
+  description_en: Gitee public API v5 profile lookup with rate-limit gating
+  description_zh: Gitee 公开 API v5 用户资料查询，配额受限时降级为人工核验
+  urls:
+    profile: https://gitee.com/{handle_path}
+    api: https://gitee.com/api/v5/users/{handle_path}
+    search: https://search.gitee.com/?q={query}&type=user
+  dorks:
+  - engine: gitee_search
+    label: Gitee 搜索
+    url: "{search_url}"
+  - engine: baidu
+    label: 百度
+    query: site:gitee.com "{username}"
+  - engine: bing
+    label: Bing
+    query: site:gitee.com "{username}"
+  - engine: sogou
+    label: 搜狗
+    query: site:gitee.com "{username}"
+  - engine: google
+    label: Google
+    query: site:gitee.com "{username}"
+- id: 1337x
+  name: 1337x
+  group: global
+  enabled: true
+  url: https://www.1337x.to/user/{}/
+  url_main: https://www.1337x.to/
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - "<title>Error something went wrong.</title>"
+  - "<head><title>404 Not Found</title></head>"
+  regex: "^[A-Za-z0-9]{4,12}$"
+  username_claimed: FitGirl
+- id: 2dimensions
+  name: 2Dimensions
+  group: global
+  enabled: true
+  url: https://2Dimensions.com/a/{}
+  url_main: https://2Dimensions.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: 7cups
+  name: 7Cups
+  group: global
+  enabled: true
+  url: https://www.7cups.com/@{}
+  url_main: https://www.7cups.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: 9gag
+  name: 9GAG
+  group: global
+  enabled: true
+  url: https://www.9gag.com/u/{}
+  url_main: https://www.9gag.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: apclips
+  name: APClips
+  group: global
+  enabled: true
+  url: https://apclips.com/{}
+  url_main: https://apclips.com/
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - Amateur Porn Content Creators
+  nsfw: true
+  username_claimed: onlybbyraq
+- id: about_me
+  name: About.me
+  group: global
+  enabled: true
+  url: https://about.me/{}
+  url_main: https://about.me/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: academia_edu
+  name: Academia.edu
+  group: global
+  enabled: true
+  url: https://independent.academia.edu/{}
+  url_main: https://www.academia.edu/
+  error_type:
+  - status_code
+  source: sherlock
+  regex: "^[^.]*$"
+  username_claimed: blue
+- id: admireme_vip
+  name: AdmireMe.Vip
+  group: global
+  enabled: true
+  url: https://admireme.vip/{}
+  url_main: https://admireme.vip/
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - Page Not Found
+  nsfw: true
+  username_claimed: DemiDevil
+- id: airbit
+  name: Airbit
+  group: global
+  enabled: true
+  url: https://airbit.com/{}
+  url_main: https://airbit.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: airbit
+- id: airliners
+  name: Airliners
+  group: global
+  enabled: true
+  url: https://www.airliners.net/user/{}/profile/photos
+  url_main: https://www.airliners.net/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: yushinlin
+- id: all_things_worn
+  name: All Things Worn
+  group: global
+  enabled: true
+  url: https://www.allthingsworn.com/profile/{}
+  url_main: https://www.allthingsworn.com
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - Sell Used Panties
+  nsfw: true
+  username_claimed: pink
+- id: allmylinks
+  name: AllMyLinks
+  group: global
+  enabled: true
+  url: https://allmylinks.com/{}
+  url_main: https://allmylinks.com/
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - Page not found
+  regex: "^[a-z0-9][a-z0-9-]{2,32}$"
+  username_claimed: blue
+- id: aniworld
+  name: AniWorld
+  group: global
+  enabled: true
+  url: https://aniworld.to/user/profil/{}
+  url_main: https://aniworld.to/
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - Dieses Profil ist nicht verfügbar
+  username_claimed: blue
+- id: anilist
+  name: Anilist
+  group: global
+  enabled: true
+  url: https://anilist.co/user/{}/
+  url_main: https://anilist.co/
+  error_type:
+  - status_code
+  source: sherlock
+  probe_url: https://graphql.anilist.co/
+  regex: "^[A-Za-z0-9]{2,20}$"
+  method: POST
+  payload:
+    query: query($name:String){User(name:$name){id}}
+    variables:
+      name: "{}"
+  username_claimed: Josh
+- id: apple_developer
+  name: Apple Developer
+  group: global
+  enabled: true
+  url: https://developer.apple.com/forums/profile/{}
+  url_main: https://developer.apple.com
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: lio24d
+- id: apple_discussions
+  name: Apple Discussions
+  group: global
+  enabled: true
+  url: https://discussions.apple.com/profile/{}
+  url_main: https://discussions.apple.com
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - Looking for something in Apple Support Communities?
+  username_claimed: jason
+- id: aparat
+  name: Aparat
+  group: global
+  enabled: true
+  url: https://www.aparat.com/{}/
+  url_main: https://www.aparat.com/
+  error_type:
+  - status_code
+  source: sherlock
+  probe_url: https://www.aparat.com/api/fa/v1/user/user/information/username/{}
+  method: GET
+  username_claimed: jadi
+- id: archive_of_our_own
+  name: Archive of Our Own
+  group: global
+  enabled: true
+  url: https://archiveofourown.org/users/{}
+  url_main: https://archiveofourown.org/
+  error_type:
+  - status_code
+  source: sherlock
+  regex: "^[^.]*?$"
+  username_claimed: test
+- id: archive_org
+  name: Archive.org
+  group: global
+  enabled: true
+  url: https://archive.org/details/@{}
+  url_main: https://archive.org
+  error_type:
+  - message
+  source: sherlock
+  probe_url: https://archive.org/details/@{}?noscript=true
+  error_msg:
+  - could not fetch an account with user item identifier
+  - The resource could not be found
+  - Internet Archive services are temporarily offline
+  username_claimed: blue
+- id: arduino_forum
+  name: Arduino Forum
+  group: global
+  enabled: true
+  url: https://forum.arduino.cc/u/{}/summary
+  url_main: https://forum.arduino.cc/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: system
+- id: artstation
+  name: ArtStation
+  group: global
+  enabled: true
+  url: https://www.artstation.com/{}
+  url_main: https://www.artstation.com/
+  error_type:
+  - status_code
+  source: sherlock
+  probe_url: https://www.artstation.com/users/{}.json
+  username_claimed: Blue
+- id: asciinema
+  name: Asciinema
+  group: global
+  enabled: true
+  url: https://asciinema.org/~{}
+  url_main: https://asciinema.org
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: red
+- id: ask_fedora
+  name: Ask Fedora
+  group: global
+  enabled: true
+  url: https://ask.fedoraproject.org/u/{}
+  url_main: https://ask.fedoraproject.org/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: red
+- id: atcoder
+  name: Atcoder
+  group: global
+  enabled: true
+  url: https://atcoder.jp/users/{}
+  url_main: https://atcoder.jp/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: ksun48
+- id: vjudge
+  name: Vjudge
+  group: global
+  enabled: true
+  url: https://VJudge.net/user/{}
+  url_main: https://VJudge.net/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: tokitsukaze
+- id: audiojungle
+  name: Audiojungle
+  group: global
+  enabled: true
+  url: https://audiojungle.net/user/{}
+  url_main: https://audiojungle.net/
+  error_type:
+  - status_code
+  source: sherlock
+  regex: "^[a-zA-Z0-9_]+$"
+  username_claimed: blue
+- id: autofrage
+  name: Autofrage
+  group: global
+  enabled: true
+  url: https://www.autofrage.net/nutzer/{}
+  url_main: https://www.autofrage.net/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: autofrage
+- id: avizo
+  name: Avizo
+  group: global
+  enabled: true
+  url: https://www.avizo.cz/{}/
+  url_main: https://www.avizo.cz/
+  error_type:
+  - response_url
+  source: sherlock
+  error_url: https://www.avizo.cz/
+  username_claimed: blue
+- id: aws_skills_profile
+  name: AWS Skills Profile
+  group: global
+  enabled: true
+  url: https://skillsprofile.skillbuilder.aws/user/{}/
+  url_main: https://skillsprofile.skillbuilder.aws
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - shareProfileAccepted":false
+  username_claimed: mayank04pant
+- id: booth
+  name: BOOTH
+  group: global
+  enabled: true
+  url: https://{}.booth.pm/
+  url_main: https://booth.pm/
+  error_type:
+  - response_url
+  source: sherlock
+  error_url: https://booth.pm/
+  regex: "^[\\w@-]+?$"
+  username_claimed: blue
+- id: bandcamp
+  name: Bandcamp
+  group: global
+  enabled: true
+  url: https://www.bandcamp.com/{}
+  url_main: https://www.bandcamp.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: bazar_cz
+  name: Bazar.cz
+  group: global
+  enabled: true
+  url: https://www.bazar.cz/{}/
+  url_main: https://www.bazar.cz/
+  error_type:
+  - response_url
+  source: sherlock
+  error_url: https://www.bazar.cz/error404.aspx
+  username_claimed: pianina
+- id: behance
+  name: Behance
+  group: global
+  enabled: true
+  url: https://www.behance.net/{}
+  url_main: https://www.behance.net/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: bezuzyteczna
+  name: Bezuzyteczna
+  group: global
+  enabled: true
+  url: https://bezuzyteczna.pl/uzytkownicy/{}
+  url_main: https://bezuzyteczna.pl
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: Jackson
+- id: biggerpockets
+  name: BiggerPockets
+  group: global
+  enabled: true
+  url: https://www.biggerpockets.com/users/{}
+  url_main: https://www.biggerpockets.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: biohacking
+  name: BioHacking
+  group: global
+  enabled: true
+  url: https://forum.dangerousthings.com/u/{}
+  url_main: https://forum.dangerousthings.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: bitbucket
+  name: BitBucket
+  group: global
+  enabled: true
+  url: https://bitbucket.org/{}/
+  url_main: https://bitbucket.org/
+  error_type:
+  - status_code
+  source: sherlock
+  regex: "^[a-zA-Z0-9-_]{1,30}$"
+  username_claimed: white
+- id: bitwarden_forum
+  name: Bitwarden Forum
+  group: global
+  enabled: true
+  url: https://community.bitwarden.com/u/{}/summary
+  url_main: https://bitwarden.com/
+  error_type:
+  - status_code
+  source: sherlock
+  regex: "^(?![.-])[a-zA-Z0-9_.-]{3,20}$"
+  username_claimed: blue
+- id: blipfoto
+  name: Blipfoto
+  group: global
+  enabled: true
+  url: https://www.blipfoto.com/{}
+  url_main: https://www.blipfoto.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: blitz_tactics
+  name: Blitz Tactics
+  group: global
+  enabled: true
+  url: https://blitztactics.com/{}
+  url_main: https://blitztactics.com/
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - That page doesn't exist
+  username_claimed: Lance5500
+- id: blogger
+  name: Blogger
+  group: global
+  enabled: true
+  url: https://{}.blogspot.com
+  url_main: https://www.blogger.com/
+  error_type:
+  - status_code
+  source: sherlock
+  regex: "^[a-zA-Z][a-zA-Z0-9_-]*$"
+  username_claimed: blue
+- id: bluesky
+  name: Bluesky
+  group: global
+  enabled: true
+  url: https://bsky.app/profile/{}.bsky.social
+  url_main: https://bsky.app/
+  error_type:
+  - status_code
+  source: sherlock
+  probe_url: https://public.api.bsky.app/xrpc/app.bsky.actor.getProfile?actor={}.bsky.social
+  username_claimed: mcuban
+- id: bongacams
+  name: BongaCams
+  group: global
+  enabled: true
+  url: https://pt.bongacams.com/profile/{}
+  url_main: https://pt.bongacams.com
+  error_type:
+  - status_code
+  source: sherlock
+  nsfw: true
+  username_claimed: asuna-black
+- id: bookcrossing
+  name: Bookcrossing
+  group: global
+  enabled: true
+  url: https://www.bookcrossing.com/mybookshelf/{}/
+  url_main: https://www.bookcrossing.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: boardgamegeek
+  name: BoardGameGeek
+  group: global
+  enabled: true
+  url: https://boardgamegeek.com/user/{}
+  url_main: https://boardgamegeek.com/
+  error_type:
+  - message
+  source: sherlock
+  probe_url: https://api.geekdo.com/api/accounts/validate/username?username={}
+  error_msg:
+  - '"isValid":true'
+  username_claimed: blue
+- id: bravecommunity
+  name: BraveCommunity
+  group: global
+  enabled: true
+  url: https://community.brave.com/u/{}/
+  url_main: https://community.brave.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: breachsta_rs_forum
+  name: BreachSta.rs Forum
+  group: global
+  enabled: true
+  url: https://breachsta.rs/profile/{}
+  url_main: https://breachsta.rs/
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - "<title>Error - BreachStars</title>"
+  username_claimed: Sleepybubble
+- id: bugcrowd
+  name: BugCrowd
+  group: global
+  enabled: true
+  url: https://bugcrowd.com/{}
+  url_main: https://bugcrowd.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: ppfeister
+- id: buymeacoffee
+  name: BuyMeACoffee
+  group: global
+  enabled: true
+  url: https://buymeacoff.ee/{}
+  url_main: https://www.buymeacoffee.com/
+  error_type:
+  - status_code
+  source: sherlock
+  probe_url: https://www.buymeacoffee.com/{}
+  regex: "[a-zA-Z0-9]{3,15}"
+  username_claimed: red
+- id: buzzfeed
+  name: BuzzFeed
+  group: global
+  enabled: true
+  url: https://buzzfeed.com/{}
+  url_main: https://buzzfeed.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: cfx_re_forum
+  name: Cfx.re Forum
+  group: global
+  enabled: true
+  url: https://forum.cfx.re/u/{}/summary
+  url_main: https://forum.cfx.re
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: hightowerlssd
+- id: cgtrader
+  name: CGTrader
+  group: global
+  enabled: true
+  url: https://www.cgtrader.com/{}
+  url_main: https://www.cgtrader.com
+  error_type:
+  - status_code
+  source: sherlock
+  regex: "^[^.]*?$"
+  username_claimed: blue
+- id: cnet
+  name: CNET
+  group: global
+  enabled: true
+  url: https://www.cnet.com/profiles/{}/
+  url_main: https://www.cnet.com/
+  error_type:
+  - status_code
+  source: sherlock
+  regex: "^[a-z].*$"
+  username_claimed: melliott
+- id: cssbattle
+  name: CSSBattle
+  group: global
+  enabled: true
+  url: https://cssbattle.dev/player/{}
+  url_main: https://cssbattle.dev
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: beo
+- id: ctan
+  name: CTAN
+  group: global
+  enabled: true
+  url: https://ctan.org/author/{}
+  url_main: https://ctan.org/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: briggs
+- id: caddy_community
+  name: Caddy Community
+  group: global
+  enabled: true
+  url: https://caddy.community/u/{}/summary
+  url_main: https://caddy.community/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: taako_magnusen
+- id: car_talk_community
+  name: Car Talk Community
+  group: global
+  enabled: true
+  url: https://community.cartalk.com/u/{}/summary
+  url_main: https://community.cartalk.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: always_fixing
+- id: carbonmade
+  name: Carbonmade
+  group: global
+  enabled: true
+  url: https://{}.carbonmade.com
+  url_main: https://carbonmade.com/
+  error_type:
+  - response_url
+  source: sherlock
+  error_url: https://carbonmade.com/fourohfour?domain={}.carbonmade.com
+  regex: "^[\\w@-]+?$"
+  username_claimed: jenny
+- id: carrd
+  name: Carrd
+  group: global
+  enabled: true
+  url: https://{}.carrd.co/
+  url_main: https://carrd.co/
+  error_type:
+  - status_code
+  source: sherlock
+  regex: "^[a-zA-Z0-9_-]{3,50}$"
+  username_claimed: blue
+- id: career_habr
+  name: Career.habr
+  group: global
+  enabled: true
+  url: https://career.habr.com/{}
+  url_main: https://career.habr.com/
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - "<h1>Ошибка 404</h1>"
+  username_claimed: blue
+- id: cashapp
+  name: CashApp
+  group: global
+  enabled: true
+  url: https://cash.app/${}
+  url_main: https://cash.app
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: hotdiggitydog
+- id: championat
+  name: Championat
+  group: global
+  enabled: true
+  url: https://www.championat.com/user/{}
+  url_main: https://www.championat.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: chaos
+  name: Chaos
+  group: global
+  enabled: true
+  url: https://chaos.social/@{}
+  url_main: https://chaos.social/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: ordnung
+- id: chatujme_cz
+  name: Chatujme.cz
+  group: global
+  enabled: true
+  url: https://profil.chatujme.cz/{}
+  url_main: https://chatujme.cz/
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - Neexistujicí profil
+  regex: "^[a-zA-Z][a-zA-Z1-9_-]*$"
+  username_claimed: david
+- id: chaturbate
+  name: ChaturBate
+  group: global
+  enabled: true
+  url: https://chaturbate.com/{}
+  url_main: https://chaturbate.com
+  error_type:
+  - status_code
+  source: sherlock
+  nsfw: true
+  username_claimed: cute18cute
+- id: chess
+  name: Chess
+  group: global
+  enabled: true
+  url: https://www.chess.com/member/{}
+  url_main: https://www.chess.com/
+  error_type:
+  - message
+  source: sherlock
+  probe_url: https://www.chess.com/callback/user/valid?username={}
+  error_msg:
+  - Username is valid
+  regex: "^[a-zA-Z0-9_]{3,25}$"
+  username_claimed: blue
+- id: choice_community
+  name: Choice Community
+  group: global
+  enabled: true
+  url: https://choice.community/u/{}/summary
+  url_main: https://choice.community/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: gordon
+- id: clapper
+  name: Clapper
+  group: global
+  enabled: true
+  url: https://clapperapp.com/{}
+  url_main: https://clapperapp.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: cloudflarecommunity
+  name: CloudflareCommunity
+  group: global
+  enabled: true
+  url: https://community.cloudflare.com/u/{}
+  url_main: https://community.cloudflare.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: clozemaster
+  name: Clozemaster
+  group: global
+  enabled: true
+  url: https://www.clozemaster.com/players/{}
+  url_main: https://www.clozemaster.com
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - Oh no! Player not found.
+  username_claimed: green
+- id: clubhouse
+  name: Clubhouse
+  group: global
+  enabled: true
+  url: https://www.clubhouse.com/@{}
+  url_main: https://www.clubhouse.com
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: waniathar
+- id: code_snippet_wiki
+  name: Code Snippet Wiki
+  group: global
+  enabled: true
+  url: https://codesnippets.fandom.com/wiki/User:{}
+  url_main: https://codesnippets.fandom.com
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - This user has not filled out their profile page yet
+  username_claimed: bob
+- id: codeberg
+  name: Codeberg
+  group: global
+  enabled: true
+  url: https://codeberg.org/{}
+  url_main: https://codeberg.org/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: codecademy
+  name: Codecademy
+  group: global
+  enabled: true
+  url: https://www.codecademy.com/profiles/{}
+  url_main: https://www.codecademy.com/
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - This profile could not be found
+  username_claimed: blue
+- id: codechef
+  name: Codechef
+  group: global
+  enabled: true
+  url: https://www.codechef.com/users/{}
+  url_main: https://www.codechef.com/
+  error_type:
+  - response_url
+  source: sherlock
+  error_url: https://www.codechef.com/
+  username_claimed: blue
+- id: codeforces
+  name: Codeforces
+  group: global
+  enabled: true
+  url: https://codeforces.com/profile/{}
+  url_main: https://codeforces.com/
+  error_type:
+  - status_code
+  source: sherlock
+  probe_url: https://codeforces.com/api/user.info?handles={}
+  username_claimed: tourist
+- id: codepen
+  name: Codepen
+  group: global
+  enabled: true
+  url: https://codepen.io/{}
+  url_main: https://codepen.io/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: coders_rank
+  name: Coders Rank
+  group: global
+  enabled: true
+  url: https://profile.codersrank.io/user/{}/
+  url_main: https://codersrank.io/
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - not a registered member
+  regex: "^[a-zA-Z0-9](?:[a-zA-Z0-9]|-(?=[a-zA-Z0-9])){0,38}$"
+  username_claimed: rootkit7628
+- id: coderwall
+  name: Coderwall
+  group: global
+  enabled: true
+  url: https://coderwall.com/{}
+  url_main: https://coderwall.com
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: hacker
+- id: codesandbox
+  name: CodeSandbox
+  group: global
+  enabled: true
+  url: https://codesandbox.io/u/{}
+  url_main: https://codesandbox.io
+  error_type:
+  - message
+  source: sherlock
+  probe_url: https://codesandbox.io/api/v1/users/{}
+  error_msg:
+  - Could not find user with username
+  regex: "^[a-zA-Z0-9_-]{3,30}$"
+  username_claimed: icyjoseph
+- id: codewars
+  name: Codewars
+  group: global
+  enabled: true
+  url: https://www.codewars.com/users/{}
+  url_main: https://www.codewars.com
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: example
+- id: codolio
+  name: Codolio
+  group: global
+  enabled: true
+  url: https://codolio.com/profile/{}
+  url_main: https://codolio.com/
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - "<title>Page Not Found | Codolio</title>"
+  regex: "^[a-zA-Z0-9_-]{3,30}$"
+  username_claimed: testuser
+- id: coinvote
+  name: Coinvote
+  group: global
+  enabled: true
+  url: https://coinvote.cc/profile/{}
+  url_main: https://coinvote.cc/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: colourlovers
+  name: ColourLovers
+  group: global
+  enabled: true
+  url: https://www.colourlovers.com/lover/{}
+  url_main: https://www.colourlovers.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: contently
+  name: Contently
+  group: global
+  enabled: true
+  url: https://{}.contently.com/
+  url_main: https://contently.com/
+  error_type:
+  - response_url
+  source: sherlock
+  error_url: https://contently.com
+  regex: "^[a-zA-Z][a-zA-Z0-9_-]*$"
+  username_claimed: jordanteicher
+- id: coroflot
+  name: Coroflot
+  group: global
+  enabled: true
+  url: https://www.coroflot.com/{}
+  url_main: https://coroflot.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: cplusplus
+  name: Cplusplus
+  group: global
+  enabled: true
+  url: https://cplusplus.com/user/{}
+  url_main: https://cplusplus.com
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - "<title>404 Page Not Found</title>"
+  username_claimed: mbozzi
+- id: cracked
+  name: Cracked
+  group: global
+  enabled: true
+  url: https://www.cracked.com/members/{}/
+  url_main: https://www.cracked.com/
+  error_type:
+  - response_url
+  source: sherlock
+  error_url: https://www.cracked.com/
+  username_claimed: blue
+- id: cracked_forum
+  name: Cracked Forum
+  group: global
+  enabled: true
+  url: https://cracked.ax/{}
+  url_main: https://cracked.ax/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: Blue
+- id: credly
+  name: Credly
+  group: global
+  enabled: true
+  url: https://www.credly.com/users/{}
+  url_main: https://www.credly.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: credly
+- id: crevado
+  name: Crevado
+  group: global
+  enabled: true
+  url: https://{}.crevado.com
+  url_main: https://crevado.com/
+  error_type:
+  - status_code
+  source: sherlock
+  regex: "^[\\w@-]+?$"
+  username_claimed: blue
+- id: crowdin
+  name: Crowdin
+  group: global
+  enabled: true
+  url: https://crowdin.com/profile/{}
+  url_main: https://crowdin.com/
+  error_type:
+  - status_code
+  source: sherlock
+  regex: "^[a-zA-Z0-9._-]{2,255}$"
+  username_claimed: blue
+- id: cryptohack
+  name: CryptoHack
+  group: global
+  enabled: true
+  url: https://cryptohack.org/user/{}/
+  url_main: https://cryptohack.org/
+  error_type:
+  - response_url
+  source: sherlock
+  error_url: https://cryptohack.org/
+  username_claimed: blue
+- id: cryptomator_forum
+  name: Cryptomator Forum
+  group: global
+  enabled: true
+  url: https://community.cryptomator.org/u/{}
+  url_main: https://community.cryptomator.org/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: michael
+- id: cults3d
+  name: Cults3D
+  group: global
+  enabled: true
+  url: https://cults3d.com/en/users/{}/creations
+  url_main: https://cults3d.com/en
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - Oh dear, this page is not working!
+  username_claimed: brown
+- id: cyberdefenders
+  name: CyberDefenders
+  group: global
+  enabled: true
+  url: https://cyberdefenders.org/p/{}
+  url_main: https://cyberdefenders.org/
+  error_type:
+  - status_code
+  source: sherlock
+  regex: ^[^\/:*?"<>|@]{3,50}$
+  method: GET
+  username_claimed: mlohn
+- id: dev_community
+  name: DEV Community
+  group: global
+  enabled: true
+  url: https://dev.to/{}
+  url_main: https://dev.to/
+  error_type:
+  - status_code
+  source: sherlock
+  regex: "^[a-zA-Z][a-zA-Z0-9_-]*$"
+  username_claimed: blue
+- id: dmoj
+  name: DMOJ
+  group: global
+  enabled: true
+  url: https://dmoj.ca/user/{}
+  url_main: https://dmoj.ca/
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - No such user
+  username_claimed: junferno
+- id: dailymotion
+  name: DailyMotion
+  group: global
+  enabled: true
+  url: https://www.dailymotion.com/{}
+  url_main: https://www.dailymotion.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: dcinside
+  name: dcinside
+  group: global
+  enabled: true
+  url: https://gallog.dcinside.com/{}
+  url_main: https://www.dcinside.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: anrbrb
+- id: dealabs
+  name: Dealabs
+  group: global
+  enabled: true
+  url: https://www.dealabs.com/profile/{}
+  url_main: https://www.dealabs.com/
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - La page que vous essayez
+  regex: "[a-z0-9]{4,16}"
+  username_claimed: blue
+- id: deviantart
+  name: DeviantArt
+  group: global
+  enabled: true
+  url: https://www.deviantart.com/{}
+  url_main: https://www.deviantart.com/
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - Llama Not Found
+  regex: "^[a-zA-Z][a-zA-Z0-9_-]*$"
+  username_claimed: blue
+- id: digitalspy
+  name: DigitalSpy
+  group: global
+  enabled: true
+  url: https://forums.digitalspy.com/profile/{}
+  url_main: https://forums.digitalspy.com/
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - The page you were looking for could not be found.
+  regex: "^\\w{3,20}$"
+  username_claimed: blue
+- id: discogs
+  name: Discogs
+  group: global
+  enabled: true
+  url: https://www.discogs.com/user/{}
+  url_main: https://www.discogs.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: discord
+  name: Discord
+  group: global
+  enabled: true
+  url: https://discord.com
+  url_main: https://discord.com/
+  error_type:
+  - message
+  source: sherlock
+  probe_url: https://discord.com/api/v9/unique-username/username-attempt-unauthed
+  error_msg:
+  - '{"taken":false}'
+  - The resource is being rate limited
+  method: POST
+  payload:
+    username: "{}"
+  headers:
+    Content-Type: application/json
+  username_claimed: blue
+- id: discord_bio
+  name: Discord.bio
+  group: global
+  enabled: true
+  url: https://discords.com/api-v2/bio/details/{}
+  url_main: https://discord.bio/
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - "<title>Server Error (500)</title>"
+  username_claimed: robert
+- id: discuss_elastic_co
+  name: Discuss.Elastic.co
+  group: global
+  enabled: true
+  url: https://discuss.elastic.co/u/{}
+  url_main: https://discuss.elastic.co/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: diskusjon_no
+  name: Diskusjon.no
+  group: global
+  enabled: true
+  url: https://www.diskusjon.no
+  url_main: https://www.diskusjon.no
+  error_type:
+  - message
+  source: sherlock
+  probe_url: https://www.diskusjon.no/?app=core&module=system&controller=ajax&do=usernameExists&input={}
+  error_msg:
+  - '{"result":"ok"}'
+  regex: "^[a-zA-Z0-9_.-]{3,40}$"
+  username_claimed: blue
+- id: disqus
+  name: Disqus
+  group: global
+  enabled: true
+  url: https://disqus.com/{}
+  url_main: https://disqus.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: docker_hub
+  name: Docker Hub
+  group: global
+  enabled: true
+  url: https://hub.docker.com/u/{}/
+  url_main: https://hub.docker.com/
+  error_type:
+  - status_code
+  source: sherlock
+  probe_url: https://hub.docker.com/v2/users/{}/
+  username_claimed: blue
+- id: dribbble
+  name: Dribbble
+  group: global
+  enabled: true
+  url: https://dribbble.com/{}
+  url_main: https://dribbble.com/
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - Whoops, that page is gone.
+  regex: "^[a-zA-Z][a-zA-Z0-9_-]*$"
+  username_claimed: blue
+- id: duolingo
+  name: Duolingo
+  group: global
+  enabled: true
+  url: https://www.duolingo.com/profile/{}
+  url_main: https://duolingo.com/
+  error_type:
+  - message
+  source: sherlock
+  probe_url: https://www.duolingo.com/2017-06-30/users?username={}
+  error_msg:
+  - '{"users":[]}'
+  username_claimed: blue
+- id: eintracht_frankfurt_forum
+  name: Eintracht Frankfurt Forum
+  group: global
+  enabled: true
+  url: https://community.eintracht.de/fans/{}
+  url_main: https://community.eintracht.de/
+  error_type:
+  - status_code
+  source: sherlock
+  regex: "^[^.]*?$"
+  username_claimed: mmammu
+- id: empretienda_ar
+  name: Empretienda AR
+  group: global
+  enabled: true
+  url: https://{}.empretienda.com.ar
+  url_main: https://empretienda.com
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: camalote
+- id: envato_forum
+  name: Envato Forum
+  group: global
+  enabled: true
+  url: https://forums.envato.com/u/{}
+  url_main: https://forums.envato.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: enabled
+- id: erome
+  name: Erome
+  group: global
+  enabled: true
+  url: https://www.erome.com/{}
+  url_main: https://www.erome.com/
+  error_type:
+  - status_code
+  source: sherlock
+  nsfw: true
+  username_claimed: bob
+- id: exposure
+  name: Exposure
+  group: global
+  enabled: true
+  url: https://{}.exposure.co/
+  url_main: https://exposure.co/
+  error_type:
+  - status_code
+  source: sherlock
+  regex: "^[a-zA-Z0-9-]{1,63}$"
+  username_claimed: jonasjacobsson
+- id: exophase
+  name: exophase
+  group: global
+  enabled: true
+  url: https://www.exophase.com/user/{}/
+  url_main: https://www.exophase.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: eyeem
+  name: EyeEm
+  group: global
+  enabled: true
+  url: https://www.eyeem.com/u/{}
+  url_main: https://www.eyeem.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: f3_cool
+  name: F3.cool
+  group: global
+  enabled: true
+  url: https://f3.cool/{}/
+  url_main: https://f3.cool/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: fameswap
+  name: Fameswap
+  group: global
+  enabled: true
+  url: https://fameswap.com/user/{}
+  url_main: https://fameswap.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: fameswap
+- id: fandom
+  name: Fandom
+  group: global
+  enabled: true
+  url: https://www.fandom.com/u/{}
+  url_main: https://www.fandom.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: Jungypoo
+- id: fanpop
+  name: Fanpop
+  group: global
+  enabled: true
+  url: https://www.fanpop.com/fans/{}
+  url_main: https://www.fanpop.com/
+  error_type:
+  - response_url
+  source: sherlock
+  error_url: https://www.fanpop.com/
+  username_claimed: blue
+- id: finanzfrage
+  name: Finanzfrage
+  group: global
+  enabled: true
+  url: https://www.finanzfrage.net/nutzer/{}
+  url_main: https://www.finanzfrage.net/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: finanzfrage
+- id: flickr
+  name: Flickr
+  group: global
+  enabled: true
+  url: https://www.flickr.com/people/{}
+  url_main: https://www.flickr.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: flightradar24
+  name: Flightradar24
+  group: global
+  enabled: true
+  url: https://my.flightradar24.com/{}
+  url_main: https://www.flightradar24.com/
+  error_type:
+  - status_code
+  source: sherlock
+  regex: "^[a-zA-Z0-9_]{3,20}$"
+  username_claimed: jebbrooks
+- id: flipboard
+  name: Flipboard
+  group: global
+  enabled: true
+  url: https://flipboard.com/@{}
+  url_main: https://flipboard.com/
+  error_type:
+  - status_code
+  source: sherlock
+  regex: "^([a-zA-Z0-9_]){1,15}$"
+  username_claimed: blue
+- id: football
+  name: Football
+  group: global
+  enabled: true
+  url: https://www.rusfootball.info/user/{}/
+  url_main: https://www.rusfootball.info/
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - Пользователь с таким именем не найден
+  username_claimed: solo87
+- id: fortnitetracker
+  name: FortniteTracker
+  group: global
+  enabled: true
+  url: https://fortnitetracker.com/profile/all/{}
+  url_main: https://fortnitetracker.com/challenges
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: forum_ophilia
+  name: Forum Ophilia
+  group: global
+  enabled: true
+  url: https://www.forumophilia.com/profile.php?mode=viewprofile&u={}
+  url_main: https://www.forumophilia.com/
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - that user does not exist
+  nsfw: true
+  username_claimed: bob
+- id: fosstodon
+  name: Fosstodon
+  group: global
+  enabled: true
+  url: https://fosstodon.org/@{}
+  url_main: https://fosstodon.org/
+  error_type:
+  - status_code
+  source: sherlock
+  regex: "^[a-zA-Z0-9_]{1,30}$"
+  username_claimed: blue
+- id: framapiaf
+  name: Framapiaf
+  group: global
+  enabled: true
+  url: https://framapiaf.org/@{}
+  url_main: https://framapiaf.org
+  error_type:
+  - status_code
+  source: sherlock
+  regex: "^[a-zA-Z0-9_]{1,30}$"
+  username_claimed: pylapp
+- id: freelancer
+  name: Freelancer
+  group: global
+  enabled: true
+  url: https://www.freelancer.com/u/{}
+  url_main: https://www.freelancer.com/
+  error_type:
+  - message
+  source: sherlock
+  probe_url: https://www.freelancer.com/api/users/0.1/users?usernames%5B%5D={}&compact=true
+  error_msg:
+  - '"users":{}'
+  username_claimed: red0xff
+- id: freesound
+  name: Freesound
+  group: global
+  enabled: true
+  url: https://freesound.org/people/{}/
+  url_main: https://freesound.org/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: gnome_vcs
+  name: GNOME VCS
+  group: global
+  enabled: true
+  url: https://gitlab.gnome.org/{}
+  url_main: https://gitlab.gnome.org/
+  error_type:
+  - response_url
+  source: sherlock
+  error_url: https://gitlab.gnome.org/{}
+  regex: "^(?!-)[a-zA-Z0-9_.-]{2,255}(?<!\\.)$"
+  username_claimed: adam
+- id: gaiaonline
+  name: GaiaOnline
+  group: global
+  enabled: true
+  url: https://www.gaiaonline.com/profiles/{}
+  url_main: https://www.gaiaonline.com/
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - No user ID specified or user does not exist
+  username_claimed: adam
+- id: gamespot
+  name: Gamespot
+  group: global
+  enabled: true
+  url: https://www.gamespot.com/profile/{}/
+  url_main: https://www.gamespot.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: gamefaqs
+  name: GameFAQs
+  group: global
+  enabled: true
+  url: https://gamefaqs.gamespot.com/community/{}
+  url_main: https://gamefaqs.gamespot.com
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: geeksforgeeks
+  name: GeeksforGeeks
+  group: global
+  enabled: true
+  url: https://auth.geeksforgeeks.org/user/{}
+  url_main: https://www.geeksforgeeks.org/
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - false   | GeeksforGeeks Profile
+  username_claimed: adam
+- id: genius_artists
+  name: Genius (Artists)
+  group: global
+  enabled: true
+  url: https://genius.com/artists/{}
+  url_main: https://genius.com/
+  error_type:
+  - status_code
+  source: sherlock
+  regex: "^[a-zA-Z0-9]{5,50}$"
+  username_claimed: genius
+- id: genius_users
+  name: Genius (Users)
+  group: global
+  enabled: true
+  url: https://genius.com/{}
+  url_main: https://genius.com/
+  error_type:
+  - status_code
+  source: sherlock
+  regex: "^[a-zA-Z0-9]*?$"
+  username_claimed: genius
+- id: gesundheitsfrage
+  name: Gesundheitsfrage
+  group: global
+  enabled: true
+  url: https://www.gesundheitsfrage.net/nutzer/{}
+  url_main: https://www.gesundheitsfrage.net/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: gutefrage
+- id: getmyuni
+  name: GetMyUni
+  group: global
+  enabled: true
+  url: https://www.getmyuni.com/user/{}
+  url_main: https://getmyuni.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: Upneet.Grover17
+- id: giant_bomb
+  name: Giant Bomb
+  group: global
+  enabled: true
+  url: https://www.giantbomb.com/profile/{}/
+  url_main: https://www.giantbomb.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: bob
+- id: giphy
+  name: Giphy
+  group: global
+  enabled: true
+  url: https://giphy.com/{}
+  url_main: https://giphy.com/
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - "<title> GIFs - Find &amp; Share on GIPHY</title>"
+  username_claimed: red
+- id: gitbook
+  name: GitBook
+  group: global
+  enabled: true
+  url: https://{}.gitbook.io/
+  url_main: https://gitbook.com/
+  error_type:
+  - status_code
+  source: sherlock
+  regex: "^[\\w@-]+?$"
+  username_claimed: gitbook
+- id: github
+  name: GitHub
+  group: global
+  enabled: true
+  url: https://www.github.com/{}
+  url_main: https://www.github.com/
+  error_type:
+  - status_code
+  source: sherlock
+  regex: "^[a-zA-Z0-9](?:[a-zA-Z0-9]|-(?=[a-zA-Z0-9])){0,38}$"
+  username_claimed: blue
+- id: warframe_market
+  name: Warframe Market
+  group: global
+  enabled: true
+  url: https://warframe.market/profile/{}
+  url_main: https://warframe.market/
+  error_type:
+  - status_code
+  source: sherlock
+  probe_url: https://api.warframe.market/v2/user/{}
+  method: GET
+  username_claimed: kaiallalone
+- id: gitlab
+  name: GitLab
+  group: global
+  enabled: true
+  url: https://gitlab.com/{}
+  url_main: https://gitlab.com/
+  error_type:
+  - message
+  source: sherlock
+  probe_url: https://gitlab.com/api/v4/users?username={}
+  error_msg:
+  - "[]"
+  username_claimed: blue
+- id: gitea
+  name: Gitea
+  group: global
+  enabled: true
+  url: https://gitea.com/{}
+  url_main: https://gitea.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: xorm
+- id: gitee_2
+  name: Gitee
+  group: global
+  enabled: true
+  url: https://gitee.com/{}
+  url_main: https://gitee.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: wizzer
+- id: goodreads
+  name: GoodReads
+  group: global
+  enabled: true
+  url: https://www.goodreads.com/{}
+  url_main: https://www.goodreads.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: google_play
+  name: Google Play
+  group: global
+  enabled: true
+  url: https://play.google.com/store/apps/developer?id={}
+  url_main: https://play.google.com
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - the requested URL was not found on this server
+  username_claimed: GitHub
+- id: gradle
+  name: Gradle
+  group: global
+  enabled: true
+  url: https://plugins.gradle.org/u/{}
+  url_main: https://gradle.org/
+  error_type:
+  - status_code
+  source: sherlock
+  regex: "^(?!-)[a-zA-Z0-9-]{3,}(?<!-)$"
+  username_claimed: jetbrains
+- id: grailed
+  name: Grailed
+  group: global
+  enabled: true
+  url: https://www.grailed.com/{}
+  url_main: https://www.grailed.com/
+  error_type:
+  - response_url
+  source: sherlock
+  error_url: https://www.grailed.com/{}
+  username_claimed: blue
+- id: gravatar
+  name: Gravatar
+  group: global
+  enabled: true
+  url: http://en.gravatar.com/{}
+  url_main: http://en.gravatar.com/
+  error_type:
+  - status_code
+  source: sherlock
+  regex: "^((?!\\.).)*$"
+  username_claimed: blue
+- id: gumroad
+  name: Gumroad
+  group: global
+  enabled: true
+  url: https://www.gumroad.com/{}
+  url_main: https://www.gumroad.com/
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - Page not found (404) - Gumroad
+  regex: "^[^.]*?$"
+  username_claimed: blue
+- id: gutefrage
+  name: Gutefrage
+  group: global
+  enabled: true
+  url: https://www.gutefrage.net/nutzer/{}
+  url_main: https://www.gutefrage.net/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: gutefrage
+- id: hackthebox
+  name: HackTheBox
+  group: global
+  enabled: true
+  url: https://forum.hackthebox.com/u/{}
+  url_main: https://forum.hackthebox.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: angar
+- id: hackaday
+  name: Hackaday
+  group: global
+  enabled: true
+  url: https://hackaday.io/{}
+  url_main: https://hackaday.io/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: adam
+- id: hackenproof_hackers
+  name: HackenProof (Hackers)
+  group: global
+  enabled: true
+  url: https://hackenproof.com/hackers/{}
+  url_main: https://hackenproof.com/
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - Page not found
+  regex: "^[\\w-]{,34}$"
+  username_claimed: blazezaria
+- id: hackerearth
+  name: HackerEarth
+  group: global
+  enabled: true
+  url: https://hackerearth.com/@{}
+  url_main: https://hackerearth.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: naveennamani877
+- id: hackernews
+  name: HackerNews
+  group: global
+  enabled: true
+  url: https://news.ycombinator.com/user?id={}
+  url_main: https://news.ycombinator.com/
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - No such user.
+  - Sorry.
+  username_claimed: blue
+- id: hackerone
+  name: HackerOne
+  group: global
+  enabled: true
+  url: https://hackerone.com/{}
+  url_main: https://hackerone.com/
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - Page not found
+  username_claimed: stok
+- id: hackerrank
+  name: HackerRank
+  group: global
+  enabled: true
+  url: https://hackerrank.com/{}
+  url_main: https://hackerrank.com/
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - Something went wrong
+  regex: "^[^.]*?$"
+  username_claimed: satznova
+- id: hackersploit
+  name: HackerSploit
+  group: global
+  enabled: true
+  url: https://forum.hackersploit.org/u/{}
+  url_main: https://forum.hackersploit.org/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: hackersploit
+- id: hackmd
+  name: HackMD
+  group: global
+  enabled: true
+  url: https://hackmd.io/@{}
+  url_main: https://hackmd.io/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: harvard_scholar
+  name: Harvard Scholar
+  group: global
+  enabled: true
+  url: https://scholar.harvard.edu/{}
+  url_main: https://scholar.harvard.edu/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: ousmanekane
+- id: hashnode
+  name: Hashnode
+  group: global
+  enabled: true
+  url: https://hashnode.com/@{}
+  url_main: https://hashnode.com
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: heavy_r
+  name: Heavy-R
+  group: global
+  enabled: true
+  url: https://www.heavy-r.com/user/{}
+  url_main: https://www.heavy-r.com/
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - Channel not found
+  nsfw: true
+  username_claimed: kilroy222
+- id: hive_blog
+  name: Hive Blog
+  group: global
+  enabled: true
+  url: https://hive.blog/@{}
+  url_main: https://hive.blog/
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - "<title>User Not Found - Hive</title>"
+  username_claimed: mango-juice
+- id: holopin
+  name: Holopin
+  group: global
+  enabled: true
+  url: https://holopin.io/@{}
+  url_main: https://holopin.io
+  error_type:
+  - message
+  source: sherlock
+  probe_url: https://www.holopin.io/api/auth/username
+  error_msg:
+  - 'true'
+  method: POST
+  payload:
+    username: "{}"
+  username_claimed: red
+- id: houzz
+  name: Houzz
+  group: global
+  enabled: true
+  url: https://houzz.com/user/{}
+  url_main: https://houzz.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: hubpages
+  name: HubPages
+  group: global
+  enabled: true
+  url: https://hubpages.com/@{}
+  url_main: https://hubpages.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: hubski
+  name: Hubski
+  group: global
+  enabled: true
+  url: https://hubski.com/user/{}
+  url_main: https://hubski.com/
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - No such user
+  username_claimed: blue
+- id: hudsonrock
+  name: HudsonRock
+  group: global
+  enabled: true
+  url: https://cavalier.hudsonrock.com/api/json/v2/osint-tools/search-by-username?username={}
+  url_main: https://hudsonrock.com
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - This username is not associated
+  username_claimed: testadmin
+- id: hugging_face
+  name: Hugging Face
+  group: global
+  enabled: true
+  url: https://huggingface.co/{}
+  url_main: https://huggingface.co/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: Pasanlaksitha
+- id: ifttt
+  name: IFTTT
+  group: global
+  enabled: true
+  url: https://www.ifttt.com/p/{}
+  url_main: https://www.ifttt.com/
+  error_type:
+  - status_code
+  source: sherlock
+  regex: "^[A-Za-z0-9]{3,35}$"
+  username_claimed: blue
+- id: ifunny
+  name: Ifunny
+  group: global
+  enabled: true
+  url: https://ifunny.co/user/{}
+  url_main: https://ifunny.co/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: agua
+- id: irc_galleria
+  name: IRC-Galleria
+  group: global
+  enabled: true
+  url: https://irc-galleria.net/user/{}
+  url_main: https://irc-galleria.net/
+  error_type:
+  - response_url
+  source: sherlock
+  error_url: https://irc-galleria.net/users/search?username={}
+  username_claimed: appas
+- id: icons8_community
+  name: Icons8 Community
+  group: global
+  enabled: true
+  url: https://community.icons8.com/u/{}/summary
+  url_main: https://community.icons8.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: thefourCraft
+- id: image_fap
+  name: Image Fap
+  group: global
+  enabled: true
+  url: https://www.imagefap.com/profile/{}
+  url_main: https://www.imagefap.com/
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - Not found
+  nsfw: true
+  username_claimed: blue
+- id: imgup_cz
+  name: ImgUp.cz
+  group: global
+  enabled: true
+  url: https://imgup.cz/{}
+  url_main: https://imgup.cz/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: adam
+- id: imgur
+  name: Imgur
+  group: global
+  enabled: true
+  url: https://imgur.com/user/{}
+  url_main: https://imgur.com/
+  error_type:
+  - status_code
+  source: sherlock
+  probe_url: https://api.imgur.com/account/v1/accounts/{}?client_id=546c25a59c58ad7
+  username_claimed: blue
+- id: imood
+  name: imood
+  group: global
+  enabled: true
+  url: https://www.imood.com/users/{}
+  url_main: https://www.imood.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: instagram
+  name: Instagram
+  group: global
+  enabled: true
+  url: https://instagram.com/{}
+  url_main: https://instagram.com/
+  error_type:
+  - status_code
+  source: sherlock
+  probe_url: https://imginn.com/{}
+  username_claimed: instagram
+- id: instapaper
+  name: Instapaper
+  group: global
+  enabled: true
+  url: https://www.instapaper.com/p/{}
+  url_main: https://www.instapaper.com/
+  error_type:
+  - status_code
+  source: sherlock
+  method: GET
+  username_claimed: john
+- id: instructables
+  name: Instructables
+  group: global
+  enabled: true
+  url: https://www.instructables.com/member/{}
+  url_main: https://www.instructables.com/
+  error_type:
+  - status_code
+  source: sherlock
+  probe_url: https://www.instructables.com/json-api/showAuthorExists?screenName={}
+  username_claimed: blue
+- id: intigriti
+  name: Intigriti
+  group: global
+  enabled: true
+  url: https://app.intigriti.com/profile/{}
+  url_main: https://app.intigriti.com
+  error_type:
+  - status_code
+  source: sherlock
+  probe_url: https://api.intigriti.com/user/public/profile/{}
+  regex: "[a-z0-9_]{1,25}"
+  method: GET
+  username_claimed: blue
+- id: ionic_forum
+  name: Ionic Forum
+  group: global
+  enabled: true
+  url: https://forum.ionicframework.com/u/{}
+  url_main: https://forum.ionicframework.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: theblue222
+- id: issuu
+  name: Issuu
+  group: global
+  enabled: true
+  url: https://issuu.com/{}
+  url_main: https://issuu.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: jenny
+- id: itch_io
+  name: Itch.io
+  group: global
+  enabled: true
+  url: https://{}.itch.io/
+  url_main: https://itch.io/
+  error_type:
+  - status_code
+  source: sherlock
+  regex: "^[\\w@-]+?$"
+  username_claimed: blue
+- id: itemfix
+  name: Itemfix
+  group: global
+  enabled: true
+  url: https://www.itemfix.com/c/{}
+  url_main: https://www.itemfix.com/
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - "<title>ItemFix - Channel: </title>"
+  username_claimed: blue
+- id: jellyfin_weblate
+  name: Jellyfin Weblate
+  group: global
+  enabled: true
+  url: https://translate.jellyfin.org/user/{}/
+  url_main: https://translate.jellyfin.org/
+  error_type:
+  - status_code
+  source: sherlock
+  regex: "^[a-zA-Z0-9@._-]{1,150}$"
+  username_claimed: EraYaN
+- id: jimdo
+  name: Jimdo
+  group: global
+  enabled: true
+  url: https://{}.jimdosite.com
+  url_main: https://jimdosite.com/
+  error_type:
+  - status_code
+  source: sherlock
+  regex: "^[\\w@-]+?$"
+  username_claimed: jenny
+- id: joplin_forum
+  name: Joplin Forum
+  group: global
+  enabled: true
+  url: https://discourse.joplinapp.org/u/{}
+  url_main: https://discourse.joplinapp.org/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: laurent
+- id: jupyter_community_forum
+  name: Jupyter Community Forum
+  group: global
+  enabled: true
+  url: https://discourse.jupyter.org/u/{}/summary
+  url_main: https://discourse.jupyter.org
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - Oops! That page doesn’t exist or is private.
+  username_claimed: choldgraf
+- id: kaggle
+  name: Kaggle
+  group: global
+  enabled: true
+  url: https://www.kaggle.com/{}
+  url_main: https://www.kaggle.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: dansbecker
+- id: kaskus
+  name: kaskus
+  group: global
+  enabled: true
+  url: https://www.kaskus.co.id/@{}
+  url_main: https://www.kaskus.co.id
+  error_type:
+  - status_code
+  source: sherlock
+  probe_url: https://www.kaskus.co.id/api/users?username={}
+  method: GET
+  username_claimed: l0mbart
+- id: keybase
+  name: Keybase
+  group: global
+  enabled: true
+  url: https://keybase.io/{}
+  url_main: https://keybase.io/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: kick
+  name: Kick
+  group: global
+  enabled: true
+  url: https://kick.com/{}
+  url_main: https://kick.com/
+  error_type:
+  - status_code
+  source: sherlock
+  probe_url: https://kick.com/api/v2/channels/{}
+  username_claimed: blue
+- id: kik
+  name: Kik
+  group: global
+  enabled: true
+  url: https://kik.me/{}
+  url_main: http://kik.me/
+  error_type:
+  - message
+  source: sherlock
+  probe_url: https://ws2.kik.com/user/{}
+  error_msg:
+  - The page you requested was not found
+  username_claimed: blue
+- id: kongregate
+  name: Kongregate
+  group: global
+  enabled: true
+  url: https://www.kongregate.com/accounts/{}
+  url_main: https://www.kongregate.com/
+  error_type:
+  - status_code
+  source: sherlock
+  regex: "^[a-zA-Z][a-zA-Z0-9_-]*$"
+  headers:
+    Accept: text/html
+  username_claimed: blue
+- id: kvinneguiden
+  name: Kvinneguiden
+  group: global
+  enabled: true
+  url: https://forum.kvinneguiden.no
+  url_main: https://forum.kvinneguiden.no
+  error_type:
+  - message
+  source: sherlock
+  probe_url: https://forum.kvinneguiden.no/?app=core&module=system&controller=ajax&do=usernameExists&input={}
+  error_msg:
+  - '{"result":"ok"}'
+  regex: "^[a-zA-Z0-9_.-]{3,18}$"
+  username_claimed: blue
+- id: lor
+  name: LOR
+  group: global
+  enabled: true
+  url: https://www.linux.org.ru/people/{}/profile
+  url_main: https://linux.org.ru/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: red
+- id: laracast
+  name: Laracast
+  group: global
+  enabled: true
+  url: https://laracasts.com/@{}
+  url_main: https://laracasts.com/
+  error_type:
+  - status_code
+  source: sherlock
+  regex: "^[a-zA-Z0-9_-]{3,}$"
+  username_claimed: user1
+- id: launchpad
+  name: Launchpad
+  group: global
+  enabled: true
+  url: https://launchpad.net/~{}
+  url_main: https://launchpad.net/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: leetcode
+  name: LeetCode
+  group: global
+  enabled: true
+  url: https://leetcode.com/{}
+  url_main: https://leetcode.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: lemmyworld
+  name: LemmyWorld
+  group: global
+  enabled: true
+  url: https://lemmy.world/u/{}
+  url_main: https://lemmy.world
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - "<h1>Error!</h1>"
+  username_claimed: blue
+- id: lesswrong
+  name: LessWrong
+  group: global
+  enabled: true
+  url: https://www.lesswrong.com/users/{}
+  url_main: https://www.lesswrong.com/
+  error_type:
+  - response_url
+  source: sherlock
+  error_url: https://www.lesswrong.com/
+  username_claimed: habryka
+- id: letterboxd
+  name: Letterboxd
+  group: global
+  enabled: true
+  url: https://letterboxd.com/{}
+  url_main: https://letterboxd.com/
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - Sorry, we can’t find the page you’ve requested.
+  username_claimed: blue
+- id: librarything
+  name: LibraryThing
+  group: global
+  enabled: true
+  url: https://www.librarything.com/profile/{}
+  url_main: https://www.librarything.com/
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - "<p>Error: This user doesn't exist</p>"
+  headers:
+    Cookie: 'LTAnonSessionID=3159599315; LTUnifiedCookie=%7B%22areyouhuman%22%3A1%7D; '
+  username_claimed: blue
+- id: lichess
+  name: Lichess
+  group: global
+  enabled: true
+  url: https://lichess.org/@/{}
+  url_main: https://lichess.org
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: john
+- id: linkedin
+  name: LinkedIn
+  group: global
+  enabled: true
+  url: https://linkedin.com/in/{}
+  url_main: https://linkedin.com
+  error_type:
+  - status_code
+  source: sherlock
+  regex: "^[a-zA-Z0-9]{3,100}$"
+  method: GET
+  headers:
+    User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36
+    Accept-Language: en-US,en;q=0.9
+    Accept: text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8
+  username_claimed: paulpfeister
+- id: linktree
+  name: Linktree
+  group: global
+  enabled: true
+  url: https://linktr.ee/{}
+  url_main: https://linktr.ee/
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - '"statusCode":404'
+  regex: "^[\\w\\.]{2,30}$"
+  username_claimed: anne
+- id: linuxfr_org
+  name: LinuxFR.org
+  group: global
+  enabled: true
+  url: https://linuxfr.org/users/{}
+  url_main: https://linuxfr.org/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: pylapp
+- id: listed
+  name: Listed
+  group: global
+  enabled: true
+  url: https://listed.to/@{}
+  url_main: https://listed.to/
+  error_type:
+  - response_url
+  source: sherlock
+  error_url: https://listed.to/@{}
+  username_claimed: listed
+- id: livejournal
+  name: LiveJournal
+  group: global
+  enabled: true
+  url: https://{}.livejournal.com
+  url_main: https://www.livejournal.com/
+  error_type:
+  - status_code
+  source: sherlock
+  regex: "^[a-zA-Z][a-zA-Z0-9_-]*$"
+  username_claimed: blue
+- id: lobsters
+  name: Lobsters
+  group: global
+  enabled: true
+  url: https://lobste.rs/u/{}
+  url_main: https://lobste.rs/
+  error_type:
+  - status_code
+  source: sherlock
+  regex: "[A-Za-z0-9][A-Za-z0-9_-]{0,24}"
+  username_claimed: jcs
+- id: lottiefiles
+  name: LottieFiles
+  group: global
+  enabled: true
+  url: https://lottiefiles.com/{}
+  url_main: https://lottiefiles.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: lottiefiles
+- id: lushstories
+  name: LushStories
+  group: global
+  enabled: true
+  url: https://www.lushstories.com/profile/{}
+  url_main: https://www.lushstories.com/
+  error_type:
+  - response_url
+  source: sherlock
+  error_url: https://www.lushstories.com/login
+  nsfw: true
+  username_claimed: chris_brown
+- id: mmorpg_forum
+  name: MMORPG Forum
+  group: global
+  enabled: true
+  url: https://forums.mmorpg.com/profile/{}
+  url_main: https://forums.mmorpg.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: goku
+- id: mamot
+  name: Mamot
+  group: global
+  enabled: true
+  url: https://mamot.fr/@{}
+  url_main: https://mamot.fr/
+  error_type:
+  - status_code
+  source: sherlock
+  regex: "^[a-zA-Z0-9_]{1,30}$"
+  username_claimed: anciensEnssat
+- id: medium
+  name: Medium
+  group: global
+  enabled: true
+  url: https://medium.com/@{}
+  url_main: https://medium.com/
+  error_type:
+  - message
+  source: sherlock
+  probe_url: https://medium.com/feed/@{}
+  error_msg:
+  - "<body"
+  username_claimed: blue
+- id: memrise
+  name: Memrise
+  group: global
+  enabled: true
+  url: https://www.memrise.com/user/{}/
+  url_main: https://www.memrise.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: minecraft
+  name: Minecraft
+  group: global
+  enabled: true
+  url: https://api.mojang.com/users/profiles/minecraft/{}
+  url_main: https://minecraft.net/
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - Couldn't find any profile with name
+  regex: "^.{1,25}$"
+  username_claimed: blue
+- id: mixcloud
+  name: MixCloud
+  group: global
+  enabled: true
+  url: https://www.mixcloud.com/{}/
+  url_main: https://www.mixcloud.com/
+  error_type:
+  - status_code
+  source: sherlock
+  probe_url: https://api.mixcloud.com/{}/
+  username_claimed: jenny
+- id: monkeytype
+  name: Monkeytype
+  group: global
+  enabled: true
+  url: https://monkeytype.com/profile/{}
+  url_main: https://monkeytype.com/
+  error_type:
+  - status_code
+  source: sherlock
+  probe_url: https://api.monkeytype.com/users/{}/profile
+  username_claimed: Lost_Arrow
+- id: motherless
+  name: Motherless
+  group: global
+  enabled: true
+  url: https://motherless.com/m/{}
+  url_main: https://motherless.com/
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - no longer a member
+  nsfw: true
+  username_claimed: hacker
+- id: motorradfrage
+  name: Motorradfrage
+  group: global
+  enabled: true
+  url: https://www.motorradfrage.net/nutzer/{}
+  url_main: https://www.motorradfrage.net/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: gutefrage
+- id: musescore
+  name: MuseScore
+  group: global
+  enabled: true
+  url: https://musescore.com/{}
+  url_main: https://musescore.com/
+  error_type:
+  - status_code
+  source: sherlock
+  method: GET
+  username_claimed: arrangeme
+- id: myanimelist
+  name: MyAnimeList
+  group: global
+  enabled: true
+  url: https://myanimelist.net/profile/{}
+  url_main: https://myanimelist.net/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: myminifactory
+  name: MyMiniFactory
+  group: global
+  enabled: true
+  url: https://www.myminifactory.com/users/{}
+  url_main: https://www.myminifactory.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: mydramalist
+  name: Mydramalist
+  group: global
+  enabled: true
+  url: https://www.mydramalist.com/profile/{}
+  url_main: https://mydramalist.com
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - The requested page was not found
+  username_claimed: elhadidy12398
+- id: myspace
+  name: Myspace
+  group: global
+  enabled: true
+  url: https://myspace.com/{}
+  url_main: https://myspace.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: nicommunityforum
+  name: NICommunityForum
+  group: global
+  enabled: true
+  url: https://community.native-instruments.com/profile/{}
+  url_main: https://www.native-instruments.com/forum/
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - The page you were looking for could not be found.
+  username_claimed: jambert
+- id: namuwiki
+  name: namuwiki
+  group: global
+  enabled: true
+  url: https://namu.wiki/w/%EC%82%AC%EC%9A%A9%EC%9E%90:{}
+  url_main: https://namu.wiki/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: namu
+- id: nationstates_nation
+  name: NationStates Nation
+  group: global
+  enabled: true
+  url: https://nationstates.net/nation={}
+  url_main: https://nationstates.net
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - Was this your nation? It may have ceased to exist due to inactivity, but can rise again!
+  username_claimed: the_holy_principality_of_saint_mark
+- id: nationstates_region
+  name: NationStates Region
+  group: global
+  enabled: true
+  url: https://nationstates.net/region={}
+  url_main: https://nationstates.net
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - does not exist.
+  username_claimed: the_west_pacific
+- id: naver
+  name: Naver
+  group: global
+  enabled: true
+  url: https://blog.naver.com/{}
+  url_main: https://naver.com
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: needrom
+  name: Needrom
+  group: global
+  enabled: true
+  url: https://www.needrom.com/author/{}/
+  url_main: https://www.needrom.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: needrom
+- id: newgrounds
+  name: Newgrounds
+  group: global
+  enabled: true
+  url: https://{}.newgrounds.com
+  url_main: https://newgrounds.com
+  error_type:
+  - status_code
+  source: sherlock
+  regex: "^[a-zA-Z][a-zA-Z0-9_-]*$"
+  username_claimed: blue
+- id: nextcloud_forum
+  name: Nextcloud Forum
+  group: global
+  enabled: true
+  url: https://help.nextcloud.com/u/{}/summary
+  url_main: https://nextcloud.com/
+  error_type:
+  - status_code
+  source: sherlock
+  regex: "^(?![.-])[a-zA-Z0-9_.-]{3,20}$"
+  username_claimed: blue
+- id: nightbot
+  name: Nightbot
+  group: global
+  enabled: true
+  url: https://nightbot.tv/t/{}/commands
+  url_main: https://nightbot.tv/
+  error_type:
+  - status_code
+  source: sherlock
+  probe_url: https://api.nightbot.tv/1/channels/t/{}
+  username_claimed: green
+- id: ninja_kiwi
+  name: Ninja Kiwi
+  group: global
+  enabled: true
+  url: https://ninjakiwi.com/profile/{}
+  url_main: https://ninjakiwi.com/
+  error_type:
+  - response_url
+  source: sherlock
+  error_url: https://ninjakiwi.com/profile/{}
+  username_claimed: Kyruko
+- id: nintendolife
+  name: NintendoLife
+  group: global
+  enabled: true
+  url: https://www.nintendolife.com/users/{}
+  url_main: https://www.nintendolife.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: goku
+- id: nitrotype
+  name: NitroType
+  group: global
+  enabled: true
+  url: https://www.nitrotype.com/racer/{}
+  url_main: https://www.nitrotype.com/
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - "<title>Nitro Type | Competitive Typing Game | Race Your Friends</title>"
+  username_claimed: jianclash
+- id: notabug_org
+  name: NotABug.org
+  group: global
+  enabled: true
+  url: https://notabug.org/{}
+  url_main: https://notabug.org/
+  error_type:
+  - status_code
+  source: sherlock
+  probe_url: https://notabug.org/{}/followers
+  username_claimed: red
+- id: nothing_community
+  name: Nothing Community
+  group: global
+  enabled: true
+  url: https://nothing.community/u/{}
+  url_main: https://nothing.community/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: Carl
+- id: nyaa_si
+  name: Nyaa.si
+  group: global
+  enabled: true
+  url: https://nyaa.si/user/{}
+  url_main: https://nyaa.si/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: observablehq
+  name: ObservableHQ
+  group: global
+  enabled: true
+  url: https://observablehq.com/@{}
+  url_main: https://observablehq.com/
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - Page not found
+  username_claimed: mbostock
+- id: open_collective
+  name: Open Collective
+  group: global
+  enabled: true
+  url: https://opencollective.com/{}
+  url_main: https://opencollective.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: sindresorhus
+- id: opengameart
+  name: OpenGameArt
+  group: global
+  enabled: true
+  url: https://opengameart.org/users/{}
+  url_main: https://opengameart.org
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: ski
+- id: openstreetmap
+  name: OpenStreetMap
+  group: global
+  enabled: true
+  url: https://www.openstreetmap.org/user/{}
+  url_main: https://www.openstreetmap.org/
+  error_type:
+  - status_code
+  source: sherlock
+  regex: "^[^.]*?$"
+  username_claimed: blue
+- id: odysee
+  name: Odysee
+  group: global
+  enabled: true
+  url: https://odysee.com/@{}
+  url_main: https://odysee.com/
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - <link rel="canonical" content="odysee.com"/>
+  username_claimed: Odysee
+- id: opensource
+  name: Opensource
+  group: global
+  enabled: true
+  url: https://opensource.com/users/{}
+  url_main: https://opensource.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: red
+- id: ourdjtalk
+  name: OurDJTalk
+  group: global
+  enabled: true
+  url: https://ourdjtalk.com/members?username={}
+  url_main: https://ourdjtalk.com/
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - The specified member cannot be found
+  username_claimed: steve
+- id: outgress
+  name: Outgress
+  group: global
+  enabled: true
+  url: https://outgress.com/agents/{}
+  url_main: https://outgress.com/
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - Outgress - Error
+  username_claimed: pylapp
+- id: pcgamer
+  name: PCGamer
+  group: global
+  enabled: true
+  url: https://forums.pcgamer.com/members/?username={}
+  url_main: https://pcgamer.com
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - The specified member cannot be found. Please enter a member's entire name.
+  username_claimed: admin
+- id: psnprofiles_com
+  name: PSNProfiles.com
+  group: global
+  enabled: true
+  url: https://psnprofiles.com/{}
+  url_main: https://psnprofiles.com/
+  error_type:
+  - response_url
+  source: sherlock
+  error_url: https://psnprofiles.com/?psnId={}
+  username_claimed: blue
+- id: packagist
+  name: Packagist
+  group: global
+  enabled: true
+  url: https://packagist.org/packages/{}/
+  url_main: https://packagist.org/
+  error_type:
+  - response_url
+  source: sherlock
+  error_url: https://packagist.org/search/?q={}&reason=vendor_not_found
+  username_claimed: psr
+- id: pastebin
+  name: Pastebin
+  group: global
+  enabled: true
+  url: https://pastebin.com/u/{}
+  url_main: https://pastebin.com/
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - Not Found (#404)
+  username_claimed: blue
+- id: patched
+  name: Patched
+  group: global
+  enabled: true
+  url: https://patched.sh/User/{}
+  url_main: https://patched.sh/
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - The member you specified is either invalid or doesn't exist.
+  username_claimed: blue
+- id: patreon
+  name: Patreon
+  group: global
+  enabled: true
+  url: https://www.patreon.com/{}
+  url_main: https://www.patreon.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: pentesterlab
+  name: PentesterLab
+  group: global
+  enabled: true
+  url: https://pentesterlab.com/profile/{}
+  url_main: https://pentesterlab.com/
+  error_type:
+  - status_code
+  source: sherlock
+  regex: "^[\\w]{4,30}$"
+  username_claimed: 0day
+- id: hotukdeals
+  name: HotUKdeals
+  group: global
+  enabled: true
+  url: https://www.hotukdeals.com/profile/{}
+  url_main: https://www.hotukdeals.com/
+  error_type:
+  - status_code
+  source: sherlock
+  method: GET
+  username_claimed: Blue
+- id: mydealz
+  name: Mydealz
+  group: global
+  enabled: true
+  url: https://www.mydealz.de/profile/{}
+  url_main: https://www.mydealz.de/
+  error_type:
+  - status_code
+  source: sherlock
+  method: GET
+  username_claimed: blue
+- id: chollometro
+  name: Chollometro
+  group: global
+  enabled: true
+  url: https://www.chollometro.com/profile/{}
+  url_main: https://www.chollometro.com/
+  error_type:
+  - status_code
+  source: sherlock
+  method: GET
+  username_claimed: blue
+- id: peppernl
+  name: PepperNL
+  group: global
+  enabled: true
+  url: https://nl.pepper.com/profile/{}
+  url_main: https://nl.pepper.com/
+  error_type:
+  - status_code
+  source: sherlock
+  method: GET
+  username_claimed: Dynaw
+- id: pepperpl
+  name: PepperPL
+  group: global
+  enabled: true
+  url: https://www.pepper.pl/profile/{}
+  url_main: https://www.pepper.pl/
+  error_type:
+  - status_code
+  source: sherlock
+  method: GET
+  username_claimed: FireChicken
+- id: preisjaeger
+  name: Preisjaeger
+  group: global
+  enabled: true
+  url: https://www.preisjaeger.at/profile/{}
+  url_main: https://www.preisjaeger.at/
+  error_type:
+  - status_code
+  source: sherlock
+  method: GET
+  username_claimed: Stefan
+- id: pepperdeals
+  name: Pepperdeals
+  group: global
+  enabled: true
+  url: https://www.pepperdeals.se/profile/{}
+  url_main: https://www.pepperdeals.se/
+  error_type:
+  - status_code
+  source: sherlock
+  method: GET
+  username_claimed: Mark
+- id: pepperealsus
+  name: PepperealsUS
+  group: global
+  enabled: true
+  url: https://www.pepperdeals.com/profile/{}
+  url_main: https://www.pepperdeals.com/
+  error_type:
+  - status_code
+  source: sherlock
+  method: GET
+  username_claimed: Stepan
+- id: promodescuentos
+  name: Promodescuentos
+  group: global
+  enabled: true
+  url: https://www.promodescuentos.com/profile/{}
+  url_main: https://www.promodescuentos.com/
+  error_type:
+  - status_code
+  source: sherlock
+  method: GET
+  username_claimed: blue
+- id: periscope
+  name: Periscope
+  group: global
+  enabled: true
+  url: https://www.periscope.tv/{}/
+  url_main: https://www.periscope.tv/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: pinkbike
+  name: Pinkbike
+  group: global
+  enabled: true
+  url: https://www.pinkbike.com/u/{}/
+  url_main: https://www.pinkbike.com/
+  error_type:
+  - status_code
+  source: sherlock
+  regex: "^[^.]*?$"
+  username_claimed: blue
+- id: pixelfed_social
+  name: pixelfed.social
+  group: global
+  enabled: true
+  url: https://pixelfed.social/{}/
+  url_main: https://pixelfed.social
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: pylapp
+- id: playstore
+  name: PlayStore
+  group: global
+  enabled: true
+  url: https://play.google.com/store/apps/developer?id={}
+  url_main: https://play.google.com/store
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: Facebook
+- id: playstrategy
+  name: Playstrategy
+  group: global
+  enabled: true
+  url: https://playstrategy.org/@/{}
+  url_main: https://playstrategy.org
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: oruro
+- id: plurk
+  name: Plurk
+  group: global
+  enabled: true
+  url: https://www.plurk.com/{}
+  url_main: https://www.plurk.com/
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - User Not Found!
+  username_claimed: plurkoffice
+- id: pocketstars
+  name: PocketStars
+  group: global
+  enabled: true
+  url: https://pocketstars.com/{}
+  url_main: https://pocketstars.com/
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - Join Your Favorite Adult Stars
+  nsfw: true
+  username_claimed: hacker
+- id: pokemon_showdown
+  name: Pokemon Showdown
+  group: global
+  enabled: true
+  url: https://pokemonshowdown.com/users/{}
+  url_main: https://pokemonshowdown.com
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: polarsteps
+  name: Polarsteps
+  group: global
+  enabled: true
+  url: https://polarsteps.com/{}
+  url_main: https://polarsteps.com/
+  error_type:
+  - status_code
+  source: sherlock
+  probe_url: https://api.polarsteps.com/users/byusername/{}
+  username_claimed: james
+- id: polygon
+  name: Polygon
+  group: global
+  enabled: true
+  url: https://www.polygon.com/users/{}
+  url_main: https://www.polygon.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: swiftstickler
+- id: polymart
+  name: Polymart
+  group: global
+  enabled: true
+  url: https://polymart.org/user/{}
+  url_main: https://polymart.org/
+  error_type:
+  - response_url
+  source: sherlock
+  error_url: https://polymart.org/user/-1
+  username_claimed: craciu25yt
+- id: pornhub
+  name: Pornhub
+  group: global
+  enabled: true
+  url: https://pornhub.com/users/{}
+  url_main: https://pornhub.com/
+  error_type:
+  - status_code
+  source: sherlock
+  nsfw: true
+  username_claimed: blue
+- id: producthunt
+  name: ProductHunt
+  group: global
+  enabled: true
+  url: https://www.producthunt.com/@{}
+  url_main: https://www.producthunt.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: jenny
+- id: programming_dev
+  name: programming.dev
+  group: global
+  enabled: true
+  url: https://programming.dev/u/{}
+  url_main: https://programming.dev
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - Error!
+  username_claimed: pylapp
+- id: pychess
+  name: Pychess
+  group: global
+  enabled: true
+  url: https://www.pychess.org/@/{}
+  url_main: https://www.pychess.org
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - '404'
+  username_claimed: gbtami
+- id: promodj
+  name: PromoDJ
+  group: global
+  enabled: true
+  url: http://promodj.com/{}
+  url_main: http://promodj.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: pronouns_page
+  name: Pronouns.page
+  group: global
+  enabled: true
+  url: https://pronouns.page/@{}
+  url_main: https://pronouns.page/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: andrea
+- id: pypi
+  name: PyPi
+  group: global
+  enabled: true
+  url: https://pypi.org/user/{}
+  url_main: https://pypi.org
+  error_type:
+  - status_code
+  source: sherlock
+  probe_url: https://pypi.org/_includes/administer-user-include/{}
+  username_claimed: Blue
+- id: python_org_discussions
+  name: Python.org Discussions
+  group: global
+  enabled: true
+  url: https://discuss.python.org/u/{}/summary
+  url_main: https://discuss.python.org
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - Oops! That page doesn’t exist or is private.
+  username_claimed: pablogsal
+- id: rajce_net
+  name: Rajce.net
+  group: global
+  enabled: true
+  url: https://{}.rajce.idnes.cz/
+  url_main: https://www.rajce.idnes.cz/
+  error_type:
+  - status_code
+  source: sherlock
+  regex: "^[\\w@-]+?$"
+  username_claimed: blue
+- id: rarible
+  name: Rarible
+  group: global
+  enabled: true
+  url: https://rarible.com/marketplace/api/v4/urls/{}
+  url_main: https://rarible.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: rate_your_music
+  name: Rate Your Music
+  group: global
+  enabled: true
+  url: https://rateyourmusic.com/~{}
+  url_main: https://rateyourmusic.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: rclone_forum
+  name: Rclone Forum
+  group: global
+  enabled: true
+  url: https://forum.rclone.org/u/{}
+  url_main: https://forum.rclone.org/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: ncw
+- id: redtube
+  name: RedTube
+  group: global
+  enabled: true
+  url: https://www.redtube.com/users/{}
+  url_main: https://www.redtube.com/
+  error_type:
+  - status_code
+  source: sherlock
+  nsfw: true
+  username_claimed: hacker
+- id: redbubble
+  name: Redbubble
+  group: global
+  enabled: true
+  url: https://www.redbubble.com/people/{}
+  url_main: https://www.redbubble.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: reddit
+  name: Reddit
+  group: global
+  enabled: true
+  url: https://www.reddit.com/user/{}
+  url_main: https://www.reddit.com/
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - Sorry, nobody on Reddit goes by that name.
+  headers:
+    accept-language: en-US,en;q=0.9
+  username_claimed: blue
+- id: realmeye
+  name: Realmeye
+  group: global
+  enabled: true
+  url: https://www.realmeye.com/player/{}
+  url_main: https://www.realmeye.com/
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - 'Sorry, but we either:'
+  username_claimed: rotmg
+- id: reisefrage
+  name: Reisefrage
+  group: global
+  enabled: true
+  url: https://www.reisefrage.net/nutzer/{}
+  url_main: https://www.reisefrage.net/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: reisefrage
+- id: replit_com
+  name: Replit.com
+  group: global
+  enabled: true
+  url: https://replit.com/@{}
+  url_main: https://replit.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: researchgate
+  name: ResearchGate
+  group: global
+  enabled: true
+  url: https://www.researchgate.net/profile/{}
+  url_main: https://www.researchgate.net/
+  error_type:
+  - response_url
+  source: sherlock
+  error_url: https://www.researchgate.net/directory/profiles
+  regex: "\\w+_\\w+"
+  username_claimed: John_Smith
+- id: reverbnation
+  name: ReverbNation
+  group: global
+  enabled: true
+  url: https://www.reverbnation.com/{}
+  url_main: https://www.reverbnation.com/
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - Sorry, we couldn't find that page
+  username_claimed: blue
+- id: roblox
+  name: Roblox
+  group: global
+  enabled: true
+  url: https://www.roblox.com/user.aspx?username={}
+  url_main: https://www.roblox.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: bluewolfekiller
+- id: rockettube
+  name: RocketTube
+  group: global
+  enabled: true
+  url: https://www.rockettube.com/{}
+  url_main: https://www.rockettube.com/
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - OOPS! Houston, we have a problem
+  nsfw: true
+  username_claimed: Tatteddick5600
+- id: royalcams
+  name: RoyalCams
+  group: global
+  enabled: true
+  url: https://royalcams.com/profile/{}
+  url_main: https://royalcams.com
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: asuna-black
+- id: ruby_forums
+  name: Ruby Forums
+  group: global
+  enabled: true
+  url: https://ruby-forum.com/u/{}/summary
+  url_main: https://ruby-forums.com
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - Oops! That page doesn’t exist or is private.
+  username_claimed: rishard
+- id: rubygems
+  name: RubyGems
+  group: global
+  enabled: true
+  url: https://rubygems.org/profiles/{}
+  url_main: https://rubygems.org/
+  error_type:
+  - status_code
+  source: sherlock
+  regex: "^[a-zA-Z][a-zA-Z0-9_-]{1,40}"
+  username_claimed: blue
+- id: rumble
+  name: Rumble
+  group: global
+  enabled: true
+  url: https://rumble.com/user/{}
+  url_main: https://rumble.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: John
+- id: runescape
+  name: RuneScape
+  group: global
+  enabled: true
+  url: https://apps.runescape.com/runemetrics/app/overview/player/{}
+  url_main: https://www.runescape.com/
+  error_type:
+  - message
+  source: sherlock
+  probe_url: https://apps.runescape.com/runemetrics/profile/profile?user={}
+  error_msg:
+  - '{"error":"NO_PROFILE","loggedIn":"false"}'
+  regex: "^(?! )[\\w -]{1,12}(?<! )$"
+  username_claimed: L33
+- id: swapd
+  name: SWAPD
+  group: global
+  enabled: true
+  url: https://swapd.co/u/{}
+  url_main: https://swapd.co/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: swapd
+- id: sbazar_cz
+  name: Sbazar.cz
+  group: global
+  enabled: true
+  url: https://www.sbazar.cz/{}
+  url_main: https://www.sbazar.cz/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: scratch
+  name: Scratch
+  group: global
+  enabled: true
+  url: https://scratch.mit.edu/users/{}
+  url_main: https://scratch.mit.edu/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: griffpatch
+- id: scribd
+  name: Scribd
+  group: global
+  enabled: true
+  url: https://www.scribd.com/{}
+  url_main: https://www.scribd.com/
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - Page not found
+  username_claimed: blue
+- id: seoforum
+  name: SEOForum
+  group: global
+  enabled: true
+  url: https://seoforum.com/@{}
+  url_main: https://www.seoforum.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: ko
+- id: shelf
+  name: Shelf
+  group: global
+  enabled: true
+  url: https://www.shelf.im/{}
+  url_main: https://www.shelf.im/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: shitpostbot5000
+  name: ShitpostBot5000
+  group: global
+  enabled: true
+  url: https://www.shitpostbot.com/user/{}
+  url_main: https://www.shitpostbot.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: signal
+  name: Signal
+  group: global
+  enabled: true
+  url: https://community.signalusers.org/u/{}
+  url_main: https://community.signalusers.org
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - Oops! That page doesn’t exist or is private.
+  username_claimed: jlund
+- id: sketchfab
+  name: Sketchfab
+  group: global
+  enabled: true
+  url: https://sketchfab.com/{}
+  url_main: https://sketchfab.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: slack
+  name: Slack
+  group: global
+  enabled: true
+  url: https://{}.slack.com
+  url_main: https://slack.com
+  error_type:
+  - status_code
+  source: sherlock
+  regex: "^[a-zA-Z][a-zA-Z0-9_-]*$"
+  username_claimed: blue
+- id: slant
+  name: Slant
+  group: global
+  enabled: true
+  url: https://www.slant.co/users/{}
+  url_main: https://www.slant.co/
+  error_type:
+  - status_code
+  source: sherlock
+  regex: "^.{2,32}$"
+  username_claimed: blue
+- id: slashdot
+  name: Slashdot
+  group: global
+  enabled: true
+  url: https://slashdot.org/~{}
+  url_main: https://slashdot.org
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - user you requested does not exist
+  username_claimed: blue
+- id: slideshare
+  name: SlideShare
+  group: global
+  enabled: true
+  url: https://slideshare.net/{}
+  url_main: https://slideshare.net/
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - "<title>Page no longer exists</title>"
+  username_claimed: blue
+- id: slides
+  name: Slides
+  group: global
+  enabled: true
+  url: https://slides.com/{}
+  url_main: https://slides.com/
+  error_type:
+  - status_code
+  source: sherlock
+  error_code:
+  - 204
+  username_claimed: blue
+- id: smugmug
+  name: SmugMug
+  group: global
+  enabled: true
+  url: https://{}.smugmug.com
+  url_main: https://smugmug.com
+  error_type:
+  - status_code
+  source: sherlock
+  regex: "^[a-zA-Z]{1,35}$"
+  username_claimed: winchester
+- id: smule
+  name: Smule
+  group: global
+  enabled: true
+  url: https://www.smule.com/{}
+  url_main: https://www.smule.com/
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - Smule | Page Not Found (404)
+  username_claimed: blue
+- id: snapchat
+  name: Snapchat
+  group: global
+  enabled: true
+  url: https://www.snapchat.com/add/{}
+  url_main: https://www.snapchat.com
+  error_type:
+  - status_code
+  source: sherlock
+  regex: "^[a-z][a-z-_.]{3,15}"
+  method: GET
+  username_claimed: teamsnapchat
+- id: soop
+  name: SOOP
+  group: global
+  enabled: true
+  url: https://www.sooplive.co.kr/station/{}
+  url_main: https://www.sooplive.co.kr/
+  error_type:
+  - status_code
+  source: sherlock
+  probe_url: https://api-channel.sooplive.co.kr/v1.1/channel/{}/station
+  username_claimed: udkn
+- id: soundcloud
+  name: SoundCloud
+  group: global
+  enabled: true
+  url: https://soundcloud.com/{}
+  url_main: https://soundcloud.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: sourceforge
+  name: SourceForge
+  group: global
+  enabled: true
+  url: https://sourceforge.net/u/{}
+  url_main: https://sourceforge.net/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: spacehey
+  name: SpaceHey
+  group: global
+  enabled: true
+  url: https://spacehey.com/{}
+  url_main: https://spacehey.com/
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - Not Found (Error 404) | SpaceHey
+  username_claimed: blue
+- id: soylentnews
+  name: SoylentNews
+  group: global
+  enabled: true
+  url: https://soylentnews.org/~{}
+  url_main: https://soylentnews.org
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - The user you requested does not exist, no matter how much you wish this might be the case.
+  username_claimed: adam
+- id: speakerdeck
+  name: SpeakerDeck
+  group: global
+  enabled: true
+  url: https://speakerdeck.com/{}
+  url_main: https://speakerdeck.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: pylapp
+- id: speedrun_com
+  name: Speedrun.com
+  group: global
+  enabled: true
+  url: https://speedrun.com/users/{}
+  url_main: https://speedrun.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: example
+- id: spells8
+  name: Spells8
+  group: global
+  enabled: true
+  url: https://forum.spells8.com/u/{}
+  url_main: https://spells8.com
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: susurrus
+- id: splice
+  name: Splice
+  group: global
+  enabled: true
+  url: https://splice.com/{}
+  url_main: https://splice.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: splice
+- id: splits_io
+  name: Splits.io
+  group: global
+  enabled: true
+  url: https://splits.io/users/{}
+  url_main: https://splits.io
+  error_type:
+  - status_code
+  source: sherlock
+  regex: "^[^.]*?$"
+  username_claimed: cambosteve
+- id: sporcle
+  name: Sporcle
+  group: global
+  enabled: true
+  url: https://www.sporcle.com/user/{}/people
+  url_main: https://www.sporcle.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: sportlerfrage
+  name: Sportlerfrage
+  group: global
+  enabled: true
+  url: https://www.sportlerfrage.net/nutzer/{}
+  url_main: https://www.sportlerfrage.net/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: sportlerfrage
+- id: sportsru
+  name: SportsRU
+  group: global
+  enabled: true
+  url: https://www.sports.ru/profile/{}/
+  url_main: https://www.sports.ru/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: spotify
+  name: Spotify
+  group: global
+  enabled: true
+  url: https://open.spotify.com/user/{}
+  url_main: https://open.spotify.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: star_citizen
+  name: Star Citizen
+  group: global
+  enabled: true
+  url: https://robertsspaceindustries.com/citizens/{}
+  url_main: https://robertsspaceindustries.com/
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - '404'
+  username_claimed: blue
+- id: status_cafe
+  name: Status Cafe
+  group: global
+  enabled: true
+  url: https://status.cafe/users/{}
+  url_main: https://status.cafe/
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - Page Not Found
+  username_claimed: blue
+- id: steam_community_group
+  name: Steam Community (Group)
+  group: global
+  enabled: true
+  url: https://steamcommunity.com/groups/{}
+  url_main: https://steamcommunity.com/
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - No group could be retrieved for the given URL
+  username_claimed: blue
+- id: steam_community_user
+  name: Steam Community (User)
+  group: global
+  enabled: true
+  url: https://steamcommunity.com/id/{}/
+  url_main: https://steamcommunity.com/
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - The specified profile could not be found
+  username_claimed: blue
+- id: strava
+  name: Strava
+  group: global
+  enabled: true
+  url: https://www.strava.com/athletes/{}
+  url_main: https://www.strava.com/
+  error_type:
+  - status_code
+  source: sherlock
+  regex: "^[^.]*?$"
+  username_claimed: blue
+- id: substack
+  name: Substack
+  group: global
+  enabled: true
+  url: https://{}.substack.com/
+  url_main: https://substack.com/
+  error_type:
+  - status_code
+  source: sherlock
+  regex: "^[a-zA-Z0-9][a-zA-Z0-9_-]{1,60}$"
+  username_claimed: green
+- id: sublimeforum
+  name: SublimeForum
+  group: global
+  enabled: true
+  url: https://forum.sublimetext.com/u/{}
+  url_main: https://forum.sublimetext.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: tetr_io
+  name: TETR.IO
+  group: global
+  enabled: true
+  url: https://ch.tetr.io/u/{}
+  url_main: https://tetr.io
+  error_type:
+  - message
+  source: sherlock
+  probe_url: https://ch.tetr.io/api/users/{}
+  error_msg:
+  - No such user!
+  username_claimed: osk
+- id: themoviedb
+  name: TheMovieDB
+  group: global
+  enabled: true
+  url: https://www.themoviedb.org/u/{}
+  url_main: https://www.themoviedb.org/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: tiktok
+  name: TikTok
+  group: global
+  enabled: true
+  url: https://www.tiktok.com/@{}
+  url_main: https://www.tiktok.com
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - '"statusCode":10221'
+  - Govt. of India decided to block 59 apps
+  username_claimed: charlidamelio
+- id: tiendanube
+  name: Tiendanube
+  group: global
+  enabled: true
+  url: https://{}.mitiendanube.com/
+  url_main: https://www.tiendanube.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: topcoder
+  name: Topcoder
+  group: global
+  enabled: true
+  url: https://profiles.topcoder.com/{}/
+  url_main: https://topcoder.com/
+  error_type:
+  - status_code
+  source: sherlock
+  probe_url: https://api.topcoder.com/v5/members/{}
+  regex: "^[a-zA-Z0-9_.]+$"
+  username_claimed: USER
+- id: topmate
+  name: Topmate
+  group: global
+  enabled: true
+  url: https://topmate.io/{}
+  url_main: https://topmate.io/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: traktrain
+  name: TRAKTRAIN
+  group: global
+  enabled: true
+  url: https://traktrain.com/{}
+  url_main: https://traktrain.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: traktrain
+- id: telegram
+  name: Telegram
+  group: global
+  enabled: true
+  url: https://t.me/{}
+  url_main: https://t.me/
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - "<title>Telegram Messenger</title>"
+  - If you have <strong>Telegram</strong>, you can contact <a class="tgme_username_link" href="tg://resolve?domain=
+  regex: "^[a-zA-Z0-9_]{3,32}[^_]$"
+  username_claimed: blue
+- id: tellonym_me
+  name: Tellonym.me
+  group: global
+  enabled: true
+  url: https://tellonym.me/{}
+  url_main: https://tellonym.me/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: tenor
+  name: Tenor
+  group: global
+  enabled: true
+  url: https://tenor.com/users/{}
+  url_main: https://tenor.com/
+  error_type:
+  - status_code
+  source: sherlock
+  regex: "^[A-Za-z0-9_]{2,32}$"
+  username_claimed: red
+- id: terraria_forums
+  name: Terraria Forums
+  group: global
+  enabled: true
+  url: https://forums.terraria.org/index.php?search/42798315/&c[users]={}&o=relevance
+  url_main: https://forums.terraria.org/index.php
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - The following members could not be found
+  username_claimed: blue
+- id: themeforest
+  name: ThemeForest
+  group: global
+  enabled: true
+  url: https://themeforest.net/user/{}
+  url_main: https://themeforest.net/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: user
+- id: tistory
+  name: tistory
+  group: global
+  enabled: true
+  url: https://{}.tistory.com/
+  url_main: https://www.tistory.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: notice
+- id: tnaflix
+  name: TnAFlix
+  group: global
+  enabled: true
+  url: https://www.tnaflix.com/profile/{}
+  url_main: https://www.tnaflix.com/
+  error_type:
+  - status_code
+  source: sherlock
+  nsfw: true
+  username_claimed: hacker
+- id: tradingview
+  name: TradingView
+  group: global
+  enabled: true
+  url: https://www.tradingview.com/u/{}/
+  url_main: https://www.tradingview.com/
+  error_type:
+  - status_code
+  source: sherlock
+  method: GET
+  username_claimed: blue
+- id: trakt
+  name: Trakt
+  group: global
+  enabled: true
+  url: https://www.trakt.tv/users/{}
+  url_main: https://www.trakt.tv/
+  error_type:
+  - status_code
+  source: sherlock
+  regex: "^[^.]*$"
+  username_claimed: blue
+- id: trashboxru
+  name: TrashboxRU
+  group: global
+  enabled: true
+  url: https://trashbox.ru/users/{}
+  url_main: https://trashbox.ru/
+  error_type:
+  - status_code
+  source: sherlock
+  regex: "^[A-Za-z0-9_-]{3,16}$"
+  username_claimed: blue
+- id: trawelling
+  name: Trawelling
+  group: global
+  enabled: true
+  url: https://traewelling.de/@{}
+  url_main: https://traewelling.de/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: lassestolley
+- id: trello
+  name: Trello
+  group: global
+  enabled: true
+  url: https://trello.com/{}
+  url_main: https://trello.com/
+  error_type:
+  - message
+  source: sherlock
+  probe_url: https://trello.com/1/Members/{}
+  error_msg:
+  - model not found
+  username_claimed: blue
+- id: tryhackme
+  name: TryHackMe
+  group: global
+  enabled: true
+  url: https://tryhackme.com/p/{}
+  url_main: https://tryhackme.com/
+  error_type:
+  - message
+  source: sherlock
+  probe_url: https://tryhackme.com/api/user/exist/{}
+  error_msg:
+  - '{"success":false}'
+  regex: "^[a-zA-Z0-9.]{1,16}$"
+  username_claimed: ashu
+- id: tuna
+  name: Tuna
+  group: global
+  enabled: true
+  url: https://tuna.voicemod.net/user/{}
+  url_main: https://tuna.voicemod.net/
+  error_type:
+  - status_code
+  source: sherlock
+  regex: "^[a-z0-9]{4,40}$"
+  username_claimed: bob
+- id: tweakers
+  name: Tweakers
+  group: global
+  enabled: true
+  url: https://tweakers.net/gallery/{}
+  url_main: https://tweakers.net
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: femme
+- id: twitch
+  name: Twitch
+  group: global
+  enabled: true
+  url: https://www.twitch.tv/{}
+  url_main: https://www.twitch.tv
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - content='Twitch is the world&#39;s leading video platform and community for gamers.'
+  username_claimed: xqc
+- id: trovo
+  name: Trovo
+  group: global
+  enabled: true
+  url: https://trovo.live/s/{}/
+  url_main: https://trovo.live
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - Uh Ohhh...
+  username_claimed: Aimilios
+- id: twitter
+  name: Twitter
+  group: global
+  enabled: true
+  url: https://x.com/{}
+  url_main: https://x.com/
+  error_type:
+  - message
+  source: sherlock
+  probe_url: https://nitter.privacydev.net/{}
+  error_msg:
+  - '<div class="error-panel"><span>User '
+  - "<title>429 Too Many Requests</title>"
+  regex: "^[a-zA-Z0-9_]{1,15}$"
+  username_claimed: blue
+- id: typeracer
+  name: Typeracer
+  group: global
+  enabled: true
+  url: https://data.typeracer.com/pit/profile?user={}
+  url_main: https://typeracer.com
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - Profile Not Found
+  username_claimed: blue
+- id: ultimate_guitar
+  name: Ultimate-Guitar
+  group: global
+  enabled: true
+  url: https://ultimate-guitar.com/u/{}
+  url_main: https://ultimate-guitar.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: unsplash
+  name: Unsplash
+  group: global
+  enabled: true
+  url: https://unsplash.com/@{}
+  url_main: https://unsplash.com/
+  error_type:
+  - status_code
+  source: sherlock
+  regex: "^[a-z0-9_]{1,60}$"
+  username_claimed: jenny
+- id: untappd
+  name: Untappd
+  group: global
+  enabled: true
+  url: https://untappd.com/user/{}
+  url_main: https://untappd.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: untappd
+- id: valorant_forums
+  name: Valorant Forums
+  group: global
+  enabled: true
+  url: https://valorantforums.com/u/{}
+  url_main: https://valorantforums.com
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - The page you requested could not be found.
+  username_claimed: Wolves
+- id: vk
+  name: VK
+  group: global
+  enabled: true
+  url: https://vk.com/{}
+  url_main: https://vk.com/
+  error_type:
+  - response_url
+  source: sherlock
+  error_url: https://www.quora.com/profile/{}
+  username_claimed: brown
+- id: vsco
+  name: VSCO
+  group: global
+  enabled: true
+  url: https://vsco.co/{}
+  url_main: https://vsco.co/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: velog
+  name: Velog
+  group: global
+  enabled: true
+  url: https://velog.io/@{}/posts
+  url_main: https://velog.io/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: qlgks1
+- id: velomania
+  name: Velomania
+  group: global
+  enabled: true
+  url: https://forum.velomania.ru/member.php?username={}
+  url_main: https://forum.velomania.ru/
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - Пользователь не зарегистрирован и не имеет профиля для просмотра.
+  username_claimed: red
+- id: venmo
+  name: Venmo
+  group: global
+  enabled: true
+  url: https://account.venmo.com/u/{}
+  url_main: https://venmo.com/
+  error_type:
+  - message
+  source: sherlock
+  probe_url: https://test1.venmo.com/u/{}
+  error_msg:
+  - Venmo | Page Not Found
+  headers:
+    Host: account.venmo.com
+  username_claimed: jenny
+- id: vero
+  name: Vero
+  group: global
+  enabled: true
+  url: https://vero.co/{}
+  url_main: https://vero.co/
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - Not Found
+  method: GET
+  username_claimed: blue
+- id: vimeo
+  name: Vimeo
+  group: global
+  enabled: true
+  url: https://vimeo.com/{}
+  url_main: https://vimeo.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: virustotal
+  name: VirusTotal
+  group: global
+  enabled: true
+  url: https://www.virustotal.com/gui/user/{}
+  url_main: https://www.virustotal.com/
+  error_type:
+  - status_code
+  source: sherlock
+  probe_url: https://www.virustotal.com/ui/users/{}/avatar
+  method: GET
+  username_claimed: blue
+- id: vlr
+  name: VLR
+  group: global
+  enabled: true
+  url: https://www.vlr.gg/user/{}
+  url_main: https://www.vlr.gg
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: optms
+- id: wicg_forum
+  name: WICG Forum
+  group: global
+  enabled: true
+  url: https://discourse.wicg.io/u/{}/summary
+  url_main: https://discourse.wicg.io/
+  error_type:
+  - status_code
+  source: sherlock
+  regex: "^(?![.-])[a-zA-Z0-9_.-]{3,20}$"
+  username_claimed: stefano
+- id: wakatime
+  name: Wakatime
+  group: global
+  enabled: true
+  url: https://wakatime.com/@{}
+  url_main: https://wakatime.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: warrior_forum
+  name: Warrior Forum
+  group: global
+  enabled: true
+  url: https://www.warriorforum.com/members/{}.html
+  url_main: https://www.warriorforum.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: wattpad
+  name: Wattpad
+  group: global
+  enabled: true
+  url: https://www.wattpad.com/user/{}
+  url_main: https://www.wattpad.com/
+  error_type:
+  - status_code
+  source: sherlock
+  probe_url: https://www.wattpad.com/api/v3/users/{}/
+  username_claimed: Dogstho7951
+- id: webnode
+  name: WebNode
+  group: global
+  enabled: true
+  url: https://{}.webnode.cz/
+  url_main: https://www.webnode.cz/
+  error_type:
+  - status_code
+  source: sherlock
+  regex: "^[\\w@-]+?$"
+  username_claimed: radkabalcarova
+- id: weblate
+  name: Weblate
+  group: global
+  enabled: true
+  url: https://hosted.weblate.org/user/{}/
+  url_main: https://hosted.weblate.org/
+  error_type:
+  - status_code
+  source: sherlock
+  regex: "^[a-zA-Z0-9@._-]{1,150}$"
+  username_claimed: adam
+- id: weebly
+  name: Weebly
+  group: global
+  enabled: true
+  url: https://{}.weebly.com/
+  url_main: https://weebly.com/
+  error_type:
+  - status_code
+  source: sherlock
+  regex: "^[a-zA-Z0-9-]{1,63}$"
+  username_claimed: blue
+- id: wikidot
+  name: Wikidot
+  group: global
+  enabled: true
+  url: http://www.wikidot.com/user:info/{}
+  url_main: http://www.wikidot.com/
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - User does not exist.
+  username_claimed: blue
+- id: wikipedia
+  name: Wikipedia
+  group: global
+  enabled: true
+  url: https://en.wikipedia.org/wiki/Special:CentralAuth/{}?uselang=qqx
+  url_main: https://www.wikipedia.org/
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - 'centralauth-admin-nonexistent:'
+  username_claimed: Hoadlck
+- id: windy
+  name: Windy
+  group: global
+  enabled: true
+  url: https://community.windy.com/user/{}
+  url_main: https://windy.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: wix
+  name: Wix
+  group: global
+  enabled: true
+  url: https://{}.wix.com
+  url_main: https://wix.com/
+  error_type:
+  - status_code
+  source: sherlock
+  regex: "^[\\w@-]+?$"
+  username_claimed: support
+- id: wolframalphaforum
+  name: WolframalphaForum
+  group: global
+  enabled: true
+  url: https://community.wolfram.com/web/{}/home
+  url_main: https://community.wolfram.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: unico
+- id: wordpress
+  name: WordPress
+  group: global
+  enabled: true
+  url: https://{}.wordpress.com/
+  url_main: https://wordpress.com
+  error_type:
+  - response_url
+  source: sherlock
+  error_url: wordpress.com/typo/?subdomain=
+  regex: "^[a-zA-Z][a-zA-Z0-9_-]*$"
+  username_claimed: blue
+- id: wordpressorg
+  name: WordPressOrg
+  group: global
+  enabled: true
+  url: https://profiles.wordpress.org/{}/
+  url_main: https://wordpress.org/
+  error_type:
+  - response_url
+  source: sherlock
+  error_url: https://wordpress.org
+  username_claimed: blue
+- id: wordnik
+  name: Wordnik
+  group: global
+  enabled: true
+  url: https://www.wordnik.com/users/{}
+  url_main: https://www.wordnik.com/
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - Page Not Found
+  regex: "^[a-zA-Z0-9_.+-]{1,40}$"
+  username_claimed: blue
+- id: wykop
+  name: Wykop
+  group: global
+  enabled: true
+  url: https://www.wykop.pl/ludzie/{}
+  url_main: https://www.wykop.pl
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: xbox_gamertag
+  name: Xbox Gamertag
+  group: global
+  enabled: true
+  url: https://xboxgamertag.com/search/{}
+  url_main: https://xboxgamertag.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: red
+- id: xvideos
+  name: Xvideos
+  group: global
+  enabled: true
+  url: https://xvideos.com/profiles/{}
+  url_main: https://xvideos.com/
+  error_type:
+  - status_code
+  source: sherlock
+  nsfw: true
+  username_claimed: blue
+- id: yandexmusic
+  name: YandexMusic
+  group: global
+  enabled: true
+  url: https://music.yandex/users/{}/playlists
+  url_main: https://music.yandex
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - Ошибка 404
+  - <meta name="description" content="Открывайте новую музыку каждый день.
+  - <input type="submit" class="CheckboxCaptcha-Button"
+  username_claimed: ya.playlist
+- id: younow
+  name: YouNow
+  group: global
+  enabled: true
+  url: https://www.younow.com/{}/
+  url_main: https://www.younow.com/
+  error_type:
+  - message
+  source: sherlock
+  probe_url: https://api.younow.com/php/api/broadcast/info/user={}/
+  error_msg:
+  - No users found
+  username_claimed: blue
+- id: youpic
+  name: YouPic
+  group: global
+  enabled: true
+  url: https://youpic.com/photographer/{}/
+  url_main: https://youpic.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: youporn
+  name: YouPorn
+  group: global
+  enabled: true
+  url: https://youporn.com/uservids/{}
+  url_main: https://youporn.com
+  error_type:
+  - status_code
+  source: sherlock
+  nsfw: true
+  username_claimed: blue
+- id: youtube
+  name: YouTube
+  group: global
+  enabled: true
+  url: https://www.youtube.com/@{}
+  url_main: https://www.youtube.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: youtube
+- id: akniga
+  name: akniga
+  group: global
+  enabled: true
+  url: https://akniga.org/profile/{}
+  url_main: https://akniga.org/
+  error_type:
+  - status_code
+  source: sherlock
+  error_code:
+  - 404
+  method: GET
+  username_claimed: blue
+- id: authorstream
+  name: authorSTREAM
+  group: global
+  enabled: true
+  url: http://www.authorstream.com/{}/
+  url_main: http://www.authorstream.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: babyblogru
+  name: babyblogRU
+  group: global
+  enabled: true
+  url: https://www.babyblog.ru/user/{}
+  url_main: https://www.babyblog.ru/
+  error_type:
+  - response_url
+  source: sherlock
+  error_url: https://www.babyblog.ru/
+  username_claimed: blue
+- id: chaos_social
+  name: chaos.social
+  group: global
+  enabled: true
+  url: https://chaos.social/@{}
+  url_main: https://chaos.social/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: rixx
+- id: couchsurfing
+  name: couchsurfing
+  group: global
+  enabled: true
+  url: https://www.couchsurfing.com/people/{}
+  url_main: https://www.couchsurfing.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: d3ru
+  name: d3RU
+  group: global
+  enabled: true
+  url: https://d3.ru/user/{}/posts
+  url_main: https://d3.ru/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: dailykos
+  name: dailykos
+  group: global
+  enabled: true
+  url: https://www.dailykos.com/user/{}
+  url_main: https://www.dailykos.com
+  error_type:
+  - message
+  source: sherlock
+  probe_url: https://www.dailykos.com/signup/check_nickname?nickname={}
+  error_msg:
+  - '{"result":true,"message":null}'
+  username_claimed: blue
+- id: datingru
+  name: datingRU
+  group: global
+  enabled: true
+  url: http://dating.ru/{}
+  url_main: http://dating.ru
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: devrant
+  name: devRant
+  group: global
+  enabled: true
+  url: https://devrant.com/users/{}
+  url_main: https://devrant.com/
+  error_type:
+  - response_url
+  source: sherlock
+  error_url: https://devrant.com/
+  username_claimed: blue
+- id: drive2
+  name: drive2
+  group: global
+  enabled: true
+  url: https://www.drive2.ru/users/{}
+  url_main: https://www.drive2.ru/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: egpu
+  name: eGPU
+  group: global
+  enabled: true
+  url: https://egpu.io/forums/profile/{}/
+  url_main: https://egpu.io/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: eintracht
+  name: eintracht
+  group: global
+  enabled: true
+  url: https://community.eintracht.de/fans/{}
+  url_main: https://eintracht.de
+  error_type:
+  - status_code
+  source: sherlock
+  regex: "^[^.]*?$"
+  username_claimed: blue
+- id: fixya
+  name: fixya
+  group: global
+  enabled: true
+  url: https://www.fixya.com/users/{}
+  url_main: https://www.fixya.com
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: adam
+- id: fl
+  name: fl
+  group: global
+  enabled: true
+  url: https://www.fl.ru/users/{}
+  url_main: https://www.fl.ru/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: forum_guns
+  name: forum_guns
+  group: global
+  enabled: true
+  url: https://forum.guns.ru/forummisc/blog/{}
+  url_main: https://forum.guns.ru/
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - action=https://forum.guns.ru/forummisc/blog/search
+  username_claimed: red
+- id: freecodecamp
+  name: freecodecamp
+  group: global
+  enabled: true
+  url: https://www.freecodecamp.org/{}
+  url_main: https://www.freecodecamp.org/
+  error_type:
+  - status_code
+  source: sherlock
+  probe_url: https://api.freecodecamp.org/api/users/get-public-profile?username={}
+  username_claimed: naveennamani
+- id: furaffinity
+  name: furaffinity
+  group: global
+  enabled: true
+  url: https://www.furaffinity.net/user/{}
+  url_main: https://www.furaffinity.net
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - This user cannot be found.
+  username_claimed: jesus
+- id: geocaching
+  name: geocaching
+  group: global
+  enabled: true
+  url: https://www.geocaching.com/p/default.aspx?u={}
+  url_main: https://www.geocaching.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: habr
+  name: habr
+  group: global
+  enabled: true
+  url: https://habr.com/ru/users/{}
+  url_main: https://habr.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: hackster
+  name: hackster
+  group: global
+  enabled: true
+  url: https://www.hackster.io/{}
+  url_main: https://www.hackster.io
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: hunting
+  name: hunting
+  group: global
+  enabled: true
+  url: https://www.hunting.ru/forum/members/?username={}
+  url_main: https://www.hunting.ru/forum/
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - Указанный пользователь не найден. Пожалуйста, введите другое имя.
+  username_claimed: red
+- id: igromania
+  name: igromania
+  group: global
+  enabled: true
+  url: http://forum.igromania.ru/member.php?username={}
+  url_main: http://forum.igromania.ru/
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - Пользователь не зарегистрирован и не имеет профиля для просмотра.
+  username_claimed: blue
+- id: interpals
+  name: interpals
+  group: global
+  enabled: true
+  url: https://www.interpals.net/{}
+  url_main: https://www.interpals.net/
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - The requested user does not exist or is inactive
+  username_claimed: blue
+- id: irecommend
+  name: irecommend
+  group: global
+  enabled: true
+  url: https://irecommend.ru/users/{}
+  url_main: https://irecommend.ru/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: jbzd_com_pl
+  name: jbzd.com.pl
+  group: global
+  enabled: true
+  url: https://jbzd.com.pl/uzytkownik/{}
+  url_main: https://jbzd.com.pl/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: jeuxvideo
+  name: jeuxvideo
+  group: global
+  enabled: true
+  url: https://www.jeuxvideo.com/profil/{}
+  url_main: https://www.jeuxvideo.com
+  error_type:
+  - status_code
+  source: sherlock
+  probe_url: https://www.jeuxvideo.com/profil/{}?mode=infos
+  method: GET
+  username_claimed: adam
+- id: kofi
+  name: kofi
+  group: global
+  enabled: true
+  url: https://ko-fi.com/{}
+  url_main: https://ko-fi.com
+  error_type:
+  - response_url
+  source: sherlock
+  error_url: https://ko-fi.com/art?=redirect
+  username_claimed: yeahkenny
+- id: kwork
+  name: kwork
+  group: global
+  enabled: true
+  url: https://kwork.ru/user/{}
+  url_main: https://www.kwork.ru/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: last_fm
+  name: last.fm
+  group: global
+  enabled: true
+  url: https://last.fm/user/{}
+  url_main: https://last.fm/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: leasehackr
+  name: leasehackr
+  group: global
+  enabled: true
+  url: https://forum.leasehackr.com/u/{}/summary/
+  url_main: https://forum.leasehackr.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: adam
+- id: livelib
+  name: livelib
+  group: global
+  enabled: true
+  url: https://www.livelib.ru/reader/{}
+  url_main: https://www.livelib.ru/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: mastodon_cloud
+  name: mastodon.cloud
+  group: global
+  enabled: true
+  url: https://mastodon.cloud/@{}
+  url_main: https://mastodon.cloud/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: TheAdmin
+- id: mastodon_social
+  name: mastodon.social
+  group: global
+  enabled: true
+  url: https://mastodon.social/@{}
+  url_main: https://chaos.social/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: Gargron
+- id: mastodon_xyz
+  name: mastodon.xyz
+  group: global
+  enabled: true
+  url: https://mastodon.xyz/@{}
+  url_main: https://mastodon.xyz/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: TheKinrar
+- id: mstdn_social
+  name: mstdn.social
+  group: global
+  enabled: true
+  url: https://mstdn.social/@{}
+  url_main: https://mstdn.social/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: MagicLike
+- id: mercadolivre
+  name: mercadolivre
+  group: global
+  enabled: true
+  url: https://www.mercadolivre.com.br/perfil/{}
+  url_main: https://www.mercadolivre.com.br
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: minds
+  name: minds
+  group: global
+  enabled: true
+  url: https://www.minds.com/{}/
+  url_main: https://www.minds.com
+  error_type:
+  - message
+  source: sherlock
+  probe_url: https://www.minds.com/api/v3/register/validate?username={}
+  error_msg:
+  - '"valid":true'
+  username_claimed: john
+- id: moikrug
+  name: moikrug
+  group: global
+  enabled: true
+  url: https://moikrug.ru/{}
+  url_main: https://moikrug.ru/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: mstdn_io
+  name: mstdn.io
+  group: global
+  enabled: true
+  url: https://mstdn.io/@{}
+  url_main: https://mstdn.io/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: nairaland_com
+  name: nairaland.com
+  group: global
+  enabled: true
+  url: https://www.nairaland.com/{}
+  url_main: https://www.nairaland.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: red
+- id: n8n_community
+  name: n8n Community
+  group: global
+  enabled: true
+  url: https://community.n8n.io/u/{}/summary
+  url_main: https://community.n8n.io/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: n8n
+- id: nnru
+  name: nnRU
+  group: global
+  enabled: true
+  url: https://{}.www.nn.ru/
+  url_main: https://www.nn.ru/
+  error_type:
+  - status_code
+  source: sherlock
+  regex: "^[\\w@-]+?$"
+  username_claimed: blue
+- id: note
+  name: note
+  group: global
+  enabled: true
+  url: https://note.com/{}
+  url_main: https://note.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: npm
+  name: npm
+  group: global
+  enabled: true
+  url: https://www.npmjs.com/~{}
+  url_main: https://www.npmjs.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: kennethsweezy
+- id: omg_lol
+  name: omg.lol
+  group: global
+  enabled: true
+  url: https://{}.omg.lol
+  url_main: https://home.omg.lol
+  error_type:
+  - message
+  source: sherlock
+  probe_url: https://api.omg.lol/address/{}/availability
+  error_msg:
+  - '"available": true'
+  username_claimed: adam
+- id: opennet
+  name: opennet
+  group: global
+  enabled: true
+  url: https://www.opennet.ru/~{}
+  url_main: https://www.opennet.ru/
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - Имя участника не найдено
+  regex: "^[^-]*$"
+  username_claimed: anonismus
+- id: osu
+  name: osu!
+  group: global
+  enabled: true
+  url: https://osu.ppy.sh/users/{}
+  url_main: https://osu.ppy.sh/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: phpru
+  name: phpRU
+  group: global
+  enabled: true
+  url: https://php.ru/forum/members/?username={}
+  url_main: https://php.ru/forum/
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - Указанный пользователь не найден. Пожалуйста, введите другое имя.
+  username_claimed: apple
+- id: pikabu
+  name: pikabu
+  group: global
+  enabled: true
+  url: https://pikabu.ru/@{}
+  url_main: https://pikabu.ru/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: pinterest
+  name: Pinterest
+  group: global
+  enabled: true
+  url: https://www.pinterest.com/{}/
+  url_main: https://www.pinterest.com/
+  error_type:
+  - status_code
+  source: sherlock
+  probe_url: https://www.pinterest.com/oembed.json?url=https://www.pinterest.com/{}/
+  error_url: https://www.pinterest.com/
+  username_claimed: blue
+- id: pr0gramm
+  name: pr0gramm
+  group: global
+  enabled: true
+  url: https://pr0gramm.com/user/{}
+  url_main: https://pr0gramm.com/
+  error_type:
+  - status_code
+  source: sherlock
+  probe_url: https://pr0gramm.com/api/profile/info?name={}
+  username_claimed: cha0s
+- id: prog_hu
+  name: prog.hu
+  group: global
+  enabled: true
+  url: https://prog.hu/azonosito/info/{}
+  url_main: https://prog.hu/
+  error_type:
+  - response_url
+  source: sherlock
+  error_url: https://prog.hu/azonosito/info/{}
+  username_claimed: Sting
+- id: satsisru
+  name: satsisRU
+  group: global
+  enabled: true
+  url: https://satsis.info/user/{}
+  url_main: https://satsis.info/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: red
+- id: sessionize
+  name: sessionize
+  group: global
+  enabled: true
+  url: https://sessionize.com/{}
+  url_main: https://sessionize.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: jason-mayes
+- id: social_tchncs_de
+  name: social.tchncs.de
+  group: global
+  enabled: true
+  url: https://social.tchncs.de/@{}
+  url_main: https://social.tchncs.de/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: Milan
+- id: spletnik
+  name: spletnik
+  group: global
+  enabled: true
+  url: https://spletnik.ru/user/{}
+  url_main: https://spletnik.ru/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: svidbook
+  name: svidbook
+  group: global
+  enabled: true
+  url: https://www.svidbook.ru/user/{}
+  url_main: https://www.svidbook.ru/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: green
+- id: threads
+  name: threads
+  group: global
+  enabled: true
+  url: https://www.threads.net/@{}
+  url_main: https://www.threads.net/
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - "<title>Threads • Log in</title>"
+  headers:
+    Sec-Fetch-Mode: navigate
+  username_claimed: zuck
+- id: toster
+  name: toster
+  group: global
+  enabled: true
+  url: https://www.toster.ru/user/{}/answers
+  url_main: https://www.toster.ru/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: adam
+- id: tumblr
+  name: tumblr
+  group: global
+  enabled: true
+  url: https://{}.tumblr.com/
+  url_main: https://www.tumblr.com/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: goku
+- id: uid
+  name: uid
+  group: global
+  enabled: true
+  url: http://uid.me/{}
+  url_main: https://uid.me/
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: blue
+- id: write_as
+  name: write.as
+  group: global
+  enabled: true
+  url: https://write.as/{}
+  url_main: https://write.as
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: pylapp
+- id: xhamster
+  name: xHamster
+  group: global
+  enabled: true
+  url: https://xhamster.com/users/{}
+  url_main: https://xhamster.com
+  error_type:
+  - status_code
+  source: sherlock
+  probe_url: https://xhamster.com/users/{}?old_browser=true
+  nsfw: true
+  username_claimed: blue
+- id: znanylekarz_pl
+  name: znanylekarz.pl
+  group: global
+  enabled: true
+  url: https://www.znanylekarz.pl/{}
+  url_main: https://znanylekarz.pl
+  error_type:
+  - status_code
+  source: sherlock
+  username_claimed: janusz-nowak
+- id: platzi
+  name: Platzi
+  group: global
+  enabled: true
+  url: https://platzi.com/p/{}/
+  url_main: https://platzi.com/
+  error_type:
+  - status_code
+  source: sherlock
+  error_code:
+  - 404
+  method: GET
+  username_claimed: freddier
+- id: babyru
+  name: BabyRu
+  group: global
+  enabled: true
+  url: https://www.baby.ru/u/{}
+  url_main: https://www.baby.ru/
+  error_type:
+  - message
+  source: sherlock
+  error_msg:
+  - Страница, которую вы искали, не найдена
+  - Доступ с вашего IP-адреса временно ограничен
+  username_claimed: example
+- id: wowhead
+  name: Wowhead
+  group: global
+  enabled: true
+  url: https://wowhead.com/user={}
+  url_main: https://wowhead.com/
+  error_type:
+  - status_code
+  source: sherlock
+  error_code:
+  - 404
+  username_claimed: blue
+- id: addons_wago_io
+  name: addons.wago.io
+  group: global
+  enabled: true
+  url: https://addons.wago.io/user/{}
+  url_main: https://addons.wago.io/
+  error_type:
+  - status_code
+  source: sherlock
+  error_code:
+  - 404
+  username_claimed: blue
+- id: curseforge
+  name: CurseForge
+  group: global
+  enabled: true
+  url: https://www.curseforge.com/members/{}/projects
+  url_main: https://www.curseforge.com.
+  error_type:
+  - status_code
+  source: sherlock
+  error_code:
+  - 404
+  username_claimed: blue

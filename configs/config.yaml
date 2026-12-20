@@ -11,7 +11,14 @@ data_dir: ~/.config/hongling/data
 # 声明式收集器目录（YAML/JSON，新增文件无需重新编译）。
 collectors_dir: ~/.config/hongling/collectors
 
-# 可选：自定义 Sherlock 兼容站点清单；留空使用 gem 内置的 data/sites.json（481 个站点）。
+# 统一平台清单（platforms.yaml）：留空时自动使用 gem 内置的 data/platforms.yaml，
+# 并自动合并本配置文件同目录下的 platforms.yaml（~/.config/hongling/platforms.yaml，可选）。
+# 用户只需在 platforms.yaml 写入同 id 条目即可覆盖 URL / search_url / dorks / 标记或 enabled: false，
+# 写新 id 即追加平台；详见 data/platforms.yaml 顶部注释与 README。
+platforms_file:
+
+# 兼容选项：显式指定的 Sherlock 兼容 JSON/YAML 站点清单；留空走 platforms_file / 自动探测。
+# 仅需沿用旧 sites.json 时设置；新平台与 URL 调整请优先使用 platforms.yaml。
 sites_file:
 
 network:
@@ -32,8 +39,8 @@ network:
 
 scan:
   categories: [all]          # all 或 username, domain_dns, ip_infra, archives, public_code, email_metadata 的组合
-  cn_social: true            # 微博、微信、小红书、抖音、哔哩哔哩、知乎、贴吧、掘金、CSDN、Gitee
-  global_social: true        # 兼容 Sherlock 的全球站点检查
+  cn_social: true            # 中国平台与自定义平台处理器（默认含微博、微信、小红书、抖音、哔哩哔哩、知乎、贴吧、掘金、CSDN、Gitee）
+  global_social: true        # platforms.yaml 中 group=global 的全球平台规则（含 Sherlock 兼容站点与人工核验平台）
   include_nsfw: false        # 是否包含清单中标记 isNSFW 的站点
   max_ct_subdomains: 80      # crt.sh 子域名结果上限
   max_subdomain_resolves: 25 # 对 CT/被动 DNS 发现的子域名做 A/AAAA 解析的数量上限

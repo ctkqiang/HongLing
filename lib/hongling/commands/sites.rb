@@ -25,7 +25,7 @@ module HongLing
         include_global = opts[:global] || !opts[:cn]
         include_cn = opts[:cn] || !opts[:global]
         global_sites = opts[:search] ? social.search(opts[:search]) : social.sites.values
-        all_cn_platforms = Collectors::CnSocial.platforms
+        all_cn_platforms = Collectors::CnSocial.platforms(config: config, env: options[:env] || ENV)
         cn_platforms = all_cn_platforms
         cn_platforms = cn_platforms.select { |p| "#{p.key} #{p.display} #{p.description(@lang)}".downcase.include?(opts[:search].downcase) } if opts[:search]
 
@@ -33,7 +33,7 @@ module HongLing
           payload = {
             "source" => social.source,
             "stats" => stats,
-            "global" => include_global ? global_sites.map { |s| { "name" => s.name, "url" => s.url, "url_main" => s.url_main, "error_type" => s.error_types, "nsfw" => s.is_nsfw, "regex" => s.regex_check, "probe" => s.url_probe, "method" => s.request_method } } : [],
+            "global" => include_global ? global_sites.map { |s| { "name" => s.name, "url" => s.url, "url_main" => s.url_main, "error_type" => s.error_types, "nsfw" => s.is_nsfw, "regex" => s.regex_check, "probe" => s.url_probe, "method" => s.request_method, "search_url" => s.search_url, "manual_gated" => s.manual_gated } } : [],
             "cn_social" => include_cn ? cn_platforms.map { |p| { "platform" => p.key, "name" => p.display, "handle_note" => p.handle_note, "strategy" => p.strategy, "description" => p.description(@lang) } } : []
           }
           say(JSON.pretty_generate(payload))
@@ -53,7 +53,9 @@ module HongLing
           else
             headers = [t("sites.columns.name"), t("sites.columns.url"), t("sites.columns.type"), t("sites.columns.nsfw"), t("sites.columns.regex")]
             rows = shown.sort_by { |site| site.name.downcase }.map do |site|
-              [ui.truncate(site.name, 28), ui.truncate(site.url, 46), site.error_types.join("+"), site.is_nsfw ? "yes" : "", site.regex_check ? "yes" : ""]
+              type = site.error_types.join("+")
+              type = "#{type} (manual)" if site.manual_gated
+              [ui.truncate(site.name, 28), ui.truncate(site.url, 46), type, site.is_nsfw ? "yes" : "", site.regex_check ? "yes" : ""]
             end
             say("  #{theme.paint("GLOBAL SITES (#{listed.length})", :bold_cyan)}")
             ui.table(headers, rows).each { |line| say(line) }
@@ -65,7 +67,7 @@ module HongLing
         return 0 unless include_cn
 
         if cn_platforms.empty?
-          say("  #{theme.paint(t('sites.none'), :muted)}")
+          say("  #{theme.paint(t('sites.none'), :muted)}") if opts[:cn]
           return 0
         end
         say("  #{theme.paint(t('sites.cn.title'), :bold_cyan)}")

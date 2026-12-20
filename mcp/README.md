@@ -84,13 +84,15 @@ printf '%s\n' \
 | `hongling_scan` | 运行一次严格被动的完整流水线，返回压缩后的摘要、FOUND / GATED_MANUAL /（可选 NOT_FOUND）发现、错误、身份聚类、图谱统计与可选报告文件 | `username` / `domain` / `email` / `org` / `asn`、`categories`、`cn_social`、`global_social`、`sites`、`offline`、`refresh`、`write_reports`、`formats`、`max_findings`、`offset`、`include_not_found`、范围覆盖 `allow_*/deny_*` | 否（会访问公开来源并写缓存） |
 | `hongling_history` | 读取 SQLite 历史运行：`action=list` 列表、`show`（默认最新）返回摘要/发现/关联/图谱统计、`diff` 对比上一运行或指定 `base_run_id` | `action`、`run_id`、`base_run_id`、`limit`、`max_findings`、`offset`、`include_not_found` | 是 |
 | `hongling_graph` | 查看某次运行的实体-关系图：`summary` 统计与高置信度关联、`json` 受限节点/边列表、`dot` Graphviz 源码 | `run_id`、`format`、`max_nodes`、`max_edges` | 是 |
-| `hongling_sites` | 查看内置 481 个 Sherlock 兼容站点与 10 个中国平台处理器 | `scope`（`all/global/cn`）、`search`、`limit`、`include_nsfw` | 是 |
+| `hongling_sites` | 查看 `platforms.yaml` 平台清单：482 个全球平台规则（481 个 Sherlock 兼容站点 + 人工核验的 Facebook）与已启用的中国/自定义平台处理器（默认 10 个内置 + 用户新增条目） | `scope`（`all/global/cn`）、`search`、`limit`、`include_nsfw` | 是 |
 | `hongling_catalog` | 离线浏览 OSINT Framework 快照（33 个分类、1,170 个工具） | `action`（`list/show/search`）、`query`、`limit`、`include_deprecated` | 是 |
 | `hongling_collectors` | 列出全部已注册收集器（内置、中国平台、声明式） | `category`（可选） | 是 |
 | `hongling_doctor` | 离线环境自检（配置、数据目录、SQLite 完整性、缓存、清单、目录、收集器、代理） | 无 | 是 |
 | `hongling_config` | 读取或修改 `config.yaml` 中的类型化配置（仅在用户明确要求时修改） | `action`（`get/set/keys/path`）、`key`、`value` | `get/keys/path` 只读，`set` 写配置 |
 
 所有工具返回标准的 MCP `content[0].text`（格式化 JSON 文本）以及 `structuredContent`（同一份 JSON 对象），并带 `annotations`（`readOnlyHint`、`destructiveHint`、`idempotentHint`、`openWorldHint`）供客户端提示用户。
+
+平台清单来自统一的 `data/platforms.yaml`，并与用户配置目录下的 `platforms.yaml`（或 `config.yaml` 的 `platforms_file`）按 `id` 深度合并。用户可以在其中调整任意平台的 `url`、`search_url`、`dorks` 或设置 `enabled: false`，也可以新增 `group: global` / `cn_social` / `custom` 的平台；`manual_gated: true` 的全球平台（如 Facebook）在扫描时不会发起 HTTP 请求，而是直接返回带站内搜索链接与 dorks 的 `GATED_MANUAL`。`hongling_sites` 与 `hongling_scan` 会立即使用这些覆盖。
 
 `hongling_scan` 的发现默认只返回前 40 条（`max_findings`，最大 200，可用 `offset` 翻页），优先保持响应适合 LLM 上下文；`errors` 单独最多返回 10 条。返回中的 `guidance` 字段会明确提醒模型：
 
@@ -106,7 +108,7 @@ printf '%s\n' \
 | --- | --- | --- |
 | `hongling://guide` | `text/markdown` | 双语（跟随配置语言）LLM 调查操作指南：流程、结果解读、回复边界 |
 | `hongling://config` | `application/json` | 合并默认值后的当前配置与配置文件路径（不含密钥） |
-| `hongling://sites/cn` | `application/json` | 10 个中国平台处理器与策略说明 |
+| `hongling://sites/cn` | `application/json` | 已启用的中国/自定义平台处理器（来自 `platforms.yaml`）与策略说明 |
 | `hongling://catalog/categories` | `application/json` | OSINT Framework 一级分类与工具数 |
 
 资源模板：

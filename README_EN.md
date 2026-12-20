@@ -8,7 +8,7 @@
 
 [中文](README.md) | **English**
 
-> **HongLing (红绫)** is a strictly passive, pure-Ruby OSINT investigation and link-analysis pipeline. It combines the **OSINT Framework** category model, a **Sherlock-compatible** manifest of **481 global sites**, **10 dedicated Chinese platform handlers**, SQLite provenance and raw-response caching, an entity-edge correlation graph, run-to-run diffing, and a bilingual English/Chinese full-screen terminal console into one private-investigator-style workflow.
+> **HongLing (红绫)** is a strictly passive, pure-Ruby OSINT investigation and link-analysis pipeline. It combines the **OSINT Framework** category model, a single **`data/platforms.yaml`** manifest of global platform rules (481 Sherlock-compatible sites plus manual-gated Facebook, **482 global entries**), **10 dedicated Chinese platform handlers**, SQLite provenance and raw-response caching, an entity-edge correlation graph, run-to-run diffing, and a bilingual English/Chinese full-screen terminal console into one private-investigator-style workflow.
 
 Unlike a username scanner that only answers “where does this handle exist?”, HongLing connects the **websites, companies, emails, Twitter handles, linked Gravatar accounts, repositories, domains, DNS records, IPs, ASNs, mail providers and archived snapshots** behind each finding into a single graph, then tells you on the next run **what is new, what was upgraded from manual verification to confirmed, and what disappeared**.
 
@@ -46,7 +46,7 @@ Unlike a username scanner that only answers “where does this handle exist?”,
 
 | Capability | Sherlock | HongLing |
 | --- | --- | --- |
-| Username enumeration | Global site rules | 481 global sites + 10 dedicated Chinese platform handlers |
+| Username enumeration | Global site rules (hard-coded JSON) | 482 global platform rules (481 Sherlock sites + Facebook) + 10 Chinese platform handlers, all declared in `data/platforms.yaml` and user-overridable/extensible |
 | Intelligence categories | Username only | Six OSINT Framework stages: username, domain_dns, ip_infra, archives, public_code, email_metadata |
 | Chinese platforms | Only a few generic rules | Weibo UID normalisation, WeChat Sogou links, Xiaohongshu IDs, Douyin sec_uid, Bilibili public API, Zhihu, Tieba, Juejin, CSDN, Gitee |
 | Login walls / CAPTCHAs | May be misclassified | Structured `GATED_MANUAL` with reason, HTTP metadata and ready-to-open dorks; no invented verdicts |
@@ -67,7 +67,8 @@ Unlike a username scanner that only answers “where does this handle exist?”,
 - **Response cache and offline mode**: `http_cache` stores full bodies and headers; `--offline` opens zero sockets and only reads cached entries (expired entries may be served with `stale_cache`); `--refresh` bypasses fresh cache entries.
 - **Scope guard**: allow/deny lists for domains, usernames and ASNs, a default excluded-SaaS root list (`github.io`, `amazonaws.com`, …), URL scheme checks and embedded-credential refusal — all enforced before any request.
 - **Bundled OSINT Framework catalog**: 33 top-level categories and 1,170 tools (2026-12-20 snapshot). `hongling catalog` browses/searches it offline; Markdown reports recommend next tools per enabled category.
-- **Sherlock compatibility**: `data/sites.json` keeps upstream fields and semantics: `status_code`, `message`, `response_url`, POST JSON payloads, `regexCheck`, `isNSFW` and `{?}` delimiter expansion.
+- **Unified `data/platforms.yaml` manifest**: all 492 platform entries live in one YAML file — 482 global rules (481 Sherlock-compatible sites plus `manual_gated` Facebook), 10 Chinese platform handlers and any user-defined platforms. Every entry's `url` / `url_main` / `probe_url` / `search_url`, `dorks`, `error_type`, gate/not-found/profile markers, display name and description can be edited in YAML. Add an entry with the same `id` in `~/.config/hongling/platforms.yaml` to deep-merge fields (or set `enabled: false` to disable), add a new `id` to append a platform — no Ruby changes needed. `--platforms-file` / `platforms_file` selects another manifest.
+- **Sherlock compatibility**: global rules keep upstream fields and semantics: `status_code`, `message`, `response_url`, POST JSON payloads, `regexCheck`, `isNSFW`, `{?}` delimiter expansion and `{username}` placeholders. Sites with `manual_gated: true` (such as Facebook) are never probed; they produce `GATED_MANUAL` with the configured in-site search link and dorks.
 - **Declarative extension**: drop a YAML/JSON file into the collectors directory to add a public-API collector without editing Ruby or reinstalling.
 - **Bilingual and persistent**: the first interactive run asks for 中文 or English and saves the choice to `config.yaml`; CLI, TUI, terminal reports and Markdown briefs follow it. The TUI Settings tab switches language live.
 - **MCP server for LLMs**: `hongling mcp` (or `mcp/server.rb`) exposes 8 tools, 7 resources and 3 prompts over stdio MCP so Claude Desktop, Cursor, VS Code and other LLM clients can run scans, read diffs and graphs, and organise manual verification while guidance forbids presenting `GATED_MANUAL` as confirmed accounts.
@@ -82,7 +83,7 @@ Unlike a username scanner that only answers “where does this handle exist?”,
 
 ![TUI scan view (English)](docs/assets/scan-en.png)
 
-The left pane is the investigation form: username, domain, email, organisation, ASN; six toggleable category chips; switches for China platforms, global Sherlock sites, NSFW sites and offline-cache mode; and the run button. The right pane shows Scope & OPSEC guidance, Workspace statistics (cached responses, saved runs, 481 global sites, 10 China handlers, 1,170 tools, proxy) and the latest run. During a scan the right pane becomes a live progress card: phase description, block progress bar, coloured status counters and a streaming findings feed.
+The left pane is the investigation form: username, domain, email, organisation, ASN; six toggleable category chips; switches for China platforms, global Sherlock sites, NSFW sites and offline-cache mode; and the run button. The right pane shows Scope & OPSEC guidance, Workspace statistics (cached responses, saved runs, 482 global sites, 10 China handlers, 1,170 tools, proxy) and the latest run. During a scan the right pane becomes a live progress card: phase description, block progress bar, coloured status counters and a streaming findings feed.
 
 ### Results and manual verification
 
@@ -250,7 +251,7 @@ Global options may appear before or after the command:
 | `hongling init [--lang zh\|en]` | First-run setup and persistent language selection |
 | `hongling scan [options]` | Run the passive pipeline, write reports, print the terminal summary |
 | `hongling tui [--plain]` | Full-screen TUI; line console when not a TTY or with `--plain` |
-| `hongling sites [--global\|--cn] [--search TERM] [--limit N] [--json]` | Inspect the Sherlock manifest and China handlers |
+| `hongling sites [--global\|--cn] [--search TERM] [--limit N] [--json]` | Inspect the unified platform manifest (482 global rules and enabled China/custom handlers) |
 | `hongling catalog [list \| show <category> \| search <term>] [--limit N] [--json]` | Offline OSINT Framework browser |
 | `hongling history [list \| show <run_id> \| diff <run_id> [base]] [--limit N] [--json]` | Run history, stored briefs and diffs |
 | `hongling graph [<run_id>] [--format text\|dot\|json]` | Stored entity-edge graph as tables, Graphviz DOT or JSON |
@@ -274,7 +275,9 @@ Global options may appear before or after the command:
 | `--output json,md,csv` | Report formats; `none` writes no files; default `output.formats` (`md,json`) |
 | `--out-dir DIR` | Report directory (default `<data_dir>/reports`) |
 | `--offline` / `--refresh` (`--no-cache`) | Cache-only mode / bypass fresh cache entries |
-| `--sites-file PATH` / `--sites LIST` | Custom manifest / only global sites whose name or URL contains any given substring (e.g. `GitHub,GitLab`) |
+| `--platforms-file PATH` | Select a unified platform manifest (`platforms.yaml` / JSON) deep-merged by `id` with the bundled manifest |
+| `--sites-file PATH` | Legacy Sherlock-compatible JSON/YAML override (replaces the global part of the platform manifest when set) |
+| `--sites LIST` | Only global sites whose name or URL contains any given substring (e.g. `GitHub,GitLab`) |
 | `--collectors-dir DIR` | Declarative collector directory |
 | `--workers N` / `--timeout SEC` / `--rps RATE` | Worker count, request timeout, per-host rate overrides |
 | `--allow-domain`, `--deny-domain`, `--allow-username`, `--deny-username`, `--allow-asn`, `--deny-asn` | Append scope rules (repeatable) |
@@ -291,7 +294,7 @@ Exit codes: `0` success, `1` runtime error (checksum, broken manifest), `2` usag
 | Category | Collector | Source and behaviour |
 | --- | --- | --- |
 | `username` | `cn_weibo`, `cn_wechat`, `cn_xiaohongshu`, `cn_douyin`, `cn_bilibili`, `cn_zhihu`, `cn_tieba`, `cn_juejin`, `cn_csdn`, `cn_gitee` | Ten China platform handlers, detailed below |
-| `username` | `social:<site>` × 481 | Concurrent jobs built by `Social::Checker` from the manifest (NSFW excluded; Sherlock's Gitee duplicate skipped when China module is enabled) |
+| `username` | `social:<site>` × 482 | Concurrent jobs built by `Social::Checker` from `platforms.yaml` (481 Sherlock-compatible sites + `manual_gated` Facebook; NSFW excluded; Sherlock's Gitee duplicate skipped when China module is enabled) |
 | `domain_dns` | `rdap` | `rdap.org/domain/{domain}`: registrar, statuses, events, nameservers, DNSSEC |
 | `domain_dns` | `dns_records` | Public DNS: A, AAAA, NS, CNAME, SOA, CAA as individual results with stable slugs |
 | `domain_dns` | `crt_sh` | `crt.sh` Certificate Transparency: unique subdomains, certificate counts, issuers, validity ranges |
@@ -309,15 +312,65 @@ Exit codes: `0` success, `1` runtime error (checksum, broken manifest), `2` usag
 | `email_metadata` | `breach_check` | Have I Been Pwned v3 hook; without `HIBP_API_KEY` returns `GATED_MANUAL` with a manual entry point |
 | `email_metadata` | `gravatar` | MD5 email hash lookup of the public Gravatar profile, extracting linked accounts and platforms |
 
-### Global social manifest (Sherlock-compatible)
+### Unified `data/platforms.yaml` manifest (including Sherlock-compatible rules)
 
-- `data/sites.json` is the 2026-12-20 Sherlock snapshot: **481** sites, **19** marked NSFW, **327** `status_code`, **127** `message`, **27** `response_url`, **52** with `urlProbe`, **3** POST JSON payloads; all built-in `regexCheck` rules compile under the current Ruby (0 errors).
+- `data/platforms.yaml` is the single runtime platform declaration file (2026-12-20 snapshot): **492** entries — **482** global rules (the **481** Sherlock snapshot sites plus `manual_gated: true` Facebook) and **10** Chinese platform handlers. The Sherlock subset keeps **19** NSFW sites, **327** `status_code`, **127** `message`, **27** `response_url`, **52** `urlProbe` and **3** POST JSON payloads; all built-in `regexCheck` rules compile under the current Ruby (0 errors).
+- Every entry can declare `id`, `name`, `group` (`global` / `cn_social` / `custom`), `enabled`, `url` (`{}` or `{username}` for global sites), `url_main`, `probe_url`, `search_url` (e.g. Facebook's `https://www.facebook.com/search/people/?q={query}`), `dorks` (`engine` + `label` + `url` or `query`), `error_type`, `error_msg` / `error_code`, `regex`, `nsfw`, `manual_gated`, and more. Chinese platforms also support `handler`, `strategy`, `urls`, `markers`, `http`, `api` and `dorks` templates (`{handle}`, `{handle_enc}` / `{query}`, `{handle_path}`, `{uid}`, `{user_id}`, …; see the header of the YAML file).
+- **User overrides and extensions**: drop a partial YAML file at `<config_dir>/platforms.yaml` (usually `~/.config/hongling/platforms.yaml`), set `platforms_file` in `config.yaml`, or pass `--platforms-file PATH`. Entries with the same `id` are deep-merged field-by-field (arrays are replaced, so overriding just `search_url` keeps every other field), new `id` values are appended, and `enabled: false` disables an entry. Invalid files raise a clear `ManifestError` (duplicate `id`, missing `id`, YAML syntax errors) and can be checked immediately with `hongling doctor` and `hongling sites`. The config-dir file is auto-discovered; an explicit `platforms_file` replaces auto-discovery.
+- **Add platforms without touching Ruby**: new `group: global` entries join the concurrent global checks. New `group: cn_social` / `custom` entries without a dedicated `handler` run through `GenericPlatform` according to `strategy`: `link_only` (zero requests; `GATED_MANUAL` with URL/search link and dorks), `web_probe` (public page probe using HTTP status and `markers` for FOUND / GATED_MANUAL / NOT_FOUND) or `api_json` (public JSON API using `code`, `api.not_found_codes`, `api.gated_codes`, `api.require_field`). `group: custom` platforms run normally in the username category; `cn_social` platforms follow `--cn-social` / `--no-cn-social`.
+- `data/sites.json` remains as the raw 2026-12-20 upstream Sherlock snapshot and licence record, used only by the maintainer script `ruby tools/build_platforms_yaml.rb` to rebuild the global section of `platforms.yaml`; it is no longer read at runtime.
+
+Example `~/.config/hongling/platforms.yaml`:
+
+```yaml
+platforms:
+  # Override Facebook URL / search link / dorks; other fields inherit the bundled entry
+  - id: facebook
+    url: "https://www.facebook.com/{username}"
+    search_url: "https://www.facebook.com/search/people/?q={query}"
+    dorks:
+      - engine: google
+        label: "Google"
+        query: 'site:facebook.com "{username}"'
+  # Disable a bundled platform
+  - id: github
+    enabled: false
+  # Add a global platform: manual_gated never probes; it returns a search entry and dorks
+  - id: threads
+    name: Threads
+    group: global
+    url: "https://www.threads.net/@{}"
+    url_main: "https://www.threads.net/"
+    error_type: [gated]
+    manual_gated: true
+    search_url: "https://www.threads.net/search?q={query}"
+  # Add a China/custom platform (GenericPlatform is used when no dedicated handler exists)
+  - id: example_forum
+    name: Example Forum
+    group: cn_social
+    strategy: web_probe
+    display_name: "Example Forum"
+    handle_note: "username"
+    urls:
+      profile: "https://forum.example.cn/u/{handle_path}"
+      search: "https://forum.example.cn/search?q={query}"
+    markers:
+      not_found: ["用户不存在"]
+      gate: ["请登录"]
+      profile: ["user-profile"]
+    dorks:
+      - engine: baidu
+        label: "百度"
+        query: 'site:forum.example.cn "{username}"'
+```
 - Detection modes: `status_code` (with optional `errorCode` list), `message` (`errorMsg` string or array), `response_url` (redirects disabled); multiple `errorType` values are supported per site.
 - Method selection: HEAD for pure `status_code` checks with GET fallback on 405/501; GET otherwise; manifest `request_method` wins when present.
 - `{?}` expansion: `{?}` in a username or URL/probe template expands to `_`, `-`, `.`. Found variants use the actual handle as `target_value` and record `variant_of`; if none are found one aggregated result is emitted.
 - HTTP 401/403/407/429/451, Cloudflare/PerimeterX/AWS WAF pages, Sina Visitor System, Baidu security verification and login-gate redirect paths become `GATED_MANUAL` with search dorks instead of false `NOT_FOUND`.
 
 ### Chinese platform module
+
+For all 10 built-in platforms, display names, descriptions, handle forms, every URL template (profile/probe/API/search), not-found/visitor/login/risk-control markers, HTTP gate statuses, API error codes and dork templates come from [`data/platforms.yaml`](data/platforms.yaml); Ruby keeps only each platform's input parsing and state logic. Edit the YAML to adjust search links or markers, or add a new `id` to append a platform (handled by `GenericPlatform` unless a dedicated `handler` matches); `hongling sites --cn --json` shows the active handlers and strategies.
 
 | Platform | Inputs and normalisation | Strategy and states |
 | --- | --- | --- |
@@ -371,8 +424,9 @@ HongLing/
 │   │                                   # dns_resolver hosting_classifier language_setup clipboard
 │   ├── collectors/
 │   │   ├── base.rb dorks.rb declarative.rb registry.rb
-│   │   ├── social/                     # manifest.rb checker.rb (Sherlock-compatible)
-│   │   ├── cn_social/                  # platform.rb + 10 platform handlers + registry.rb
+│   │   ├── platforms/                  # manifest.rb (platforms.yaml loading, deep merge, validation)
+│   │   ├── social/                     # manifest.rb checker.rb (Sherlock-compatible, reads platforms.yaml)
+│   │   ├── cn_social/                  # platform.rb generic_platform.rb + 10 platform handlers + registry.rb
 │   │   ├── osint_framework/catalog.rb  # bundled catalog loader, search, next pivots
 │   │   ├── domain_dns/ ip_infra/ archives/ public_code/ email_metadata/
 │   ├── pipeline/                       # engine.rb diff.rb outcome_loader.rb
@@ -383,10 +437,10 @@ HongLing/
 │   ├── tui/                            # model.rb renderer.rb app.rb (full-screen console)
 │   └── mcp/                            # tools.rb resources.rb prompts.rb server.rb (LLM stdio MCP server)
 ├── mcp/                                # standalone server.rb, client config examples, Chinese/English MCP docs
-├── data/                               # sites.json osint_framework.json README.md
+├── data/                               # platforms.yaml osint_framework.json sites.json (upstream snapshot) README.md
 ├── configs/                            # config.yaml collectors.d/example.yaml
 ├── docs/assets/                        # Carbon-style TUI screenshots (English and Chinese)
-├── tools/                              # tui_preview.rb carbon_render.py
+├── tools/                              # tui_preview.rb carbon_render.py build_platforms_yaml.rb
 ├── packaging/ + Formula/               # Debian / Chocolatey / Termux / Homebrew
 ├── test/                               # offline Minitest suite
 └── .github/workflows/                  # ci.yml release.yml
@@ -466,7 +520,8 @@ See [`configs/config.yaml`](configs/config.yaml) for the fully commented sample.
 | `language` | `null` | `zh` / `en`; saved after the first interactive prompt |
 | `data_dir` | `<config_dir>/data` | Root for SQLite, reports and cache |
 | `collectors_dir` | `<config_dir>/collectors` | Declarative collector directory |
-| `sites_file` | bundled `data/sites.json` | Custom Sherlock-compatible manifest |
+| `platforms_file` | auto-discovers `<config_dir>/platforms.yaml` | Explicit unified platform manifest; same `id` deep-merges, new `id` appends |
+| `sites_file` | `null` | Legacy Sherlock-compatible JSON/YAML override; replaces the global part of the platform manifest when set |
 | `network.concurrency` | `12` | Worker threads (1–64) |
 | `network.per_host_rps` | `1.0` | Per-host token-bucket rate |
 | `network.timeout` / `open_timeout` | `10` / `5` | Read / connect timeout (seconds) |
@@ -569,7 +624,7 @@ Claude Desktop / Cursor configuration example (more in [`mcp/config/`](mcp/confi
 - **7 resources**: `hongling://guide` (bilingual playbook), `hongling://config`, `hongling://sites/cn`, `hongling://catalog/categories`, plus templates `hongling://runs/{run_id}`, `/graph` and `/markdown`.
 - **3 prompts**: `plan_osint_investigation`, `review_gated_findings`, `explain_latest_diff`, steering the model through a focused scan, separation of confirmed vs manual-verification findings, graph highlights, diff explanations and OSINT Framework next pivots.
 - **Model guardrails**: tool results provide both text JSON and `structuredContent`; `guidance` states that `GATED_MANUAL` is not a confirmed account and that `url` and `dorks` belong in a manual browser checklist. No login automation, CAPTCHA bypass, paywall bypass or private-account scraping is suggested. MCP exposes no arbitrary shell, SQL or file-read tool; every scan still passes through `ScopeGuard`.
-- **Context-friendly**: `hongling_scan` returns at most 40 findings by default (`max_findings` up to 200, paginate with `offset`), with up to 10 errors separately; use `hongling_history show` for more instead of flooding the model with 481 sites and raw bodies.
+- **Context-friendly**: `hongling_scan` returns at most 40 findings by default (`max_findings` up to 200, paginate with `offset`), with up to 10 errors separately; use `hongling_history show` for more instead of flooding the model with 482 platform rules and raw bodies.
 - **Protocol**: newline-delimited JSON-RPC 2.0 over stdio with `initialize`, `tools/*`, `resources/*`, `prompts/*`, `ping`, `logging/setLevel`; protocol `2025-06-18` with `2025-03-26` / `2024-11-05` negotiation; error codes `-32700/-32600/-32601/-32602/-32002/-32603`; notifications receive no response; logs go to stderr only (`HONGLING_MCP_DEBUG=1`).
 
 ---
@@ -578,7 +633,7 @@ Claude Desktop / Cursor configuration example (more in [`mcp/config/`](mcp/confi
 
 ```bash
 bundle install
-bundle exec rake test          # fully offline Minitest suite (148 tests, 1,950+ assertions)
+bundle exec rake test          # fully offline Minitest suite (157 tests, 2,120 assertions)
 make test-file FILE=test/tui_test.rb
 make lint                      # ruby -c over lib, exe, tools and test
 make check                     # lint + tests + gem build
@@ -586,7 +641,7 @@ make preview                   # regenerate docs/assets/*.png with the real TUI 
 bundle exec ruby -Ilib exe/hongling --lang en --no-color doctor
 ```
 
-Coverage includes canonicalisation/seeds/config/locale key parity, SQLite storage and lifecycle, HTTP client behaviour against a local WEBrick server (redirects, retries, Retry-After, timeout, truncation, cache, offline/stale, cancellation), Sherlock loading and all three evaluation modes, WAF gating, `{?}` expansion, declarative collectors, the 10 China platform state machines, OSINT Framework catalog, RDAP/DNS/CT/HostSearch/OTX/Wayback/GitHub/GitLab/Gitee/package registries/email DNS/email format/HIBP/Gravatar, IP/ASN intelligence and hosting classification, graph correlation, diffing, real pipeline runs (two-run upgrade/downgrade diff and subdomain-to-IP enrichment), JSON/CSV/Markdown/terminal reports, every CLI subcommand (including an end-to-end offline scan from a prefilled SQLite cache that writes reports and then drives history/graph), and TUI frame geometry plus every tab interaction; the MCP server has its own `test/mcp_test.rb` covering handshake, tools/resources/prompts, an offline end-to-end scan from a prefilled cache and the standalone `mcp/server.rb` subprocess. The TUI was additionally smoke-tested with real keypresses in a pseudo-terminal.
+Coverage includes canonicalisation/seeds/config/locale key parity, SQLite storage and lifecycle, HTTP client behaviour against a local WEBrick server (redirects, retries, Retry-After, timeout, truncation, cache, offline/stale, cancellation), unified `platforms.yaml` loading/deep-merge/validation and user overrides, Facebook `manual_gated`, all three `GenericPlatform` strategies, Sherlock loading and all three evaluation modes, WAF gating, `{?}` expansion, declarative collectors, the 10 China platform state machines, OSINT Framework catalog, RDAP/DNS/CT/HostSearch/OTX/Wayback/GitHub/GitLab/Gitee/package registries/email DNS/email format/HIBP/Gravatar, IP/ASN intelligence and hosting classification, graph correlation, diffing, real pipeline runs (two-run upgrade/downgrade diff and subdomain-to-IP enrichment), JSON/CSV/Markdown/terminal reports, every CLI subcommand (including an end-to-end offline scan from a prefilled SQLite cache that writes reports and then drives history/graph), and TUI frame geometry plus every tab interaction; the MCP server has its own `test/mcp_test.rb` covering handshake, tools/resources/prompts, an offline end-to-end scan from a prefilled cache and the standalone `mcp/server.rb` subprocess. The TUI was additionally smoke-tested with real keypresses in a pseudo-terminal.
 
 ---
 
@@ -604,7 +659,7 @@ Coverage includes canonicalisation/seeds/config/locale key parity, SQLite storag
 - Platforms behind login walls, CAPTCHAs or anti-bot gates (Weibo visitor wall, Xiaohongshu, Douyin, Zhihu, Tieba, CSDN, Juejin nicknames) intentionally return `GATED_MANUAL` with manual links; this is passive-by-design, not a defect.
 - Personal WeChat accounts have no public lookup; the module only generates Sogou WeChat account/article search links.
 - Public APIs differ in quota and stability: GitHub anonymous 60 req/h (`GITHUB_TOKEN` raises it), Gitee, HackerTarget, crt.sh and Wayback may rate-limit or serve maintenance pages, producing `GATED_MANUAL` or `ERROR`.
-- `data/sites.json` and `data/osint_framework.json` are 2026-12-20 snapshots; site structures and site lists drift over time and can be replaced via `sites_file`.
+- `data/platforms.yaml` (482 global rules + 10 Chinese platforms) and `data/osint_framework.json` are 2026-12-20 snapshots; site structures and site lists drift over time. Adjust or add platforms via `platforms.yaml` in the config directory or `platforms_file`. `data/sites.json` is only the raw upstream Sherlock snapshot used to rebuild the manifest.
 - PyPI user pages return a JavaScript challenge for all anonymous requests, making existence indistinguishable, so no PyPI collector is bundled; package registries cover npm, crates.io and Docker Hub.
 - Publishing to RubyGems, a Homebrew tap, Chocolatey Community or distro repositories requires the repository owner's accounts and tokens; all packaging configuration and automation are already included.
 
@@ -613,7 +668,7 @@ Coverage includes canonicalisation/seeds/config/locale key parity, SQLite storag
 ## Third-party data and licences
 
 - **OSINT Framework**: <https://osintframework.com/>, upstream `lockfale/OSINT-Framework` (MIT). Snapshot: 33 categories, 1,170 tools; details in [`data/README.md`](data/README.md).
-- **Sherlock**: <https://github.com/sherlock-project/sherlock> (MIT). `data/sites.json` is the 2026-12-20 snapshot of 481 sites.
+- **Sherlock**: <https://github.com/sherlock-project/sherlock> (MIT). `data/sites.json` is the 2026-12-20 snapshot of 481 sites; `data/platforms.yaml` adds the manual-gated Facebook rule and 10 Chinese platform declarations on top.
 - Public APIs and sites (GitHub, GitLab, Gitee, Bilibili, Weibo, crt.sh, Wayback Machine, RDAP, ipwho.is, ipinfo.io, HackerTarget, Gravatar, Have I Been Pwned, AlienVault OTX, npm, crates.io, Docker Hub, etc.) belong to their respective owners; respect their terms and rate limits.
 - HongLing itself is released under the MIT licence, see [`LICENSE.txt`](LICENSE.txt).
 

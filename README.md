@@ -8,7 +8,7 @@
 
 **中文** | [English](README_EN.md)
 
-> **红绫（HongLing）** 是一个严格被动、纯 Ruby 实现的 OSINT 调查与关联侦察流水线：它把 **OSINT Framework** 的分类化情报来源、**Sherlock** 兼容的 481 个全球社交站点规则、**10 个中国平台专用处理器**、SQLite 原始证据与响应缓存、实体-关系图谱、运行差异对比，以及一个中英双语的全屏终端控制台，收束成私家侦探式的一条调查链路。
+> **红绫（HongLing）** 是一个严格被动、纯 Ruby 实现的 OSINT 调查与关联侦察流水线：它把 **OSINT Framework** 的分类化情报来源、由 **`data/platforms.yaml`** 声明的全球平台规则（481 个 Sherlock 兼容站点 + `manual_gated` 的 Facebook，共 482 个）、**10 个中国平台专用处理器**、SQLite 原始证据与响应缓存、实体-关系图谱、运行差异对比，以及一个中英双语的全屏终端控制台，收束成私家侦探式的一条调查链路。
 
 不同于只回答“这个用户名在哪些站点存在”的扫描器，红绫会把每个发现背后的**网站、公司、邮箱、Twitter 账号、Gravatar 关联账号、代码仓库、域名、DNS、IP、ASN、邮件服务商与归档快照**连接成同一张图，并在下一次运行时告诉你**新增了什么、什么从人工核验升级为已确认、什么消失了**。
 
@@ -46,7 +46,7 @@
 
 | 能力 | Sherlock | HongLing 红绫 |
 | --- | --- | --- |
-| 用户名站点枚举 | 全球站点规则 | 全球 481 站点 + 中国 10 平台专用处理器 |
+| 用户名站点枚举 | 全球站点规则（硬编码在 JSON） | 482 个全球平台规则（含 481 个 Sherlock 站点与 Facebook）+ 中国 10 平台处理器，全部由 `data/platforms.yaml` 声明，可被用户覆盖或扩展 |
 | 情报分类 | 仅用户名 | OSINT Framework 六大阶段：username / domain_dns / ip_infra / archives / public_code / email_metadata |
 | 中国平台 | 仅少量通用规则 | 微博 UID 归一化、微信搜狗链接、小红书 ID 映射、抖音 sec_uid、哔哩哔哩公开 API、知乎、贴吧、掘金、CSDN、Gitee |
 | 被登录墙拦截时 | 可能误判 | 结构化 `GATED_MANUAL`：保留原因、HTTP 元数据与可直接打开的搜索 dork，不伪造结论 |
@@ -67,7 +67,8 @@
 - **响应缓存与离线模式**：`http_cache` 保存完整正文与响应头；`--offline` 完全不打开套接字，只读缓存（可将过期条目标记为 `stale_cache`）；`--refresh` 忽略未过期缓存重新获取。
 - **范围守卫**：域名/用户名/ASN 的允许与拒绝列表、默认排除的第三方 SaaS 根域（`github.io`、`amazonaws.com` 等）、URL 协议与内嵌凭据检查，全部在发出请求前执行。
 - **OSINT Framework 内置目录**：33 个一级分类、1,170 个工具（2026-12-20 快照），`hongling catalog` 可离线浏览/搜索，Markdown 报告会按已启用分类推荐下一步工具。
-- **Sherlock 兼容**：`data/sites.json` 保持上游字段与判定语义，支持 `status_code`、`message`、`response_url`、POST JSON 请求体、`regexCheck`、`isNSFW` 与 `{?}` 分隔符展开。
+- **统一平台清单 `data/platforms.yaml`**：全部 492 个平台条目都在同一个 YAML 中 —— 482 个全球规则（481 个 Sherlock 兼容站点 + 声明为 `manual_gated` 的 Facebook）、10 个中国平台处理器，以及任意用户自定义平台。每个条目的 `url` / `url_main` / `probe_url` / `search_url`、`dorks`、`error_type`、门禁/不存在/资料标记、显示名与说明都可直接在 YAML 调整；在 `~/.config/hongling/platforms.yaml` 写同 `id` 条目即按字段深度合并覆盖，写新 `id` 即追加，`enabled: false` 可停用，无需改 Ruby 代码。`--platforms-file` / `config.yaml` 的 `platforms_file` 可指定其他清单。
+- **Sherlock 兼容**：全球规则保持上游字段与判定语义，支持 `status_code`、`message`、`response_url`、POST JSON 请求体、`regexCheck`、`isNSFW`、`{?}` 分隔符与 `{username}` 占位符；`manual_gated: true` 的站点（如 Facebook）不发起探测，直接生成带站内搜索链接与 dorks 的 `GATED_MANUAL`。
 - **声明式扩展**：把 YAML/JSON 放进收集器目录即可新增公开 API 收集器，无需改 Ruby 代码或重新安装。
 - **双语且记住选择**：首次交互运行询问中文或 English 并写入 `config.yaml`，之后 CLI、TUI、终端报告与 Markdown 简报都沿用该语言；TUI 设置页可即时切换。
 - **MCP 服务器（LLM 集成）**：`hongling mcp`（或 `mcp/server.rb`）通过 stdio 暴露 8 个工具、7 个资源与 3 个提示词，让 Claude Desktop、Cursor、VS Code 等 LLM 客户端直接调用红绫完成扫描、历史差异、图谱关联与人工核验整理，同时用 `guidance` 约束模型不得把 `GATED_MANUAL` 当成确认结果。
@@ -82,7 +83,7 @@
 
 ![TUI 扫描页（中文）](docs/assets/scan-zh.png)
 
-左侧是调查表单：用户名、域名、邮箱、机构、ASN；六个分类芯片可单独勾选；可切换中国平台模块、全球 Sherlock 站点、NSFW 站点与仅离线缓存；底部是运行按钮。右侧显示范围与行动安全提示、工作区统计（缓存、历史运行、481 个全球站点、10 个中国处理器、1,170 个工具、代理状态）与最近一次运行。扫描开始后右侧切换为实时进度卡片：阶段说明、进度条、彩色状态计数与发现流。
+左侧是调查表单：用户名、域名、邮箱、机构、ASN；六个分类芯片可单独勾选；可切换中国平台模块、全球 Sherlock 站点、NSFW 站点与仅离线缓存；底部是运行按钮。右侧显示范围与行动安全提示、工作区统计（缓存、历史运行、482 个全球站点、10 个中国处理器、1,170 个工具、代理状态）与最近一次运行。扫描开始后右侧切换为实时进度卡片：阶段说明、进度条、彩色状态计数与发现流。
 
 ### 调查结果与人工核验
 
@@ -250,7 +251,7 @@ hongling graph <run_id> --format dot | dot -Tsvg > graph.svg
 | `hongling init [--lang zh\|en]` | 首次设置并持久化界面语言 |
 | `hongling scan [选项]` | 运行被动调查流水线，写出报告并打印终端摘要 |
 | `hongling tui [--plain]` | 全屏 TUI；非 TTY 或 `--plain` 时退化为行式控制台 |
-| `hongling sites [--global\|--cn] [--search 词] [--limit N] [--json]` | 查看 Sherlock 兼容站点清单与中国平台处理器 |
+| `hongling sites [--global\|--cn] [--search 词] [--limit N] [--json]` | 查看统一平台清单（482 个全球规则与已启用的中国/自定义平台处理器） |
 | `hongling catalog [list \| show <分类> \| search <词>] [--limit N] [--json]` | 离线浏览/搜索 OSINT Framework 目录 |
 | `hongling history [list \| show <run_id> \| diff <run_id> [基准]] [--limit N] [--json]` | 历史运行列表、详情简报与差异对比 |
 | `hongling graph [<run_id>] [--format text\|dot\|json]` | 输出实体-关系图（文本表格、Graphviz DOT 或 JSON） |
@@ -274,7 +275,9 @@ hongling graph <run_id> --format dot | dot -Tsvg > graph.svg
 | `--output json,md,csv` | 报告格式，`none` 表示不写文件；默认读取 `output.formats`（`md,json`） |
 | `--out-dir DIR` | 报告输出目录，默认 `<数据目录>/reports` |
 | `--offline` / `--refresh`（`--no-cache`） | 仅读缓存 / 忽略未过期缓存重新请求 |
-| `--sites-file PATH` / `--sites LIST` | 自定义站点清单 / 只用名称或 URL 包含给定子串的全球站点（如 `GitHub,GitLab`） |
+| `--platforms-file PATH` | 指定统一平台清单（`platforms.yaml` / JSON），与内置清单按 `id` 深度合并 |
+| `--sites-file PATH` | 兼容旧版 Sherlock 兼容 JSON/YAML 清单（设置后替代平台清单的全球部分） |
+| `--sites LIST` | 只用名称或 URL 包含给定子串的全球站点（如 `GitHub,GitLab`） |
 | `--collectors-dir DIR` | 声明式收集器目录 |
 | `--workers N` / `--timeout SEC` / `--rps RATE` | 覆盖并发线程数、请求超时、单主机速率 |
 | `--allow-domain` / `--deny-domain` / `--allow-username` / `--deny-username` / `--allow-asn` / `--deny-asn` | 追加范围规则（可重复） |
@@ -291,7 +294,7 @@ hongling graph <run_id> --format dot | dot -Tsvg > graph.svg
 | 分类 | 收集器 | 来源与说明 |
 | --- | --- | --- |
 | `username` | `cn_weibo`、`cn_wechat`、`cn_xiaohongshu`、`cn_douyin`、`cn_bilibili`、`cn_zhihu`、`cn_tieba`、`cn_juejin`、`cn_csdn`、`cn_gitee` | 10 个中国平台处理器，详见下一节 |
-| `username` | `social:<站点名>` × 481 | 由 `Social::Checker` 根据清单展开的并发任务（排除 NSFW，可在启用中国模块时跳过 Sherlock 的 Gitee 重复项） |
+| `username` | `social:<站点名>` × 482 | 由 `Social::Checker` 根据 `platforms.yaml` 展开的并发任务（481 个 Sherlock 兼容站点 + `manual_gated` 的 Facebook；排除 NSFW，可在启用中国模块时跳过 Sherlock 的 Gitee 重复项） |
 | `domain_dns` | `rdap` | `rdap.org/domain/{domain}`：注册商、状态、事件、NS、DNSSEC |
 | `domain_dns` | `dns_records` | 公共 DNS：A、AAAA、NS、CNAME、SOA、CAA（逐条结果、稳定 slug） |
 | `domain_dns` | `crt_sh` | `crt.sh` 证书透明日志：唯一子域名、证书数量、签发者、有效期范围 |
@@ -309,15 +312,65 @@ hongling graph <run_id> --format dot | dot -Tsvg > graph.svg
 | `email_metadata` | `breach_check` | Have I Been Pwned v3 钩子；未配置 `HIBP_API_KEY` 时 `GATED_MANUAL` 并提示人工入口 |
 | `email_metadata` | `gravatar` | 通过邮箱 MD5 查询公开 Gravatar 档案，提取关联账号与平台 |
 
-### 全球社交清单（Sherlock 兼容）
+### 统一平台清单 `data/platforms.yaml`（含 Sherlock 兼容规则）
 
-- `data/sites.json` 为 2026-12-20 的 Sherlock 清单快照：**481** 个站点，其中 **19** 个标记 NSFW、**327** 个 `status_code`、**127** 个 `message`、**27** 个 `response_url`，**52** 个提供 `urlProbe`，**3** 个使用 POST JSON 请求体；内置 `regexCheck` 在当前 Ruby 下全部可编译（0 个异常）。
+- `data/platforms.yaml` 是运行时唯一的平台声明文件（2026-12-20 快照）：共 **492** 个条目，其中 **482** 个全球规则（Sherlock 快照的 **481** 个站点 + `manual_gated: true` 的 Facebook）、**10** 个中国平台处理器。Sherlock 部分保持 **19** 个 NSFW、**327** 个 `status_code`、**127** 个 `message`、**27** 个 `response_url`、**52** 个 `urlProbe`、**3** 个 POST JSON 请求体的统计；内置 `regexCheck` 在当前 Ruby 下全部可编译（0 个异常）。
+- 每个平台条目可声明：`id`、`name`、`group`（`global` / `cn_social` / `custom`）、`enabled`、`url`（全球站点用 `{}` 或 `{username}`）、`url_main`、`probe_url`、`search_url`（如 Facebook 的 `https://www.facebook.com/search/people/?q={query}`）、`dorks`（`engine` + `label` + `url` 或 `query`）、`error_type`、`error_msg` / `error_code`、`regex`、`nsfw`、`manual_gated` 等。中国平台另有 `handler`、`strategy`、`urls`、`markers`、`http`、`api` 与 `dorks` 模板（占位符 `{handle}`、`{handle_enc}` / `{query}`、`{handle_path}`、`{uid}`、`{user_id}` 等，见文件顶部注释）。
+- **用户覆盖与扩展**：把只含改动条目的 YAML 放到配置目录的 `platforms.yaml`（通常为 `~/.config/hongling/platforms.yaml`），或在 `config.yaml` 设置 `platforms_file` / 命令行传 `--platforms-file PATH`。相同 `id` 按字段深度合并（数组整体替换，只改 `search_url` 不会丢掉其它字段），新 `id` 追加，`enabled: false` 停用；解析失败会给出明确的 `ManifestError`（重复 `id`、缺少 `id`、YAML 语法错误等），`hongling doctor` 与 `hongling sites` 可立即验证。配置目录下的文件会被自动发现，显式 `platforms_file` 存在时只使用显式文件。
+- **无需改代码新增平台**：`group: global` 的新条目作为全球站点进入并发检查；`group: cn_social` / `custom` 且没有专用 `handler` 的新条目由 `GenericPlatform` 按 `strategy` 执行：`link_only`（零请求，生成带 URL/search_url 与 dorks 的 `GATED_MANUAL`）、`web_probe`（公开页面探测，按 HTTP 状态与 `markers` 判定 FOUND / GATED_MANUAL / NOT_FOUND）或 `api_json`（公开 JSON 接口，按 `code`、`api.not_found_codes`、`api.gated_codes`、`api.require_field` 判定）。`group: custom` 的平台在 username 分类下常规运行；`cn_social` 平台受 `--cn-social` / `--no-cn-social` 开关控制。
+- `data/sites.json` 保留为 2026-12-20 的原始 Sherlock 上游快照与许可凭证，仅由维护者脚本 `ruby tools/build_platforms_yaml.rb` 用于重建 `platforms.yaml` 的全球站点部分；运行时不再读取它。
+
+示例 `~/.config/hongling/platforms.yaml`：
+
+```yaml
+platforms:
+  # 覆盖 Facebook 的 URL / 搜索链接与 dorks（其余字段自动继承内置定义）
+  - id: facebook
+    url: "https://www.facebook.com/{username}"
+    search_url: "https://www.facebook.com/search/people/?q={query}"
+    dorks:
+      - engine: google
+        label: "Google"
+        query: 'site:facebook.com "{username}"'
+  # 停用某个内置平台
+  - id: github
+    enabled: false
+  # 新增全球站点：manual_gated 不发起探测，直接给出搜索入口与 dorks
+  - id: threads
+    name: Threads
+    group: global
+    url: "https://www.threads.net/@{}"
+    url_main: "https://www.threads.net/"
+    error_type: [gated]
+    manual_gated: true
+    search_url: "https://www.threads.net/search?q={query}"
+  # 新增中国/自定义平台（无专用 handler 时由 GenericPlatform 执行）
+  - id: example_forum
+    name: Example Forum
+    group: cn_social
+    strategy: web_probe
+    display_name: "Example Forum 示例论坛"
+    handle_note: "username"
+    urls:
+      profile: "https://forum.example.cn/u/{handle_path}"
+      search: "https://forum.example.cn/search?q={query}"
+    markers:
+      not_found: ["用户不存在"]
+      gate: ["请登录"]
+      profile: ["user-profile"]
+    dorks:
+      - engine: baidu
+        label: "百度"
+        query: 'site:forum.example.cn "{username}"'
+```
 - 支持的判定：`status_code`（含 `errorCode` 列表）、`message`（`errorMsg` 字符串或数组）、`response_url`（禁止跟随重定向）；可同时声明多种 `errorType`。
 - 方法选择：仅 `status_code` 时使用 HEAD，遇到 405/501 自动回退 GET；其余使用 GET；清单声明 `request_method` 时优先使用。
 - `{?}` 展开：用户名或 URL 模板里的 `{?}` 会展开为 `_`、`-`、`.` 三个候选；命中时 `target_value` 为实际变体并记录 `variant_of`，全部未命中时只输出一条聚合结果。
 - 命中 401/403/407/429/451、Cloudflare/PerimeterX/AWS WAF 页面、Sina Visitor System、百度安全验证或登录跳转路径时，一律降级为 `GATED_MANUAL` 并附搜索 dork，而不是误报 `NOT_FOUND`。
 
 ### 中国平台模块
+
+10 个内置平台的显示名、说明、账号形式、所有 URL 模板（档案/探测/API/搜索）、不存在/访客/登录/风控标记、HTTP 门禁状态码、API 错误码与 dork 模板全部来自 [`data/platforms.yaml`](data/platforms.yaml)；处理器只保留各平台特有的输入解析与状态判断逻辑。修改 YAML 即可调整搜索链接或标记，写新 `id` 即可追加平台（没有专用 `handler` 时由 `GenericPlatform` 执行）；`hongling sites --cn --json` 会展示当前生效的处理器与策略。
 
 | 平台 | 输入与归一化 | 策略与状态 |
 | --- | --- | --- |
@@ -371,8 +424,9 @@ HongLing/
 │   │                                   # dns_resolver hosting_classifier language_setup clipboard
 │   ├── collectors/
 │   │   ├── base.rb dorks.rb declarative.rb registry.rb
-│   │   ├── social/                     # manifest.rb checker.rb（Sherlock 兼容）
-│   │   ├── cn_social/                  # platform.rb + 10 个平台处理器 + registry.rb
+│   │   ├── platforms/                  # manifest.rb（platforms.yaml 加载、深度合并与校验）
+│   │   ├── social/                     # manifest.rb checker.rb（Sherlock 兼容，读取 platforms.yaml）
+│   │   ├── cn_social/                  # platform.rb generic_platform.rb + 10 个平台处理器 + registry.rb
 │   │   ├── osint_framework/catalog.rb  # 内置目录加载、搜索、下一步线索
 │   │   ├── domain_dns/ ip_infra/ archives/ public_code/ email_metadata/
 │   ├── pipeline/                       # engine.rb diff.rb outcome_loader.rb
@@ -383,10 +437,10 @@ HongLing/
 │   ├── tui/                            # model.rb renderer.rb app.rb（全屏控制台）
 │   └── mcp/                            # tools.rb resources.rb prompts.rb server.rb（LLM 用 MCP stdio 服务器）
 ├── mcp/                                # 独立启动脚本 server.rb、客户端配置示例、中英文 MCP 文档
-├── data/                               # sites.json osint_framework.json README.md
+├── data/                               # platforms.yaml osint_framework.json sites.json（上游快照） README.md
 ├── configs/                            # config.yaml collectors.d/example.yaml
 ├── docs/assets/                        # Carbon 风格 TUI 截图（中英文）
-├── tools/                              # tui_preview.rb carbon_render.py
+├── tools/                              # tui_preview.rb carbon_render.py build_platforms_yaml.rb
 ├── packaging/ + Formula/               # Debian / Chocolatey / Termux / Homebrew
 ├── test/                               # 全部离线的 Minitest 测试
 └── .github/workflows/                  # ci.yml release.yml
@@ -466,7 +520,8 @@ HongLing/
 | `language` | `null` | `zh` / `en`；首次交互询问后保存 |
 | `data_dir` | `<配置目录>/data` | SQLite、报告与缓存的根目录 |
 | `collectors_dir` | `<配置目录>/collectors` | 声明式收集器目录 |
-| `sites_file` | 内置 `data/sites.json` | 自定义 Sherlock 兼容清单 |
+| `platforms_file` | 自动探测 `<配置目录>/platforms.yaml` | 显式指定统一平台清单；同 `id` 深度合并，新 `id` 追加 |
+| `sites_file` | `null` | 兼容旧版 Sherlock 兼容 JSON/YAML 清单；设置后替代平台清单的全球部分 |
 | `network.concurrency` | `12` | 工作线程数（1–64） |
 | `network.per_host_rps` | `1.0` | 单主机令牌桶速率（次/秒） |
 | `network.timeout` / `open_timeout` | `10` / `5` | 读取 / 连接超时（秒） |
@@ -569,7 +624,7 @@ Claude Desktop / Cursor 配置示例（完整文件见 [`mcp/config/`](mcp/confi
 - **7 个资源**：`hongling://guide`（双语操作指南）、`hongling://config`、`hongling://sites/cn`、`hongling://catalog/categories`，以及模板 `hongling://runs/{run_id}`、`/graph`、`/markdown`。
 - **3 个提示词**：`plan_osint_investigation`、`review_gated_findings`、`explain_latest_diff`，把 LLM 引导到“小范围扫描 → 区分已确认与待人工核验 → 图谱关联 → 差异解读 → OSINT Framework 下一步”的流程。
 - **对模型的约束**：工具结果同时返回文本 JSON 与 `structuredContent`，并在 `guidance` 中明确说明 `GATED_MANUAL` 不是已确认账号、必须把 `url` 与 `dorks` 交给用户人工核验，禁止建议登录自动化、绕过验证码/付费墙或抓取私有账号。MCP 不暴露任意 shell、SQL 或文件读取工具；所有扫描仍经过 `ScopeGuard`。
-- **适合 LLM 上下文**：`hongling_scan` 默认最多返回 40 条发现（`max_findings` 最大 200，可用 `offset` 翻页），错误单独最多 10 条；更多结果用 `hongling_history show` 读取，避免把 481 个站点和全部原始响应塞进上下文。
+- **适合 LLM 上下文**：`hongling_scan` 默认最多返回 40 条发现（`max_findings` 最大 200，可用 `offset` 翻页），错误单独最多 10 条；更多结果用 `hongling_history show` 读取，避免把 482 个平台规则和全部原始响应塞进上下文。
 - **协议**：按行分隔 JSON-RPC 2.0（stdio），支持 `initialize`、`tools/*`、`resources/*`、`prompts/*`、`ping`、`logging/setLevel`；协议版本 `2025-06-18`，兼容 `2025-03-26` / `2024-11-05`；`-32700/-32600/-32601/-32602/-32002/-32603` 错误码；通知不写响应；日志只写 stderr（`HONGLING_MCP_DEBUG=1` 时）。
 
 ---
@@ -578,7 +633,7 @@ Claude Desktop / Cursor 配置示例（完整文件见 [`mcp/config/`](mcp/confi
 
 ```bash
 bundle install
-bundle exec rake test          # 全部离线 Minitest：148 个用例、1,950+ 断言
+bundle exec rake test          # 全部离线 Minitest：157 个用例、2,120 个断言
 make test-file FILE=test/tui_test.rb
 make lint                      # 对 lib/exe/tools/test 全部 Ruby 文件执行 ruby -c
 make check                     # 语法 + 测试 + gem build
@@ -586,7 +641,7 @@ make preview                   # 用真实 TUI 渲染器重新生成 docs/assets
 bundle exec ruby -Ilib exe/hongling --lang en --no-color doctor
 ```
 
-测试覆盖：规范化/种子/配置/语言键一致性、SQLite 存储与生命周期、HTTP 客户端（本地 WEBrick 服务器验证重定向、重试、Retry-After、超时、截断、缓存、离线/过期、取消）、Sherlock 加载与三种判定、WAF 门禁、`{?}` 展开、声明式收集器、10 个中国平台状态机、OSINT Framework 目录、RDAP/DNS/CT/HostSearch/OTX/Wayback/GitHub/GitLab/Gitee/包注册表/邮件 DNS/邮箱格式/HIBP/Gravatar、IP/ASN 情报与托管分类、图谱关联、差异对比、真实流水线（含两轮升级/降级差异与子域名解析到 IP 的链路）、JSON/CSV/Markdown/终端报告、全部 CLI 子命令（包括从预填 SQLite 缓存离线完成端到端扫描并导出报告）、TUI 帧几何与全部页面交互；MCP 服务器另有独立测试文件 `test/mcp_test.rb`，覆盖协议握手、工具/资源/提示词、预填缓存的离线端到端扫描与独立 `mcp/server.rb` 子进程。TUI 另外在伪终端中做过真实按键冒烟测试。
+测试覆盖：规范化/种子/配置/语言键一致性、SQLite 存储与生命周期、HTTP 客户端（本地 WEBrick 服务器验证重定向、重试、Retry-After、超时、截断、缓存、离线/过期、取消）、统一平台清单 `platforms.yaml` 的加载/深度合并/校验与用户覆盖、Facebook `manual_gated`、`GenericPlatform` 三种策略、Sherlock 加载与三种判定、WAF 门禁、`{?}` 展开、声明式收集器、10 个中国平台状态机、OSINT Framework 目录、RDAP/DNS/CT/HostSearch/OTX/Wayback/GitHub/GitLab/Gitee/包注册表/邮件 DNS/邮箱格式/HIBP/Gravatar、IP/ASN 情报与托管分类、图谱关联、差异对比、真实流水线（含两轮升级/降级差异与子域名解析到 IP 的链路）、JSON/CSV/Markdown/终端报告、全部 CLI 子命令（包括从预填 SQLite 缓存离线完成端到端扫描并导出报告）、TUI 帧几何与全部页面交互；MCP 服务器另有独立测试文件 `test/mcp_test.rb`，覆盖协议握手、工具/资源/提示词、预填缓存的离线端到端扫描与独立 `mcp/server.rb` 子进程。TUI 另外在伪终端中做过真实按键冒烟测试。
 
 ---
 
@@ -604,7 +659,7 @@ bundle exec ruby -Ilib exe/hongling --lang en --no-color doctor
 - 受登录墙、验证码、反爬策略保护的平台（微博访客墙、小红书、抖音、知乎、贴吧、CSDN、掘金昵称）有意只输出 `GATED_MANUAL` 与人工链接；这是被动设计，不是缺陷。
 - 微信个人账号没有公开检索入口；模块只生成搜狗微信的公众号/文章搜索链接。
 - 公共接口存在配额与稳定性差异：GitHub 匿名 60 次/小时（可用 `GITHUB_TOKEN` 提高）、Gitee、HackerTarget、crt.sh、Wayback 可能限流或返回维护页，此时会得到 `GATED_MANUAL` 或 `ERROR`。
-- `data/sites.json` 与 `data/osint_framework.json` 为 2026-12-20 快照，平台页面结构与站点清单会随时间变化；可通过 `sites_file` 替换清单。
+- `data/platforms.yaml`（482 个全球规则 + 10 个中国平台）与 `data/osint_framework.json` 为 2026-12-20 快照，平台页面结构与站点清单会随时间变化；可通过用户配置目录的 `platforms.yaml` 或 `platforms_file` 调整/新增平台。`data/sites.json` 仅为上游 Sherlock 原始快照，供维护者重建清单使用。
 - PyPI 用户页对所有匿名请求统一返回 JavaScript 挑战，无法可靠区分存在/不存在，因此未内置 PyPI 收集器；包注册表覆盖 npm、crates.io 与 Docker Hub。
 - 首次发布到 RubyGems / Homebrew tap / Chocolatey 社区 / 发行版仓库需要仓库维护者完成账号配置；仓库已包含全部打包配置与自动化流程。
 
@@ -613,7 +668,7 @@ bundle exec ruby -Ilib exe/hongling --lang en --no-color doctor
 ## 第三方数据与许可
 
 - **OSINT Framework**：<https://osintframework.com/>，上游 `lockfale/OSINT-Framework`（MIT）。目录快照 33 个分类、1,170 个工具，详见 [`data/README.md`](data/README.md)。
-- **Sherlock**：<https://github.com/sherlock-project/sherlock>（MIT）。`data/sites.json` 为 2026-12-20 的清单快照，481 个站点。
+- **Sherlock**：<https://github.com/sherlock-project/sherlock>（MIT）。`data/sites.json` 为 2026-12-20 的清单快照，481 个站点；`data/platforms.yaml` 在其上增加了 Facebook 人工核验规则与 10 个中国平台声明。
 - 各公开 API 与网站（GitHub、GitLab、Gitee、Bilibili、微博、crt.sh、Wayback Machine、RDAP、ipwho.is、ipinfo.io、HackerTarget、Gravatar、Have I Been Pwned、AlienVault OTX、npm、crates.io、Docker Hub 等）归各自所有者，使用时应遵守其条款与速率限制。
 - HongLing（红绫）自身以 MIT 许可发布，见 [`LICENSE.txt`](LICENSE.txt)。
 

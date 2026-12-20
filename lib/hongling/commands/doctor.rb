@@ -52,7 +52,12 @@ module HongLing
           add.call("manifest", "doctor.manifest", e.message, ok: false)
         end
 
-        add.call("cn_social", "doctor.cn", t("doctor.cn_ok", count: Collectors::CnSocial.platforms.length))
+        begin
+          platforms = Collectors::CnSocial.platforms(config: config, env: options[:env] || ENV)
+          add.call("cn_social", "doctor.cn", t("doctor.cn_ok", count: platforms.length))
+        rescue StandardError => e
+          add.call("cn_social", "doctor.cn", e.message, ok: false)
+        end
 
         begin
           cat = catalog

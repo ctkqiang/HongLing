@@ -113,7 +113,7 @@ class TuiRendererTest < Minitest::Test
       assert_includes plain, "Workspace"
       assert_includes plain, "OSINT Framework tools"
       assert_includes plain, "1170"
-      assert_includes plain, "481"
+      assert_includes plain, "482"
       assert_includes plain, "红绫"
 
       zh_model, = new_model(File.join(dir, "zh"), lang: "zh")

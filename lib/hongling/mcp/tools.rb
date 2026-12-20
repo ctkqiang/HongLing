@@ -25,7 +25,7 @@ module HongLing
           "name" => "hongling_scan",
           "title" => "HongLing passive OSINT scan",
           "description" => "Run a strictly passive HongLing (红绫) OSINT investigation for username, domain, email, organisation or ASN seeds. " \
-                           "Combines OSINT Framework categories (domain/DNS, IP/ASN, archives, public code, email metadata), the Sherlock-compatible global site manifest and 10 China platform handlers. " \
+                           "Combines OSINT Framework categories (domain/DNS, IP/ASN, archives, public code, email metadata), the unified platforms.yaml manifest (482 global platform rules including manual-gated Facebook, plus 10 China platform handlers and any user-added platforms). " \
                            "Returns a compact summary, FOUND/GATED_MANUAL findings, errors, identity clusters, graph statistics and optional report paths. " \
                            "GATED_MANUAL means a login wall, anti-bot gate or link-only platform: never present it as a confirmed finding; give the user the manual links. " \
                            "This tool only queries public sources, DNS, CT logs and archives; it never logs in, solves CAPTCHAs, uses credentials or bypasses access controls.",
@@ -113,7 +113,7 @@ module HongLing
         {
           "name" => "hongling_sites",
           "title" => "HongLing social site manifest",
-          "description" => "Inspect the bundled Sherlock-compatible global site manifest (481 sites) and the 10 dedicated China platform handlers (Weibo, WeChat, Xiaohongshu, Douyin, Bilibili, Zhihu, Tieba, Juejin, CSDN, Gitee). Supports scope, substring search and limits. Read-only.",
+          "description" => "Inspect the platforms.yaml manifest: 482 global platform rules (481 Sherlock-compatible sites plus manual-gated Facebook) and the enabled China/custom platform handlers (the 10 built-ins: Weibo, WeChat, Xiaohongshu, Douyin, Bilibili, Zhihu, Tieba, Juejin, CSDN, Gitee, plus user-added entries). Global entries include search_url and manual_gated when declared. Supports scope, substring search and limits. Read-only.",
           "inputSchema" => {
             "type" => "object",
             "properties" => {
@@ -151,7 +151,7 @@ module HongLing
         {
           "name" => "hongling_collectors",
           "title" => "HongLing collectors",
-          "description" => "List every registered HongLing collector: built-in OSINT Framework category collectors, the 10 China platform handlers, and declarative YAML/JSON collectors loaded from the user's collectors directory. Read-only.",
+          "description" => "List every registered HongLing collector: built-in OSINT Framework category collectors, enabled China/custom platform handlers from platforms.yaml, and declarative YAML/JSON collectors loaded from the user's collectors directory. Read-only.",
           "inputSchema" => {
             "type" => "object",
             "properties" => {
@@ -478,7 +478,7 @@ module HongLing
         search = string_arg(args, "search")
         limit = integer_arg(args, "limit", 30, min: 0, max: 500)
         include_nsfw = boolean_arg(args, "include_nsfw", false)
-        social = Collectors::Social::Manifest.load_default(path: config.sites_file)
+        social = Collectors::Social::Manifest.load_default(path: config.sites_file, config: config, env: @env)
         global_sites = social.sites.values
         global_sites = global_sites.reject(&:is_nsfw) unless include_nsfw
         global_sites = social.search(search) if search
@@ -486,7 +486,7 @@ module HongLing
         global_sites = global_sites.sort_by { |site| site.name.downcase }
         cap = limit.zero? ? 500 : limit
 
-        cn = Collectors::CnSocial.platforms
+        cn = Collectors::CnSocial.platforms(config: config, env: @env)
         if search
           needle = search.downcase
           cn = cn.select { |platform| "#{platform.key} #{platform.display} #{platform.description(lang)}".downcase.include?(needle) }
@@ -503,7 +503,8 @@ module HongLing
                 "name" => site.name, "url" => site.url, "url_main" => site.url_main,
                 "error_type" => site.error_types, "nsfw" => site.is_nsfw,
                 "has_probe" => !(site.url_probe.nil? || site.url_probe.empty?),
-                "method" => site.request_method, "regex" => site.regex_check
+                "method" => site.request_method, "regex" => site.regex_check,
+                "search_url" => site.search_url, "manual_gated" => site.manual_gated
               }.compact
             end
           }
@@ -520,8 +521,6 @@ module HongLing
       end
 
       def catalog(args)
-        config = current_config
-        lang = current_lang(config)
         action = (string_arg(args, "action") || "list").downcase
         limit = integer_arg(args, "limit", 20, min: 1, max: 100)
         include_deprecated = boolean_arg(args, "include_deprecated", false)
@@ -572,7 +571,7 @@ module HongLing
         end
 
         registry = Collectors::Registry.build_default(config: config, env: @env)
-        social = Collectors::Social::Manifest.load_default(path: config.sites_file)
+        social = Collectors::Social::Manifest.load_default(path: config.sites_file, config: config, env: @env)
         list = category ? registry.for_category(category) : registry.all
         {
           "ok" => true, "count" => list.length, "total_registered" => registry.all.length,

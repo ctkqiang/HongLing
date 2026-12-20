@@ -14,7 +14,7 @@ module HongLing
         opts = {
           username: nil, domain: nil, email: nil, org: nil, asn: nil, categories: nil,
           cn_social: nil, global_social: nil, include_nsfw: nil, proxy: nil, output: nil, out_dir: nil,
-          offline: nil, refresh: nil, sites_file: nil, sites: nil, collectors_dir: nil,
+          offline: nil, refresh: nil, sites_file: nil, platforms_file: nil, sites: nil, collectors_dir: nil,
           workers: nil, timeout: nil, rps: nil, quiet: false, scope: {}
         }
         parser = build_parser(opts)
@@ -76,6 +76,7 @@ module HongLing
           o.on("--offline", t("scan.opt.offline")) { opts[:offline] = true }
           o.on("--refresh", "--no-cache", t("scan.opt.refresh")) { opts[:refresh] = true }
           o.on("--sites-file PATH", t("scan.opt.sites_file")) { |value| opts[:sites_file] = value }
+          o.on("--platforms-file PATH", t("scan.opt.platforms_file")) { |value| opts[:platforms_file] = value }
           o.on("--sites LIST", t("scan.opt.sites")) { |value| opts[:sites] = value }
           o.on("--collectors-dir DIR", t("scan.opt.collectors_dir")) { |value| opts[:collectors_dir] = value }
           o.on("--workers N", Integer, t("scan.opt.workers")) { |value| opts[:workers] = value }
@@ -143,6 +144,7 @@ module HongLing
         overrides["network"] = network unless network.empty?
         overrides["scan"] = scan unless scan.empty?
         overrides["sites_file"] = opts[:sites_file] if opts[:sites_file]
+        overrides["platforms_file"] = opts[:platforms_file] if opts[:platforms_file]
         overrides["collectors_dir"] = opts[:collectors_dir] if opts[:collectors_dir]
         overrides.empty? ? config.with({}, env: options[:env] || ENV) : config.with(overrides, env: options[:env] || ENV)
       end

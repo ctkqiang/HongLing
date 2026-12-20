@@ -7,8 +7,9 @@
 ### 新增
 
 - 完整的 Ruby 3.2+ 被动式 OSINT 调查流水线：六大一级分类（username、domain_dns、ip_infra、archives、public_code、email_metadata）、并发工作线程池、协作取消与阶段式扩展。
-- 兼容 Sherlock 的全球社交清单加载器与并发检查引擎：481 个站点、三种判定方式、POST/JSON 请求体、HEAD 回退 GET、`{?}` 分隔符展开、WAF/登录墙降级为 `GATED_MANUAL`。
-- 中国平台模块：微博（UID 归一化与访客墙识别）、微信（仅生成搜狗微信链接，不抓取私域账号）、小红书（24 位 ID 映射与登录墙识别）、抖音（sec_uid/UID 映射与网页门禁）、哔哩哔哩（公开 card/搜索 API）、知乎、百度贴吧、掘金、CSDN、Gitee。
+- 兼容 Sherlock 的全球平台规则加载器与并发检查引擎：读取 `data/platforms.yaml` 中的 482 个全球规则（481 个 Sherlock 兼容站点 + `manual_gated` 的 Facebook）、三种判定方式、POST/JSON 请求体、HEAD 回退 GET、`{?}` 分隔符与 `{username}` 占位符展开、WAF/登录墙降级为 `GATED_MANUAL`。
+- 统一平台清单 `data/platforms.yaml`：全球平台、中国平台与自定义平台的 URL 模板、`search_url`、dorks、判定类型、门禁/不存在/资料标记、显示名与说明全部声明化（492 个条目 = 482 个全球规则 + 10 个中国平台处理器）。用户可在配置目录放置 `platforms.yaml`（或设置 `platforms_file` / `--platforms-file`）按 `id` 深度合并覆盖、用 `enabled: false` 停用、追加 `group: global` 站点或 `cn_social`/`custom` 平台；无专用 handler 的新平台由 `GenericPlatform` 按 `link_only` / `web_probe` / `api_json` 策略执行。Facebook 声明为 `manual_gated`，扫描时不发起任何 HTTP 请求，直接返回带站内搜索链接（`https://www.facebook.com/search/people/?q=...`）与 dorks 的 `GATED_MANUAL`。`data/sites.json` 保留为维护者脚本 `tools/build_platforms_yaml.rb` 使用的上游快照，运行时不再读取。
+- 中国平台模块：微博（UID 归一化与访客墙识别）、微信（仅生成搜狗微信链接，不抓取私域账号）、小红书（24 位 ID 映射与登录墙识别）、抖音（sec_uid/UID 映射与网页门禁）、哔哩哔哩（公开 card/搜索 API）、知乎、百度贴吧、掘金、CSDN、Gitee；所有平台元数据、URL、搜索链接、标记与 dork 模板均来自 `platforms.yaml`。
 - 声明式 YAML/JSON 收集器加载器，无需重新编译即可新增公开 API 查询。
 - 内置 OSINT Framework 快照（33 个分类、1,170 个工具）与离线目录浏览、报告下一步线索推荐。
 - SQLite 溯源工作区：运行、结果、跨运行观测（first_seen/last_seen）、实体关系图、原始 HTTP 响应缓存。

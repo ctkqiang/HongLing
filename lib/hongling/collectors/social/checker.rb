@@ -144,9 +144,9 @@ module HongLing
           head, separator, query = text.partition("?")
           encoded_path = URI.encode_www_form_component(handle).gsub("+", "%20")
           encoded_query = URI.encode_www_form_component(handle)
-          head = head.gsub("{}", encoded_path)
+          head = head.gsub("{}", encoded_path).gsub("{username}", encoded_path)
           head = head.gsub(sentinel, delimiter.to_s)
-          query = query.gsub("{}", encoded_query)
+          query = query.gsub("{}", encoded_query).gsub("{username}", encoded_query)
           query = query.gsub(sentinel, delimiter.to_s)
           separator.empty? ? head : "#{head}?#{query}"
         end
@@ -162,6 +162,26 @@ module HongLing
         end
 
         def probe_one(env, target, handle, base_handle, delimiter, profile_url, probe_url, emit)
+          # 清单里声明 manual_gated: true 的平台（例如 Facebook）不发起请求：
+          # 直接输出 GATED_MANUAL，并附上可配置的站内搜索链接与搜索引擎 dork，交给用户人工核验。
+          if @site.manual_gated
+            search_url = manual_search_url(handle)
+            dorks = platform_dorks(handle, profile_url)
+            tags = ["social", "global"]
+            tags << "nsfw" if @site.is_nsfw
+            result = build_result(
+              target, status: "GATED_MANUAL", kind: "profile", title: @site.name, target_value: handle,
+              url: search_url || profile_url, profile_url: profile_url, confidence: 0.3,
+              evidence: {
+                "gate_reason" => "manual_gated_platform", "manual_verification" => true,
+                "note" => "Declared as login/anti-bot gated in platforms.yaml; verify manually in a browser",
+                "requested_username" => handle, "variant_of" => (handle == base_handle ? nil : base_handle)
+              }.compact, dorks: dorks, tags: tags,
+              raw_meta: { "probe_performed" => false, "gate_reason" => "manual_gated_platform" }
+            )
+            return { state: :gated, result: result }
+          end
+
           headers = BROWSER_HEADERS.merge(@site.headers || {})
           payload = @site.request_payload.nil? ? nil : deep_interpolate(@site.request_payload, handle)
           if payload && !headers.keys.any? { |key| key.casecmp("content-type").zero? }
@@ -182,7 +202,7 @@ module HongLing
             "probed_username" => handle,
             "delimiter" => delimiter
           )
-          site_dorks = Dorks.site_dorks(handle, site: site_search_host(profile_url))
+          site_dorks = platform_dorks(handle, profile_url)
           tags = ["social", "global"]
           tags << "nsfw" if @site.is_nsfw
 
@@ -332,6 +352,50 @@ module HongLing
           host = Services::Canonicalizer.host_of(@site.url_main)
           host = Services::Canonicalizer.host_of(profile_url) if host.nil? || host.empty?
           host
+        end
+
+        # 组合人工核验链接：若有 search_url 则先放站内搜索，再放 YAML 配置的 dorks；
+        # 未配置 dorks 时回退到自动生成的站点搜索引擎链接。normal 与 manual_gated 共用。
+        def platform_dorks(handle, profile_url)
+          dorks = []
+          search_url = manual_search_url(handle)
+          dorks << Dorks.raw("platform_search", "#{@site.name} search", search_url) if search_url && !search_url.empty?
+          configured = configured_dorks(handle)
+          dorks.concat(configured.empty? ? Dorks.site_dorks(handle, site: site_search_host(profile_url)) : configured)
+          dorks
+        end
+
+        # 渲染 manual_gated 平台的站内搜索模板，例如 https://www.facebook.com/search/people/?q={query}。
+        def manual_search_url(handle)
+          template = @site.search_url.to_s
+          return nil if template.empty?
+
+          render_platform_template(template, handle)
+        end
+
+        # 读取平台在 platforms.yaml 中声明的 dorks 列表；url 模板使用编码后的用户名，query 模板由 Dorks.web 负责编码。
+        def configured_dorks(handle)
+          Array(@site.dorks).filter_map do |dork|
+            engine = (dork["engine"] || "web").to_s
+            label = dork["label"]
+            if dork["url"]
+              rendered = render_platform_template(dork["url"], handle)
+              next if rendered.empty?
+
+              Dorks.raw(engine, label || Dorks::ENGINE_LABELS[engine] || engine, rendered)
+            elsif dork["query"]
+              raw = dork["query"].to_s
+              next if raw.empty?
+
+              query = raw.gsub("{username}", handle).gsub("{query}", handle).gsub("{}", handle)
+              Dorks.web(engine, query, label: label)
+            end
+          end
+        end
+
+        def render_platform_template(template, handle)
+          encoded = URI.encode_www_form_component(handle)
+          template.to_s.gsub("{query}", encoded).gsub("{}", encoded).gsub("{username}", encoded)
         end
       end
     end

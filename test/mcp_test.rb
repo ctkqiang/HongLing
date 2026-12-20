@@ -194,11 +194,11 @@ class McpServerTest < Minitest::Test
       global = tool_payload(responses[4])
       assert_includes global["global"]["sites"].map { |site| site["name"] }, "GitHub"
       assert_equal false, global["global"]["sites"].find { |site| site["name"] == "GitHub" }["nsfw"]
-      assert_operator global.dig("stats", "total"), :==, 481
+      assert_operator global.dig("stats", "total"), :==, 482
 
       collectors = tool_payload(responses[5])
       assert_equal 27, collectors["count"]
-      assert_equal 481, collectors["social_sites"]
+      assert_equal 482, collectors["social_sites"]
       assert_equal 10, collectors["cn_social_count"]
       domain = tool_payload(responses[6])
       assert_equal 4, domain["count"]

@@ -297,7 +297,7 @@ module HongLing
           end
         end.join(" ")
         global_count = @model.manifest ? @model.manifest.size : 0
-        cn_count = Collectors::CnSocial.platforms.length
+        cn_count = @model.cn_platforms.length
         tool_count = @model.catalog ? @model.catalog.tools.length : 0
         mode_pill = @model.toggles[:offline] ? t("tui.pill.offline") : t("tui.pill.live")
         right_info = sgr("#{mode_pill} · #{global_count} global · #{cn_count} CN · #{tool_count} tools", fg: MUTED)
@@ -579,7 +579,7 @@ module HongLing
           [t("tui.scan.side.cached"), "#{@model.stats[:cache_entries].to_i} (#{format_bytes(@model.stats[:cache_bytes].to_i)})"],
           [t("tui.scan.side.runs"), @model.stats[:runs].to_i.to_s],
           [t("tui.scan.side.global_sites"), (@model.manifest ? @model.manifest.size : "—").to_s],
-          [t("tui.scan.side.cn_platforms"), Collectors::CnSocial.platforms.length.to_s],
+          [t("tui.scan.side.cn_platforms"), @model.cn_platforms.length.to_s],
           [t("tui.scan.side.framework_tools"), (@model.catalog ? @model.catalog.tools.length : "—").to_s],
           [t("tui.scan.side.proxy"), proxy_text]
         ]

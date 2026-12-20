@@ -4,29 +4,19 @@ module HongLing
   module Collectors
     module CnSocial
       # 微信处理器。个人微信账号没有公开网页目录，公众号与文章只能在搜狗微信搜索等公开入口中人工检索，
-      # 因此本处理器不发起任何网络请求，只生成搜狗微信的公众号/文章搜索链接以及通用搜索引擎 dork，
-      # 并输出 GATED_MANUAL 记录。这样既不会尝试私有账号抓取，也不会把“无法查询”误报成 NOT_FOUND。
+      # 因此本处理器不发起任何网络请求，只按 platforms.yaml 的 urls 与 dorks 模板生成搜狗微信的
+      # 公众号/文章搜索链接以及通用搜索引擎 dork，并输出 GATED_MANUAL 记录。
       class Wechat < Platform
-        def initialize
-          super(
-            key: "wechat",
-            display: "WeChat 微信",
-            strategy: "link generation only (no private scraping)",
-            handle_note: "official account name, article keyword, or gh_ id",
-            description_en: "WeChat official-account/article search links via Sogou WeChat; no private account scraping",
-            description_zh: "微信处理器只生成搜狗微信的公众号/文章搜索链接，不抓取私域账号"
-          )
+        def initialize(definition = nil)
+          super(key: "wechat", definition: definition)
         end
 
         def run_check(_env, target)
           handle = strip_at(target[:value])
-          encoded = encode(handle)
-          account_search = "https://weixin.sogou.com/weixin?type=1&query=#{encoded}"
-          article_search = "https://weixin.sogou.com/weixin?type=2&query=#{encoded}"
-          dorks = [
-            Dorks.raw("sogou_wechat_account", "搜狗微信 · 公众号", account_search),
-            Dorks.raw("sogou_wechat_article", "搜狗微信 · 文章", article_search)
-          ] + web_dorks(handle, site: "mp.weixin.qq.com", extra: [Dorks.web("baidu", %(site:mp.weixin.qq.com "#{handle}"))])
+          vars = vars_for(handle)
+          account_search = url("account_search", vars)
+          article_search = url("article_search", vars)
+          dorks = render_dorks(vars.merge("account_search_url" => account_search, "article_search_url" => article_search))
 
           gated_manual(
             target, reason: "wechat_private_ecosystem", url: account_search,

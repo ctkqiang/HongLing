@@ -3,27 +3,15 @@
 module HongLing
   module Collectors
     module CnSocial
-      # 掘金处理器。掘金个人主页使用不透明的用户 ID（24 位十六进制或数字），
-      # 昵称无法直接映射到主页，因此：
-      # * 传入 ID 或档案 URL 时探测公开主页，只有页面包含结构化用户字段才判定 FOUND；
-      # * 传入普通昵称时直接输出 GATED_MANUAL（probe_performed=false），附站内搜索与搜索引擎 dork。
+      # 掘金处理器。档案/搜索 URL、门禁与不存在标记、资料特征标记、dork 模板来自 data/platforms.yaml。
+      # 掘金个人主页使用不透明的用户 ID；昵称无法直接映射到主页，直接输出 GATED_MANUAL 与人工搜索链接。
       class Juejin < Platform
         USER_URL_PATTERN = %r{juejin\.cn/user/([A-Za-z0-9]+)}i
         HEX_ID = /\A[0-9a-f]{24}\z/i
         NUMERIC_ID = /\A\d{5,}\z/
-        NOT_FOUND_MARKERS = ["用户不存在", "该用户不存在", "页面不存在", "你访问的页面不存在"].freeze
-        GATE_MARKERS = ["请登录", "登录后查看", "安全验证"].freeze
-        PROFILE_MARKERS = ["user_name", "user_id", "userInfo", "nickname", "company", "job_title"].freeze
 
-        def initialize
-          super(
-            key: "juejin",
-            display: "Juejin 掘金",
-            strategy: "opaque user ID probe, manual search for nicknames",
-            handle_note: "24-hex / numeric user ID or nickname",
-            description_en: "Juejin opaque user ID profile probe; nicknames become manual search links with dorks",
-            description_zh: "掘金不透明用户 ID 的公开主页探测；昵称输入直接生成人工搜索链接与 dork"
-          )
+        def initialize(definition = nil)
+          super(key: "juejin", definition: definition)
         end
 
         def normalize_reference(raw)
@@ -35,13 +23,12 @@ module HongLing
                elsif text.match?(HEX_ID) || text.match?(NUMERIC_ID)
                  text
                end
-          search_url = "https://juejin.cn/search?query=#{encode(text)}&type=1"
+          vars = vars_for(text, "user_id" => id.to_s)
+          search_url = url("search", vars)
           {
-            id: id,
-            handle: text,
-            profile_url: id ? "https://juejin.cn/user/#{id}" : nil,
-            search_url: search_url,
-            mode: id ? "user_id" : "nickname"
+            id: id, handle: text,
+            profile_url: id ? url("profile", vars) : nil,
+            search_url: search_url, mode: id ? "user_id" : "nickname"
           }
         end
 
@@ -68,18 +55,18 @@ module HongLing
           body = response.body.to_s
           final_url = response.final_url.to_s
 
-          if status == 404 || NOT_FOUND_MARKERS.any? { |marker| body.include?(marker) }
+          if status == 404 || markers("not_found").any? { |marker| body.include?(marker) }
             return not_found_result(target, url: ref[:profile_url], evidence: { "http_status" => status, "mapped_user_id" => ref[:id] }, raw_meta: meta)
           end
           return error_from_response(target, response, meta: meta) if server_error?(response)
 
-          gate = Services::GateDetector.reason(response, extra_markers: GATE_MARKERS)
+          gate = Services::GateDetector.reason(response, extra_markers: markers("gate"))
           if gate || status == 401 || status == 429
             return gated_manual(target, reason: "juejin_login_or_captcha_wall", url: ref[:search_url], profile_url: ref[:profile_url], dorks: dorks,
                                 evidence: { "http_status" => status, "upstream_reason" => gate, "mapped_user_id" => ref[:id] }.compact, raw_meta: meta)
           end
 
-          if status.between?(200, 299) && body.include?(ref[:id]) && PROFILE_MARKERS.any? { |marker| body.include?(marker) }
+          if status.between?(200, 299) && body.include?(ref[:id]) && markers("profile").any? { |marker| body.include?(marker) }
             return found_result(
               target, profile_url: ref[:profile_url], url: ref[:profile_url], confidence: 0.75,
               evidence: { "http_status" => status, "mapped_user_id" => ref[:id], "page_title" => html_title(body) }, raw_meta: meta
@@ -96,10 +83,7 @@ module HongLing
         private
 
         def build_dorks(ref)
-          query = ref[:id] ? "juejin.cn/user/#{ref[:id]}" : ref[:handle]
-          extra = [Dorks.web("baidu", %(site:juejin.cn "#{ref[:handle]}"))]
-          extra << Dorks.web("sogou", %(site:juejin.cn/user/#{ref[:id]})) if ref[:id]
-          [Dorks.raw("juejin_search", "掘金搜索", ref[:search_url])] + web_dorks(query, site: "juejin.cn", extra: extra)
+          render_dorks(vars_for(ref[:handle], "user_id" => ref[:id].to_s, "search_url" => ref[:search_url]))
         end
       end
     end

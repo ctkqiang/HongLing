@@ -45,7 +45,9 @@ module HongLing
       end
 
       def manifest
-        @manifest ||= Collectors::Social::Manifest.load_default(path: config.sites_file)
+        @manifest ||= Collectors::Social::Manifest.load_default(
+          path: config.sites_file, config: config, env: options[:env] || ENV
+        )
       end
 
       def tty?

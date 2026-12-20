@@ -11,13 +11,14 @@ module HongLing
       Site = Struct.new(
         :name, :url, :url_main, :error_types, :error_msgs, :error_codes, :error_url,
         :regex_check, :regex, :regex_error, :url_probe, :request_method, :request_payload,
-        :headers, :is_nsfw, :claimed_username, keyword_init: true
+        :headers, :is_nsfw, :claimed_username, :search_url, :manual_gated, :dorks, keyword_init: true
       ) do
         def to_h
           {
             "name" => name, "url" => url, "urlMain" => url_main, "errorType" => error_types,
             "errorMsg" => error_msgs, "errorCode" => error_codes, "regexCheck" => regex_check,
-            "urlProbe" => url_probe, "request_method" => request_method, "isNSFW" => is_nsfw
+            "urlProbe" => url_probe, "request_method" => request_method, "isNSFW" => is_nsfw,
+            "search_url" => search_url, "manual_gated" => manual_gated, "dorks" => dorks
           }
         end
       end
@@ -34,34 +35,69 @@ module HongLing
           @retrieved_at = retrieved_at
         end
 
-        # 默认读取 gem 内置的 data/sites.json；配置了 sites_file 时读取用户指定的清单。
+        # 默认读取 gem 内置的 data/platforms.yaml（所有平台的统一声明式清单）。
         def self.default_path
-          File.expand_path("../../../../data/sites.json", __dir__)
+          Collectors::Platforms::Manifest::BUNDLED_PATH
         end
 
-        def self.load_default(path: nil)
-          target = path.nil? || path.to_s.empty? ? default_path : File.expand_path(path.to_s)
-          load_file(target)
-        end
+        # 统一加载入口：
+        # * path 非空：加载自定义 sites_file（JSON 或 YAML，保持 Sherlock 兼容）；
+        # * config.sites_file 非空：同上；
+        # * 否则从 data/platforms.yaml + 用户平台覆盖文件读取 group=global 的平台。
+        def self.load_default(path: nil, config: nil, env: ENV)
+          if path && !path.to_s.empty?
+            load_file(File.expand_path(path.to_s))
+          elsif config && config.sites_file
+            load_file(config.sites_file)
+          else
+            platforms = Collectors::Platforms::Manifest.load(config: config, env: env)
+            sites = platforms.global_entries.map do |entry|
+              build_site(Collectors::Platforms::Manifest.entry_name(entry), Collectors::Platforms::Manifest.entry_to_sherlock(entry))
+            end
+            raise ManifestError, "platforms manifest has no enabled global sites" if sites.empty?
 
-        def self.load_file(path)
-          content = File.read(path)
-          parsed = JSON.parse(content)
-          raw_sites = parsed.is_a?(Hash) && parsed["sites"].is_a?(Hash) ? parsed["sites"] : parsed
-          raise ManifestError, "site manifest must be a JSON object: #{path}" unless raw_sites.is_a?(Hash)
-
-          sites = raw_sites.filter_map do |name, definition|
-            next if name.to_s.start_with?("$") || !definition.is_a?(Hash)
-
-            build_site(name.to_s, definition)
+            sources = platforms.sources
+            source_label = sources.length > 1 ? "#{sources.first} (+#{sources.length - 1} override)" : sources.first
+            retrieved = File.file?(sources.first) ? File.mtime(sources.first).utc.iso8601 : nil
+            new(sites, source: source_label, retrieved_at: retrieved)
           end
+        end
+
+        # 携带配置的加载入口：自动合并用户配置目录下的 platforms.yaml 与显式 platforms_file。
+        def self.load_for(config:, env: ENV)
+          load_default(path: nil, config: config, env: env)
+        end
+
+        # 加载 Sherlock 兼容的 JSON（或 YAML）站点清单；YAML 既支持 {platforms: [...]} 也支持直接以站点名为键的映射。
+        def self.load_file(path)
+          parsed = if File.extname(path.to_s).downcase.match?(/\A\.ya?ml\z/)
+                     Collectors::Platforms::Manifest.parse_file(path)
+                   else
+                     JSON.parse(File.read(path))
+                   end
+          sites = if parsed.is_a?(Hash) && parsed["platforms"].is_a?(Array)
+                    Collectors::Platforms::Manifest.load_file(path).entries.filter_map do |entry|
+                      next unless entry["enabled"] != false && entry["group"] == "global"
+
+                      build_site(Collectors::Platforms::Manifest.entry_name(entry), Collectors::Platforms::Manifest.entry_to_sherlock(entry))
+                    end
+                  else
+                    raw_sites = parsed.is_a?(Hash) && parsed["sites"].is_a?(Hash) ? parsed["sites"] : parsed
+                    raise ManifestError, "site manifest must be a JSON/YAML object: #{path}" unless raw_sites.is_a?(Hash)
+
+                    raw_sites.filter_map do |name, definition|
+                      next if name.to_s.start_with?("$") || !definition.is_a?(Hash)
+
+                      build_site(name.to_s, definition)
+                    end
+                  end
           raise ManifestError, "site manifest has no valid sites: #{path}" if sites.empty?
 
           new(sites, source: path, retrieved_at: File.mtime(path).utc.iso8601)
         rescue Errno::ENOENT, Errno::EACCES => e
           raise ManifestError, "cannot read site manifest #{path}: #{e.message}"
-        rescue JSON::ParserError => e
-          raise ManifestError, "invalid JSON in site manifest #{path}: #{e.message}"
+        rescue JSON::ParserError, Psych::SyntaxError => e
+          raise ManifestError, "invalid site manifest #{path}: #{e.message}"
         end
 
         def self.build_site(name, definition)
@@ -101,8 +137,11 @@ module HongLing
             request_method: method,
             request_payload: definition["request_payload"],
             headers: (definition["headers"] || {}).transform_keys(&:to_s).transform_values(&:to_s),
-            is_nsfw: definition["isNSFW"] == true,
-            claimed_username: definition["username_claimed"]&.to_s
+            is_nsfw: definition["isNSFW"] == true || definition["nsfw"] == true,
+            claimed_username: (definition["username_claimed"] || definition["claimed_username"])&.to_s,
+            search_url: (definition["search_url"] || definition["searchUrl"])&.to_s,
+            manual_gated: definition["manual_gated"] == true || definition["manualGated"] == true,
+            dorks: Array(definition["dorks"]).select { |dork| dork.is_a?(Hash) }
           )
         end
 
