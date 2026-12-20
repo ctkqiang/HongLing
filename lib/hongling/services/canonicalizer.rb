@@ -117,6 +117,11 @@ module HongLing
         "AS#{number}"
       end
 
+      # 电话号码统一成 E.164（例如 +8613800138000）；支持中国大陆手机/座机与国际号码。
+      def phone(value)
+        Services::PhoneNumber.normalize(value)
+      end
+
       # 机构名只做空白折叠和长度限制，保留原始大小写便于展示。
       def org(value)
         text = value.to_s.strip.gsub(/\s+/, " ")

@@ -65,17 +65,22 @@ module HongLing
           login = user["login"].to_s
           html_url = user["html_url"].to_s
           html_url = "https://github.com/#{login}" if html_url.empty? && !login.empty?
+          evidence = {
+            "login" => login, "name" => user["name"], "type" => user["type"], "company" => user["company"],
+            "blog" => user["blog"], "location" => user["location"], "email" => user["email"],
+            "hireable" => user["hireable"], "bio" => user["bio"], "twitter_username" => user["twitter_username"],
+            "public_repos" => user["public_repos"], "public_gists" => user["public_gists"],
+            "followers" => user["followers"], "following" => user["following"],
+            "created_at" => user["created_at"], "updated_at" => user["updated_at"], "avatar_url" => user["avatar_url"]
+          }.compact
+          unless login.empty?
+            posts = Services::RecentPosts.github(env.http, login, headers: headers)
+            evidence["recent_posts"] = posts unless posts.empty?
+          end
           emit.call(build_result(
             target, status: "FOUND", kind: "profile", title: login.empty? ? "GitHub" : login, url: user_api,
             profile_url: html_url, confidence: 0.97, slug: "profile",
-            evidence: {
-              "login" => login, "name" => user["name"], "type" => user["type"], "company" => user["company"],
-              "blog" => user["blog"], "location" => user["location"], "email" => user["email"],
-              "hireable" => user["hireable"], "bio" => user["bio"], "twitter_username" => user["twitter_username"],
-              "public_repos" => user["public_repos"], "public_gists" => user["public_gists"],
-              "followers" => user["followers"], "following" => user["following"],
-              "created_at" => user["created_at"], "updated_at" => user["updated_at"], "avatar_url" => user["avatar_url"]
-            }.compact, raw_meta: meta, tags: %w[code github profile]
+            evidence: evidence, raw_meta: meta, tags: %w[code github profile]
           ))
           return if login.empty?
 

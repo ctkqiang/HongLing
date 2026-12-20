@@ -14,7 +14,7 @@ module HongLing
     # name/category/inputs/url/method/headers/response.format/items_path/mappings/
     # title_template/profile_url_template/found_if/must_contain_any/dorks。
     class DeclarativeCollector < Base
-      ALLOWED_INPUTS = %i[username domain email org asn].freeze
+      ALLOWED_INPUTS = %i[username domain email phone org asn].freeze
       METHODS = %w[GET HEAD].freeze
       FORMATS = %w[json text].freeze
 
@@ -149,6 +149,7 @@ module HongLing
           "username" => target[:type].to_s == "username" ? value : target[:username].to_s,
           "domain" => target[:type].to_s == "domain" ? value : target[:domain].to_s,
           "email" => target[:type].to_s == "email" ? value : target[:email].to_s,
+          "phone" => target[:type].to_s == "phone" ? value : target[:phone].to_s,
           "org" => target[:type].to_s == "org" ? value : target[:org].to_s,
           "asn" => target[:type].to_s == "asn" ? value : target[:asn].to_s,
           "target" => value
@@ -289,7 +290,7 @@ module HongLing
       end
 
       def sample_context
-        { "username" => "demo", "domain" => "example.com", "email" => "demo@example.com", "org" => "demo", "asn" => "AS15169", "target" => "demo" }
+        { "username" => "demo", "domain" => "example.com", "email" => "demo@example.com", "phone" => "+8613800138000", "org" => "demo", "asn" => "AS15169", "target" => "demo" }
       end
     end
   end

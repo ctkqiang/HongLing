@@ -128,8 +128,9 @@ module HongLing
         username = prompt_line(t("menu.prompt.username"))
         domain = prompt_line(t("menu.prompt.domain"))
         email = prompt_line(t("menu.prompt.email"))
+        phone = prompt_line(t("menu.prompt.phone"))
         asn = prompt_line(t("menu.prompt.asn"))
-        seed = Models::Seed.new(username: username, domain: domain, email: email, asn: asn)
+        seed = Models::Seed.new(username: username, domain: domain, email: email, phone: phone, asn: asn)
         if seed.empty?
           ui.callout(t("scan.validation.no_seed"), style: :warn).each { |line| say(line) }
           return

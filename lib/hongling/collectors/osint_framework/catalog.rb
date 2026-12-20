@@ -42,7 +42,8 @@ module HongLing
           "ip_infra" => ["IP & MAC Address"],
           "archives" => ["Archives"],
           "public_code" => ["Username", "Domain Name"],
-          "email_metadata" => ["Email Address"]
+          "email_metadata" => ["Email Address"],
+          "phone_metadata" => ["Telephone Numbers"]
         }.freeze
 
         attr_reader :source, :upstream, :license, :retrieved_at, :root_name, :categories, :tools

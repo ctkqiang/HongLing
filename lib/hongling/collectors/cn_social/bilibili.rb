@@ -73,15 +73,18 @@ module HongLing
             if card.is_a?(Hash) && card["mid"].to_s != ""
               mid = card["mid"].to_s
               profile_url = url("profile", vars_for(mid, "uid" => mid))
+              evidence = {
+                "http_status" => status, "mid" => mid, "name" => card["name"], "sex" => card["sex"],
+                "level" => card["level_info"]&.dig("current_level"), "sign" => card["sign"],
+                "fans" => card["fans"], "attention" => card["attention"],
+                "archive_count" => card["archive_count"] || document.dig("data", "archive_count"),
+                "likes" => card["likes"], "normalized_uid" => ref[:uid]
+              }.compact
+              posts = recent_posts_for(env, mid)
+              evidence["recent_posts"] = posts unless posts.empty?
               return found_result(
                 target, profile_url: profile_url, url: probe_url, confidence: 0.95,
-                evidence: {
-                  "http_status" => status, "mid" => mid, "name" => card["name"], "sex" => card["sex"],
-                  "level" => card["level_info"]&.dig("current_level"), "sign" => card["sign"],
-                  "fans" => card["fans"], "attention" => card["attention"],
-                  "archive_count" => card["archive_count"] || document.dig("data", "archive_count"),
-                  "likes" => card["likes"], "normalized_uid" => ref[:uid]
-                }.compact, raw_meta: meta
+                evidence: evidence, raw_meta: meta
               )
             end
             return not_found_result(target, url: probe_url, evidence: { "http_status" => status, "api_code" => code, "note" => "card payload was empty" }, raw_meta: meta)
@@ -146,13 +149,16 @@ module HongLing
           if match
             mid = match["mid"].to_s
             profile_url = url("profile", vars_for(mid, "uid" => mid))
+            evidence = {
+              "http_status" => status, "mid" => mid, "name" => parse_html_text(match["uname"]),
+              "fans" => match["fans"], "videos" => match["videos"], "usign" => match["usign"],
+              "level" => match["level"], "note" => "exact nickname match from public user search"
+            }.compact
+            posts = recent_posts_for(env, mid)
+            evidence["recent_posts"] = posts unless posts.empty?
             return found_result(
               target, profile_url: profile_url, url: probe_url, confidence: 0.9,
-              evidence: {
-                "http_status" => status, "mid" => mid, "name" => parse_html_text(match["uname"]),
-                "fans" => match["fans"], "videos" => match["videos"], "usign" => match["usign"],
-                "level" => match["level"], "note" => "exact nickname match from public user search"
-              }.compact, raw_meta: meta
+              evidence: evidence, raw_meta: meta
             )
           end
 
@@ -166,6 +172,19 @@ module HongLing
         def build_dorks(ref)
           target = ref[:uid] ? "space.bilibili.com/#{ref[:uid]}" : "space.bilibili.com"
           render_dorks(vars_for(ref[:handle], "uid" => ref[:uid].to_s, "dork_target" => target, "search_url" => ref[:search_url]))
+        end
+
+        def recent_posts_for(env, uid)
+          uid = uid.to_s
+          return [] unless uid.match?(/\A\d+\z/)
+
+          template = setting("urls", "recent_posts")
+          return [] if template.nil? || template.to_s.empty?
+
+          Services::RecentPosts.bilibili(
+            env.http, uid, url_template: template,
+            headers: browser_headers("Accept" => "application/json", "Referer" => "https://space.bilibili.com/#{uid}")
+          )
         end
       end
     end

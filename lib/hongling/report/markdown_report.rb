@@ -30,6 +30,8 @@ module HongLing
         lines << ""
         lines.concat(results_section)
         lines << ""
+        lines.concat(recent_posts_section)
+        lines << ""
         lines.concat(graph_section)
         lines << ""
         lines.concat(next_steps_section)
@@ -242,6 +244,39 @@ module HongLing
         else
           names = negatives.map { |result| "#{result.platform.empty? ? result.source : result.platform}(#{result.target_value})" }
           out << t("report.not_found", count: negatives.length, names: names.join(", "))
+        end
+        out.pop while out.last == ""
+        out
+      end
+
+      # 汇总已确认社交档案的最近公开动态（每个平台最多 5 条），按结果顺序展示标题、日期、链接与摘要。
+      def recent_posts_section
+        out = ["## #{t('report.section.recent_posts')}", ""]
+        entries = outcome.results.select(&:found?).filter_map do |result|
+          posts = Services::RecentPosts.for_result(result)
+          [result, posts] unless posts.empty?
+        end
+        if entries.empty?
+          out << t("report.no_recent_posts")
+          return out
+        end
+
+        entries.each do |result, posts|
+          platform = result.platform.to_s.empty? ? result.source.to_s : result.platform.to_s
+          label = platform.empty? ? result.target_value.to_s : "#{platform} · #{result.target_value}"
+          out << "### #{md_cell(label)}"
+          out << ""
+          posts.each_with_index do |post, index|
+            title = post["title"].to_s.empty? ? post["summary"].to_s[0, 80] : post["title"].to_s
+            link = post["url"].to_s.empty? ? md_cell(title) : md_link(title, post["url"])
+            meta = [post["published_at"].to_s[0, 10], post["type"].to_s].reject(&:empty?)
+            line = "#{index + 1}. #{link}"
+            line += " `#{meta.join(' · ')}`" unless meta.empty?
+            summary = post["summary"].to_s.strip
+            line += " — #{md_cell(summary)}" unless summary.empty? || summary == post["title"].to_s
+            out << line
+          end
+          out << ""
         end
         out.pop while out.last == ""
         out

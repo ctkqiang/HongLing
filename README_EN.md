@@ -10,7 +10,7 @@
 
 > **HongLing (红绫)** is a strictly passive, pure-Ruby OSINT investigation and link-analysis pipeline. It combines the **OSINT Framework** category model, a single **`data/platforms.yaml`** manifest of global platform rules (481 Sherlock-compatible sites plus manual-gated Facebook, **482 global entries**), **10 dedicated Chinese platform handlers**, SQLite provenance and raw-response caching, an entity-edge correlation graph, run-to-run diffing, and a bilingual English/Chinese full-screen terminal console into one private-investigator-style workflow.
 
-Unlike a username scanner that only answers “where does this handle exist?”, HongLing connects the **websites, companies, emails, Twitter handles, linked Gravatar accounts, repositories, domains, DNS records, IPs, ASNs, mail providers and archived snapshots** behind each finding into a single graph, then tells you on the next run **what is new, what was upgraded from manual verification to confirmed, and what disappeared**.
+Unlike a username scanner that only answers “where does this handle exist?”, HongLing connects the **websites, companies, emails, Twitter handles, linked Gravatar accounts, repositories, domains, DNS records, IPs, ASNs, mail providers and archived snapshots** behind each finding into a single graph, then tells you on the next run **what is new, what was upgraded from manual verification to confirmed, and what disappeared**. It also parses **Chinese mainland and international phone numbers offline**, and enriches confirmed social profiles with their **latest 5 public posts**.
 
 ![HongLing TUI results view (English)](docs/assets/results-en.png)
 
@@ -47,14 +47,16 @@ Unlike a username scanner that only answers “where does this handle exist?”,
 | Capability | Sherlock | HongLing |
 | --- | --- | --- |
 | Username enumeration | Global site rules (hard-coded JSON) | 482 global platform rules (481 Sherlock sites + Facebook) + 10 Chinese platform handlers, all declared in `data/platforms.yaml` and user-overridable/extensible |
-| Intelligence categories | Username only | Six OSINT Framework stages: username, domain_dns, ip_infra, archives, public_code, email_metadata |
+| Intelligence categories | Username only | Seven OSINT Framework stages: username, domain_dns, ip_infra, archives, public_code, email_metadata, phone_metadata |
 | Chinese platforms | Only a few generic rules | Weibo UID normalisation, WeChat Sogou links, Xiaohongshu IDs, Douyin sec_uid, Bilibili public API, Zhihu, Tieba, Juejin, CSDN, Gitee |
+| Phone numbers | None | Offline normalisation of Chinese mainland mobile/landline and international E.164 numbers, with country/region, carrier, city and line type plus passive manual lookup links |
+| Social recent posts | None | Confirmed GitHub, Weibo, Bilibili, Hacker News and Reddit profiles include their latest 5 public posts (title, summary, date, link) in the TUI detail pane, reports and MCP output |
 | Login walls / CAPTCHAs | May be misclassified | Structured `GATED_MANUAL` with reason, HTTP metadata and ready-to-open dorks; no invented verdicts |
 | Provenance | Flat result list | SQLite stores raw response bodies, headers, cache keys, `raw_meta`, `first_seen` / `last_seen` |
-| Correlation | None | Entity-edge graph (8 node types, 5 edge types), identity clusters, high-confidence cross-entity links |
+| Correlation | None | Entity-edge graph (9 node types, 5 edge types), identity clusters, high-confidence cross-entity links |
 | Repeated runs | Stateless | Every run has a `run_id` and is diffed against the previous run for the same identity |
 | Interface | CLI | Bilingual CLI + pure-Ruby full-screen TUI (tty-reader/tty-screen) + line-console fallback |
-| Reports | CSV/TXT etc. | JSON (`hongling.report.v1`), CSV, bilingual Markdown brief, grouped terminal summary |
+| Reports | CSV/TXT etc. | JSON (`hongling.report.v1`), CSV, bilingual Markdown brief, grouped terminal summary (including the latest 5 social posts) |
 
 > **Strictly passive**: HongLing only accesses public pages, public APIs, public DNS, Certificate Transparency logs and web archives. It never automates logins, stores or replays cookies, uses stolen credentials, solves CAPTCHAs, calls signed private endpoints, or scrapes private WeChat accounts.
 
@@ -63,6 +65,8 @@ Unlike a username scanner that only answers “where does this handle exist?”,
 ## Features
 
 - **Six decoupled pipeline stages**: input + scope guard → concurrent collector engine → global social jobs → China platform jobs → normalisation/dedupe/graph correlation → reports and diffing.
+- **Offline phone metadata (China + international)**: adds the `--phone` seed and `phone_metadata` category; normalises Chinese mainland mobile numbers (`13800138000`, `8613800138000`, `+86 138-0013-8000`, `0086 …`) to `+86` E.164 and identifies China Mobile / Unicom / Telecom / Broadnet / MVNO prefixes, Chinese landlines with major city area codes (`010-12345678`, `0755-12345678`) and international E.164 numbers (`+1`, `+44`, `+81`, `+852`, … across 205 primary calling codes). It reports country/region, line type, area code or carrier and city, and generates passive manual search links (Baidu/Bing/Sogou/Google, WhatsApp, Truecaller). Everything runs offline: no paid lookup API, no caller-identity query.
+- **Latest 5 public social posts**: for confirmed GitHub, Weibo, Bilibili, Hacker News and Reddit profiles, HongLing additionally reads each platform's unauthenticated public JSON endpoint and stores up to 5 recent items in `evidence.recent_posts` (title, summary, published time, URL and public counts). The TUI detail pane, Markdown/terminal reports and compact MCP findings render them. Rate limits, bot gates, offline cache misses or malformed payloads are silently skipped without affecting the main profile result; no login or access-control bypass is ever attempted.
 - **Concurrency and reliability**: fixed worker pool, `Thread::Queue` job queue, per-host token-bucket rate limits, exponential backoff with `Retry-After`, HTTP/HTTPS/SOCKS5 proxies, cooperative `Ctrl+C` cancellation that still saves partial results.
 - **Response cache and offline mode**: `http_cache` stores full bodies and headers; `--offline` opens zero sockets and only reads cached entries (expired entries may be served with `stale_cache`); `--refresh` bypasses fresh cache entries.
 - **Scope guard**: allow/deny lists for domains, usernames and ASNs, a default excluded-SaaS root list (`github.io`, `amazonaws.com`, …), URL scheme checks and embedded-credential refusal — all enforced before any request.
@@ -71,7 +75,7 @@ Unlike a username scanner that only answers “where does this handle exist?”,
 - **Sherlock compatibility**: global rules keep upstream fields and semantics: `status_code`, `message`, `response_url`, POST JSON payloads, `regexCheck`, `isNSFW`, `{?}` delimiter expansion and `{username}` placeholders. Sites with `manual_gated: true` (such as Facebook) are never probed; they produce `GATED_MANUAL` with the configured in-site search link and dorks.
 - **Declarative extension**: drop a YAML/JSON file into the collectors directory to add a public-API collector without editing Ruby or reinstalling.
 - **Bilingual and persistent**: the first interactive run asks for 中文 or English and saves the choice to `config.yaml`; CLI, TUI, terminal reports and Markdown briefs follow it. The TUI Settings tab switches language live.
-- **Responsive TUI for every window size**: three-tier adaptive layout (full dual-column → single-column compact → minimal status frame), five instantly switchable persisted colour themes, hexagon link chart, live scan progress, confirmed-only default result filter, offline/blocked guidance and full keyboard control.
+- **Responsive TUI for every window size**: three-tier adaptive layout (full dual-column → single-column compact → minimal status frame), five instantly switchable persisted colour themes, hexagon link chart, recent-post details, live scan progress, confirmed-only default result filter, offline/blocked guidance and full keyboard control.
 - **MCP server for LLMs**: `hongling mcp` (or `mcp/server.rb`) exposes 8 tools, 7 resources and 3 prompts over stdio MCP so Claude Desktop, Cursor, VS Code and other LLM clients can run scans, read diffs and graphs, and organise manual verification while guidance forbids presenting `GATED_MANUAL` as confirmed accounts.
 
 ---
@@ -84,7 +88,7 @@ Unlike a username scanner that only answers “where does this handle exist?”,
 
 ![TUI scan view (English)](docs/assets/scan-en.png)
 
-The left pane is the investigation form: username/handle (required) plus optional domain, email, organisation and ASN fields marked "(optional)" with "e.g. …" placeholder examples; six toggleable category chips; switches for China/custom platforms, global social platforms, NSFW sites and offline-cache mode; and the run button. While editing, inputs render live text with a gold cursor and scroll left for long values. The right pane shows Scope & OPSEC guidance, Workspace statistics (cached responses, saved runs, 482 global sites, 10 China/custom platforms, 1,170 tools, proxy) and the latest run.
+The left pane is the investigation form: username/handle (required) plus optional domain, email, phone, organisation and ASN fields marked "(optional)" with "e.g. …" placeholder examples; seven toggleable category chips; switches for China/custom platforms, global social platforms, NSFW sites and offline-cache mode; and the run button. While editing, inputs render live text with a gold cursor and scroll left for long values. The right pane shows Scope & OPSEC guidance, Workspace statistics (cached responses, saved runs, 482 global sites, 10 China/custom platforms, 1,170 tools, proxy) and the latest run.
 
 Once a scan starts the left pane switches to a **This investigation** summary listing only real targets, selected stages, platform scope and live/offline mode (no misleading placeholder values); the right pane becomes a live progress card with a crimson `▰/▱` segmented progress bar and percentage, localized status counters (found / blocked / not found / error) and a concise live feed (site name + status without repeating the target).
 
@@ -92,13 +96,13 @@ Once a scan starts the left pane switches to a **This investigation** summary li
 
 ![TUI results view (English)](docs/assets/results-en.png)
 
-The results header shows run ID, seeds, new-findings badge, previous run, localized status counters and the active filter. **The default filter is "CONFIRMED" (FOUND only)**, so `GATED_MANUAL` rows (blocked by login walls / anti-bot controls; unverified, not findings) and hundreds of negative `NOT_FOUND` rows (normal 404/410 responses) do not pollute the results list; `f` cycles `CONFIRMED → GATED_MANUAL → NOT_FOUND → ERROR → SKIPPED → ALL` (and still works from an empty filter). The left list is colour-coded by semantic status; the right detail pane shows status, platform (internal source names are normalised to `platform` with no legacy suffix), links, kind, a confidence bar, evidence fields, ready-to-open dorks and raw HTTP metadata, plus explanations that GATED_MANUAL is unverified because HongLing does not bypass access controls and that a 404 NOT_FOUND is a normal negative result rather than a request failure. `y` copies the primary link with a cross-platform clipboard helper.
+The results header shows run ID, seeds, new-findings badge, previous run, localized status counters and the active filter. **The default filter is "CONFIRMED" (FOUND only)**, so `GATED_MANUAL` rows (blocked by login walls / anti-bot controls; unverified, not findings) and hundreds of negative `NOT_FOUND` rows (normal 404/410 responses) do not pollute the results list; `f` cycles `CONFIRMED → GATED_MANUAL → NOT_FOUND → ERROR → SKIPPED → ALL` (and still works from an empty filter). The left list is colour-coded by semantic status; the right detail pane shows status, platform (internal source names are normalised to `platform` with no legacy suffix), links, kind, a confidence bar, evidence fields, recent posts (latest 5 with date, title, summary and link), ready-to-open dorks and raw HTTP metadata, plus explanations that GATED_MANUAL is unverified because HongLing does not bypass access controls and that a 404 NOT_FOUND is a normal negative result rather than a request failure. `y` copies the primary link with a cross-platform clipboard helper.
 
 ### Identity clusters and entity graph
 
 ![TUI graph view (English)](docs/assets/graph-en.png)
 
-The top pane is a **hexagon link chart**: the centre `⬢` is the investigated username seed and the outer ring `⬡` holds up to six representative entities (Domain / Org / Repo / Profile / Subdomain / IP / ASN / Username), connected by `─ │ ╱ ╲` lines and coloured by node type; edges incident to the selected node highlight in cyan. The lower-left card lists identity clusters and high-confidence cross-links, while the lower-right card inspects the selected node (type, ID, attributes and connections such as `→ HAS_PROFILE GitHub 90%`). Use `↑↓` / `j k` to move selection around the hex chart (centre → outer ring) and `PgUp/PgDn` to scroll the node detail.
+The top pane is a **hexagon link chart**: the centre `⬢` is the investigated username seed and the outer ring `⬡` holds up to six representative entities (Domain / Org / Repo / Profile / Subdomain / IP / ASN / Username / Phone), connected by `─ │ ╱ ╲` lines and coloured by node type; edges incident to the selected node highlight in cyan. The lower-left card lists identity clusters and high-confidence cross-links, while the lower-right card inspects the selected node (type, ID, attributes and connections such as `→ HAS_PROFILE GitHub 90%`). Use `↑↓` / `j k` to move selection around the hex chart (centre → outer ring) and `PgUp/PgDn` to scroll the node detail.
 
 ### OSINT Framework catalog
 
@@ -229,13 +233,17 @@ hongling scan --username blue --domain example.com --categories all --cn-social 
 # 4. Fast username-only scan against two global sites
 hongling scan --username blue --categories username --no-cn-social --sites GitHub,GitLab --output json,md
 
-# 5. Inspect the latest run, diff it, or export the graph
+# 5. Offline phone metadata (Chinese mainland mobile/landline or international E.164)
+hongling scan --phone 13800138000 --categories phone_metadata --output json,md
+hongling scan --phone "+44 20 7946 0958" --categories phone_metadata --output json,md
+
+# 6. Inspect the latest run, diff it, or export the graph
 hongling history show <run_id>
 hongling history diff <run_id>
 hongling graph <run_id> --format dot | dot -Tsvg > graph.svg
 ```
 
-At the end of a scan the terminal prints a grouped summary: a run header panel with status badges, “new since previous run” (new findings, `GATED_MANUAL → FOUND` upgrades, downgrades/disappearances), a `FOUND` table, a `GATED_MANUAL` table (reason + primary manual link), an `ERROR` table, compact `SKIPPED` / `NOT_FOUND` grids, and the report paths. Full ready-to-open dork links live in the Markdown and JSON reports.
+At the end of a scan the terminal prints a grouped summary: a run header panel with status badges, “new since previous run” (new findings, `GATED_MANUAL → FOUND` upgrades, downgrades/disappearances), a `FOUND` table, recent social posts (up to 5 per confirmed profile when available), a `GATED_MANUAL` table (reason + primary manual link), an `ERROR` table, compact `SKIPPED` / `NOT_FOUND` grids, and the report paths. Full ready-to-open dork links live in the Markdown and JSON reports.
 
 ---
 
@@ -283,8 +291,8 @@ Global options may appear before or after the command:
 
 | Option | Description |
 | --- | --- |
-| `--username` / `--domain` / `--email` / `--org` / `--asn` | Seeds (any combination). Email seeds derive a domain when none is given; derived free-mail domains skip domain/DNS expansion |
-| `--categories LIST` | `all` or a combination of `username, domain_dns, ip_infra, archives, public_code, email_metadata` |
+| `--username` / `--domain` / `--email` / `--phone` / `--org` / `--asn` | Seeds (any combination). Email seeds derive a domain when none is given; derived free-mail domains skip domain/DNS expansion; `--phone` accepts Chinese mainland mobile/landline formats or international E.164 and normalises them to `+86…` / `+…` |
+| `--categories LIST` | `all` or a combination of `username, domain_dns, ip_infra, archives, public_code, email_metadata, phone_metadata` |
 | `--cn-social` / `--no-cn-social` | Enable/disable China & custom platform handlers (default from config, enabled) |
 | `--global-social` / `--no-global-social` | Enable/disable global platform checks from `platforms.yaml` |
 | `--include-nsfw` | Include manifest sites marked `isNSFW: true` (excluded by default) |
@@ -308,7 +316,7 @@ Structured JSON fields: `sites --json` exposes `platform_handlers` (enabled plat
 
 ## Data sources and collectors
 
-### Categories and built-in collectors (27, or 28 with optional OTX)
+### Categories and built-in collectors (28, or 29 with optional OTX)
 
 | Category | Collector | Source and behaviour |
 | --- | --- | --- |
@@ -321,7 +329,7 @@ Structured JSON fields: `sites --json` exposes `platform_handlers` (enabled plat
 | `domain_dns` | `otx_passive_dns` (optional) | Registered only with `enrichment.otx_enabled=true`; without `OTX_API_KEY` it returns `GATED_MANUAL` without any request |
 | `ip_infra` | `ip_infra` | IPs: RDAP (`rdap.org`, ARIN fallback) + `ipwho.is` (`ipinfo.io` fallback) + hosting tags; ASNs: RDAP autnum + HackerTarget prefix list |
 | `archives` | `wayback` | Wayback Machine CDX: status-200 snapshots, UTC timestamps, replay links |
-| `public_code` | `github` | Public profile + recently updated public repos (optional `GITHUB_TOKEN` raises quota, never leaks into evidence) |
+| `public_code` | `github` | Public profile + recently updated public repos + latest 5 public event posts (optional `GITHUB_TOKEN` raises quota, never leaks into evidence) |
 | `public_code` | `gitlab` | Exact username match + public projects |
 | `public_code` | `gitee_repos` | Gitee public repositories (profile belongs to `cn_gitee`; shares the response cache) |
 | `public_code` | `npm`, `crates_io`, `dockerhub` | npm maintainer search, crates.io user API, Docker Hub v2 user API |
@@ -330,6 +338,11 @@ Structured JSON fields: `sites --json` exposes `platform_handlers` (enabled plat
 | `email_metadata` | `email_format` | Detects the naming pattern of a supplied email and proposes candidate formats; emits `GATED_MANUAL` dorks only and never performs SMTP probing |
 | `email_metadata` | `breach_check` | Have I Been Pwned v3 hook; without `HIBP_API_KEY` returns `GATED_MANUAL` with a manual entry point |
 | `email_metadata` | `gravatar` | MD5 email hash lookup of the public Gravatar profile, extracting linked accounts and platforms |
+| `phone_metadata` | `phone_intel` | Fully offline E.164 normalisation and metadata: country/region, calling code, Chinese carrier/prefix, landline area code and city, line type; generates passive manual lookup links (OSINT Framework's `Telephone Numbers` category is mapped to next pivots) and makes zero network requests |
+
+**Phone rules**: `--phone`, MCP `phone` and the "Phone" field in the TUI/line wizard all pass through `Services::PhoneNumber.normalize` and are stored as E.164. Chinese mainland mobile numbers recognise China Mobile, China Unicom, China Telecom, China Broadnet and MVNO ranges; landlines recognise 40 major city area codes including Beijing (010), Shanghai (021), Guangzhou (020) and Shenzhen (0755); international numbers resolve country/region and ISO2 via 205 primary calling codes. Unknown calling codes, invalid lengths or stray characters are rejected as seed validation errors (CLI exit code 2). Offline metadata never includes a subscriber's name or real-identity information.
+
+**Latest 5 public social posts**: confirmed profiles attempt to attach `evidence.recent_posts` (at most 5 items) using only unauthenticated public JSON endpoints: GitHub `/users/{login}/events/public` (Push/Star/Fork/Issue/PR/Release events), Weibo `m.weibo.cn` public timeline cards, Bilibili public video submissions (newest first), Hacker News Algolia `search_by_date?tags=author_{username}` and Reddit `user/{username}/submitted.json`. Each item carries `platform`, `type`, `title`, `summary`, `url`, `published_at` and optional `stats`. Only `FOUND` social profiles trigger the follow-up request; `GATED_MANUAL` / `NOT_FOUND` / `ERROR` results do not.
 
 ### Unified `data/platforms.yaml` manifest (including Sherlock-compatible rules)
 
@@ -406,18 +419,18 @@ For all 10 built-in platforms, display names, descriptions, handle forms, every 
 | CSDN | Blog slug | `blog.csdn.net/{slug}`; 521/522/523/429 and JS anti-bot challenges (`lu(...)`, `__jsl_clearance`, …) → `GATED_MANUAL`; explicit 404/not-found → `NOT_FOUND` |
 | Gitee 码云 | Username or `gitee.com/{user}` | Public API v5 `GET /api/v5/users/{login}`; exact login match required for `FOUND`; 404 → `NOT_FOUND`; 403/429 → rate-limit `GATED_MANUAL` |
 
-Every `GATED_MANUAL` record includes `gate_reason`, raw HTTP status when a probe occurred, and structured `dorks` (`engine`, `label`, `url`).
+Every `GATED_MANUAL` record includes `gate_reason`, raw HTTP status when a probe occurred, and structured `dorks` (`engine`, `label`, `url`). Confirmed Weibo and Bilibili profiles additionally fetch their latest 5 public items from each platform's public JSON endpoint into `evidence.recent_posts`.
 
 ---
 
 ## Pipeline architecture and project layout
 
 ```
-Seeds (username / domain / email / org / asn)
+Seeds (username / domain / email / phone / org / asn)
   │
   ▼ ① canonicalise + ScopeGuard checks + create run_id and Phase 1 jobs
   ▼ ②③④ fixed worker pool consumes Thread::Queue
-        ├─ static collectors (RDAP / DNS / CT / IP / Wayback / code / email / China platforms)
+        ├─ static collectors (offline phone metadata / RDAP / DNS / CT / IP / Wayback / code / email / China platforms)
         ├─ Social::SiteCollector × selected sites
         └─ declarative YAML/JSON collectors
   ▼ results: fill defaults → recompute fingerprint → dedupe/merge → derive subdomains and public IPs
@@ -442,13 +455,14 @@ HongLing/
 │   ├── locales/en.rb / zh.rb           # all CLI, report and TUI strings
 │   ├── models/                         # seed result run graph
 │   ├── services/                       # canonicalizer scope_guard rate_limiter proxy http_client gate_detector
-│   │                                   # dns_resolver hosting_classifier language_setup clipboard
+│   │                                   # phone_number recent_posts dns_resolver hosting_classifier language_setup clipboard
 │   ├── collectors/
 │   │   ├── base.rb dorks.rb declarative.rb registry.rb
 │   │   ├── platforms/                  # manifest.rb (platforms.yaml loading, deep merge, validation)
 │   │   ├── social/                     # manifest.rb checker.rb (Sherlock-compatible, reads platforms.yaml)
 │   │   ├── cn_social/                  # platform.rb generic_platform.rb + 10 platform handlers + registry.rb
 │   │   ├── osint_framework/catalog.rb  # bundled catalog loader, search, next pivots
+│   │   ├── phone_metadata/             # intel.rb (offline phone metadata)
 │   │   ├── domain_dns/ ip_infra/ archives/ public_code/ email_metadata/
 │   ├── pipeline/                       # engine.rb diff.rb outcome_loader.rb
 │   ├── correlation/                    # graph_builder.rb analyzer.rb
@@ -458,7 +472,7 @@ HongLing/
 │   ├── tui/                            # model.rb renderer.rb app.rb (full-screen console)
 │   └── mcp/                            # tools.rb resources.rb prompts.rb server.rb (LLM stdio MCP server)
 ├── mcp/                                # standalone server.rb, client config examples, Chinese/English MCP docs
-├── data/                               # platforms.yaml osint_framework.json sites.json (upstream snapshot) README.md
+├── data/                               # platforms.yaml osint_framework.json phone_countries.yaml sites.json (upstream snapshot) README.md
 ├── configs/                            # config.yaml collectors.d/example.yaml
 ├── docs/assets/                        # Carbon-style TUI screenshots (English and Chinese)
 ├── tools/                              # tui_preview.rb carbon_render.py build_platforms_yaml.rb
@@ -496,7 +510,7 @@ The workspace database defaults to `<data_dir>/hongling.sqlite3` (WAL mode, fore
 
 ### Graph schema
 
-- **Nodes (8)**: `Username`, `Profile`, `Domain`, `Subdomain`, `IP`, `ASN`, `Repo`, `Org`.
+- **Nodes (9)**: `Username`, `Profile`, `Domain`, `Subdomain`, `IP`, `ASN`, `Repo`, `Org`, `Phone`. A phone seed and `phone_info` result merge into a `Phone` node carrying E.164, country/region, line type, carrier, area code/city and source attributes.
 - **Edges (5)**: `HAS_PROFILE`, `RESOLVES_TO`, `HOSTED_IN`, `MENTIONS`, `RELATED_TO`, with concrete semantics in `label`.
 - Only `FOUND` results enter the graph; `GATED_MANUAL` never pollutes confirmed entities.
 - Cross-platform examples:
@@ -525,10 +539,10 @@ Each run locates the most recent completed or cancelled run with the same `ident
 
 `--output` accepts `json`, `csv`, `md` (`markdown` alias) and `none`; files are named `hongling-<run_id>.<ext>`.
 
-- **JSON** (`schema: hongling.report.v1`): `generated_at`, `app_version`, `locale`, `run` (seeds, categories, options, scope snapshot, duration), `summary`, `diff`, `results` (with `evidence`, `dorks`, `raw_meta`, `first_seen`, `last_seen`), `graph`, `correlations`, `next_steps` (OSINT Framework tool suggestions).
+- **JSON** (`schema: hongling.report.v1`): `generated_at`, `app_version`, `locale`, `run` (seeds including `phone`, categories, options, scope snapshot, duration), `summary`, `diff`, `results` (with `evidence` containing phone metadata and `recent_posts`, `dorks`, `raw_meta`, `first_seen`, `last_seen`), `graph`, `correlations`, `next_steps` (OSINT Framework tool suggestions).
 - **CSV**: stable English headers `run_id,status,kind,source,category,subcategory,platform,target_type,target_value,title,url,profile_url,confidence,first_seen,last_seen,snippet,evidence,dorks,raw_meta`; nested values are compact JSON strings.
-- **Markdown**: follows the run locale. Metadata table, summary counts, new/upgraded/downgraded sections, identity clusters and cross-entity link tables, FOUND table, GATED_MANUAL table with complete manual and dork links, ERROR table, SKIPPED/NOT_FOUND summaries, graph edge list, OSINT Framework next pivots with links/descriptions, and the scope/passivity/provenance statement.
-- **Terminal summary**: grouped sections `FOUND (N)`, `GATED_MANUAL (N)`, `ERROR (N)`, `SKIPPED (N)`, `NOT_FOUND (N)`; tables for FOUND/GATED/ERROR (capped at 30 rows with a pointer to the full reports); compact grids for NOT_FOUND/SKIPPED. CJK widths and ANSI-safe truncation keep both languages aligned.
+- **Markdown**: follows the run locale. Metadata table, summary counts, new/upgraded/downgraded sections, identity clusters and cross-entity link tables, FOUND table, **recent social posts (latest 5 per platform with date, linked title, type and summary)**, GATED_MANUAL table with complete manual and dork links, ERROR table, SKIPPED/NOT_FOUND summaries, graph edge list, OSINT Framework next pivots with links/descriptions, and the scope/passivity/provenance statement.
+- **Terminal summary**: grouped sections `FOUND (N)`, `GATED_MANUAL (N)`, `ERROR (N)`, `SKIPPED (N)`, `NOT_FOUND (N)`; tables for FOUND/GATED/ERROR (capped at 30 rows with a pointer to the full reports); confirmed profiles with public activity show a `Recent social posts` section after FOUND (date, title and link for the latest 5 items per platform); compact grids for NOT_FOUND/SKIPPED. CJK widths and ANSI-safe truncation keep both languages aligned.
 - **Clean internal source names**: global platform and platform-handler results expose `source`/`subcategory` as `platform`; Markdown, terminal, CSV, JSON and TUI no longer append legacy internal source suffixes; `run.options` uses `platform_handlers` / `global_platforms`; old stored runs are normalised on load with fingerprints recomputed; OSINT Framework next-step suggestions filter out upstream-named tools.
 
 ---
@@ -603,7 +617,7 @@ dorks:
     url: "https://www.google.com/search?q=site%3Anews.ycombinator.com+%22{{target}}%22"
 ```
 
-- Placeholders: `{{username}}`, `{{domain}}`, `{{email}}`, `{{org}}`, `{{asn}}`, `{{target}}`; URL-encoded in URLs, raw in templates, dorks and headers.
+- Placeholders: `{{username}}`, `{{domain}}`, `{{email}}`, `{{phone}}`, `{{org}}`, `{{asn}}`, `{{target}}`; URL-encoded in URLs, raw in templates, dorks and headers.
 - `response.format` supports `json` and `text`; JSON supports `items_path`, field `mappings` and `found_if` (`exists`, `equals`, `contains`); text supports `must_contain_any`.
 - Only `GET`/`HEAD` and `passive: true` are allowed. `404/410 → NOT_FOUND`; `401/403/429/451 → GATED_MANUAL` with dorks; `5xx` or parse failures → `ERROR`. A broken file is reported by `hongling collectors` / `hongling doctor` without affecting other collectors.
 
@@ -643,7 +657,7 @@ Claude Desktop / Cursor configuration example (more in [`mcp/config/`](mcp/confi
 }
 ```
 
-- **8 tools**: `hongling_scan` (full passive scan returning a compact summary, FOUND / GATED_MANUAL / optional NOT_FOUND findings, errors, identity clusters, graph statistics and optional report paths), `hongling_history` (list / show / diff), `hongling_graph` (summary / json / dot), `hongling_sites`, `hongling_catalog`, `hongling_collectors`, `hongling_doctor`, and `hongling_config` (get / set / keys / path; change settings only when the user asks).
+- **8 tools**: `hongling_scan` (full passive scan accepting username/domain/email/phone/org/asn seeds and returning a compact summary, FOUND / GATED_MANUAL / optional NOT_FOUND findings including `recent_posts`, errors, identity clusters, graph statistics and optional report paths), `hongling_history` (list / show / diff), `hongling_graph` (summary / json / dot), `hongling_sites`, `hongling_catalog`, `hongling_collectors`, `hongling_doctor`, and `hongling_config` (get / set / keys / path; change settings only when the user asks).
 - **7 resources**: `hongling://guide` (bilingual playbook), `hongling://config`, `hongling://sites/cn`, `hongling://catalog/categories`, plus templates `hongling://runs/{run_id}`, `/graph` and `/markdown`.
 - **3 prompts**: `plan_osint_investigation`, `review_gated_findings`, `explain_latest_diff`, steering the model through a focused scan, separation of confirmed vs manual-verification findings, graph highlights, diff explanations and OSINT Framework next pivots.
 - **Model guardrails**: tool results provide both text JSON and `structuredContent`; `guidance` states that `GATED_MANUAL` is not a confirmed account and that `url` and `dorks` belong in a manual browser checklist. No login automation, CAPTCHA bypass, paywall bypass or private-account scraping is suggested. MCP exposes no arbitrary shell, SQL or file-read tool; every scan still passes through `ScopeGuard`.
@@ -656,7 +670,7 @@ Claude Desktop / Cursor configuration example (more in [`mcp/config/`](mcp/confi
 
 ```bash
 bundle install
-bundle exec rake test          # fully offline Minitest suite (165 tests, 3,220 assertions)
+bundle exec rake test          # fully offline Minitest suite (186 tests, 3,495 assertions)
 make test-file FILE=test/tui_test.rb
 make lint                      # ruby -c over lib, exe, tools and test
 make check                     # lint + tests + gem build
@@ -664,7 +678,7 @@ make preview                   # regenerate docs/assets/*.png with the real TUI 
 bundle exec ruby -Ilib exe/hongling --lang en --no-color doctor
 ```
 
-Coverage includes canonicalisation/seeds/config/locale key parity, TUI responsive layouts across window sizes and colour-theme switching, SQLite storage and lifecycle, HTTP client behaviour against a local WEBrick server (redirects, retries, Retry-After, timeout, truncation, cache, offline/stale, cancellation), unified `platforms.yaml` loading/deep-merge/validation and user overrides, Facebook `manual_gated`, all three `GenericPlatform` strategies, Sherlock loading and all three evaluation modes, WAF gating, `{?}` expansion, declarative collectors, the 10 China platform state machines, OSINT Framework catalog, RDAP/DNS/CT/HostSearch/OTX/Wayback/GitHub/GitLab/Gitee/package registries/email DNS/email format/HIBP/Gravatar, IP/ASN intelligence and hosting classification, graph correlation, diffing, real pipeline runs (two-run upgrade/downgrade diff and subdomain-to-IP enrichment), JSON/CSV/Markdown/terminal reports, every CLI subcommand (including an end-to-end offline scan from a prefilled SQLite cache that writes reports and then drives history/graph), and TUI frame geometry plus every tab interaction; the MCP server has its own `test/mcp_test.rb` covering handshake, tools/resources/prompts, an offline end-to-end scan from a prefilled cache and the standalone `mcp/server.rb` subprocess. The TUI was additionally smoke-tested with real keypresses in a pseudo-terminal.
+Coverage includes canonicalisation/seeds (including Chinese mainland and international phone numbers)/config/locale key parity, offline phone parsing and collector, latest-5 public post fetching and presentation, TUI responsive layouts across window sizes and colour-theme switching, SQLite storage and lifecycle, HTTP client behaviour against a local WEBrick server (redirects, retries, Retry-After, timeout, truncation, cache, offline/stale, cancellation), unified `platforms.yaml` loading/deep-merge/validation and user overrides, Facebook `manual_gated`, all three `GenericPlatform` strategies, Sherlock loading and all three evaluation modes, WAF gating, `{?}` expansion, declarative collectors, the 10 China platform state machines, OSINT Framework catalog, RDAP/DNS/CT/HostSearch/OTX/Wayback/GitHub/GitLab/Gitee/package registries/email DNS/email format/HIBP/Gravatar, IP/ASN intelligence and hosting classification, graph correlation, diffing, real pipeline runs (two-run upgrade/downgrade diff and subdomain-to-IP enrichment), JSON/CSV/Markdown/terminal reports, every CLI subcommand (including an end-to-end offline scan from a prefilled SQLite cache that writes reports and then drives history/graph), and TUI frame geometry plus every tab interaction; the MCP server has its own `test/mcp_test.rb` covering handshake, tools/resources/prompts, an offline end-to-end scan from a prefilled cache and the standalone `mcp/server.rb` subprocess. The TUI was additionally smoke-tested with real keypresses in a pseudo-terminal.
 
 ---
 
@@ -682,6 +696,7 @@ Coverage includes canonicalisation/seeds/config/locale key parity, TUI responsiv
 - Platforms behind login walls, CAPTCHAs or anti-bot gates (Weibo visitor wall, Xiaohongshu, Douyin, Zhihu, Tieba, CSDN, Juejin nicknames) intentionally return `GATED_MANUAL` with manual links; this is passive-by-design, not a defect.
 - Personal WeChat accounts have no public lookup; the module only generates Sogou WeChat account/article search links.
 - Public APIs differ in quota and stability: GitHub anonymous 60 req/h (`GITHUB_TOKEN` raises it), Gitee, HackerTarget, crt.sh and Wayback may rate-limit or serve maintenance pages, producing `GATED_MANUAL` or `ERROR`.
+- Phone metadata is fully offline and covers only public calling codes, mobile allocation prefixes and major-city landline area codes; it never looks up caller identity and cannot guarantee current carrier ownership after mobile number portability. Unknown international calling codes are rejected as invalid. Recent posts cover only the public JSON endpoints of GitHub, Weibo, Bilibili, Hacker News and Reddit; rate limits, visitor walls or API changes silently skip that platform's posts without affecting the main profile finding.
 - `data/platforms.yaml` (482 global rules + 10 Chinese platforms) and `data/osint_framework.json` are 2026-12-20 snapshots; site structures and site lists drift over time. Adjust or add platforms via `platforms.yaml` in the config directory or `platforms_file`. `data/sites.json` is only the raw upstream Sherlock snapshot used to rebuild the manifest.
 - PyPI user pages return a JavaScript challenge for all anonymous requests, making existence indistinguishable, so no PyPI collector is bundled; package registries cover npm, crates.io and Docker Hub.
 - Publishing to RubyGems, a Homebrew tap, Chocolatey Community or distro repositories requires the repository owner's accounts and tokens; all packaging configuration and automation are already included.
@@ -691,6 +706,7 @@ Coverage includes canonicalisation/seeds/config/locale key parity, TUI responsiv
 ## Third-party data and licences
 
 - **OSINT Framework**: <https://osintframework.com/>, upstream `lockfale/OSINT-Framework` (MIT). Snapshot: 33 categories, 1,170 tools; details in [`data/README.md`](data/README.md).
+- **Offline phone data**: `data/phone_countries.yaml` is compiled from public ITU-T E.164 country calling codes, Chinese mobile allocation prefixes and major-city landline area codes (205 primary calling codes, 55 mobile prefixes, 40 city codes) for local metadata parsing only.
 - **Sherlock**: <https://github.com/sherlock-project/sherlock> (MIT). `data/sites.json` is the 2026-12-20 snapshot of 481 sites; `data/platforms.yaml` adds the manual-gated Facebook rule and 10 Chinese platform declarations on top.
 - Public APIs and sites (GitHub, GitLab, Gitee, Bilibili, Weibo, crt.sh, Wayback Machine, RDAP, ipwho.is, ipinfo.io, HackerTarget, Gravatar, Have I Been Pwned, AlienVault OTX, npm, crates.io, Docker Hub, etc.) belong to their respective owners; respect their terms and rate limits.
 - HongLing itself is released under the MIT licence, see [`LICENSE.txt`](LICENSE.txt).

@@ -6,7 +6,7 @@ module HongLing
     #
     # 设计原则：
     # * 只有 FOUND 结果会生成或扩展实体；GATED_MANUAL 只是人工入口，不能污染已确认图谱；
-    # * 节点类型严格限定为 Username、Profile、Domain、Subdomain、IP、ASN、Repo、Org；
+    # * 节点类型严格限定为 Username、Profile、Domain、Subdomain、IP、ASN、Repo、Org、Phone；
     #   边类型限定为 HAS_PROFILE、RESOLVES_TO、HOSTED_IN、MENTIONS、RELATED_TO，具体语义放在 label；
     # * 同一跨平台用户名形成以 Username 为中心的 HAS_PROFILE 星形结构，档案的博客、公司、
     #   Twitter、公开邮箱与 Gravatar 关联账号会进一步连接到 Domain、Org、Username 或其它 Profile，
@@ -40,6 +40,7 @@ module HongLing
         if @seed.asn
           @seed_asn_id = ensure_asn!(@seed.asn, label: @seed.asn)
         end
+        ensure_phone!(@seed.phone, seed: true) if @seed.phone
       end
 
       # 由免费邮箱推导出的域名（例如 gmail.com）不建立种子 Domain 节点，避免把邮件服务商误当成调查对象资产。
@@ -61,6 +62,7 @@ module HongLing
         when "ip_network" then add_ip_network(result)
         when "ip_asn" then add_ip_asn(result)
         when "asn" then add_asn(result)
+        when "phone_info" then add_phone_info(result)
         when "breach", "email_format", "manual", "discovery", "other"
           # 声明式收集器可能直接产出带 profile_url 的用户名发现，这里仍然按档案连接。
           add_profile(result) if result.target_type == "username" && !result.profile_url.to_s.empty? && !result.platform.to_s.empty?
@@ -467,6 +469,20 @@ module HongLing
         @graph.add_edge(src: aid, dst: oid, type: "RELATED_TO", label: "registered_org", confidence: 0.85, evidence: { "source" => result.source }) if oid
       end
 
+      # 电话号码节点保存离线解析出的国家、运营商、城市与号码类型；同一 E.164 会合并种子节点属性。
+      def add_phone_info(result)
+        evidence = result.evidence || {}
+        e164 = (evidence["e164"] || result.target_value).to_s
+        return if e164.empty?
+
+        attributes = evidence.slice(
+          "e164", "valid", "country_code", "dial", "iso2", "country", "country_zh",
+          "national_number", "international_format", "line_type", "line_type_zh",
+          "carrier", "carrier_zh", "carrier_code", "mobile_prefix", "area_code", "city", "city_zh"
+        ).compact
+        ensure_phone!(e164, attributes: attributes.merge("source" => result.source, "category" => result.category))
+      end
+
       def ensure_username!(handle, seed_label: nil)
         text = handle.to_s.strip
         id = "username:#{text.downcase}"
@@ -516,6 +532,15 @@ module HongLing
         attributes["country"] = country if country && !country.to_s.empty?
         attributes["seed"] = true if @seed.asn && text == @seed.asn
         @graph.add_node(id: id, type: "ASN", label: label.to_s.empty? ? text : label, attributes: attributes)
+        id
+      end
+
+      def ensure_phone!(number, label: nil, seed: false, attributes: {})
+        normalized = Services::Canonicalizer.phone(number) || number.to_s
+        id = "phone:#{normalized}"
+        attrs = { "e164" => normalized }.merge(attributes)
+        attrs["seed"] = true if seed || (@seed.phone && normalized == @seed.phone)
+        @graph.add_node(id: id, type: "Phone", label: label.to_s.empty? ? normalized : label, attributes: attrs)
         id
       end
 

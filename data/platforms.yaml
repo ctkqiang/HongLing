@@ -57,6 +57,7 @@ platforms:
     uid_profile: https://weibo.com/u/{uid}
     probe_uid: https://m.weibo.cn/api/container/getIndex?type=uid&value={uid}
     search: https://s.weibo.com/user?q={q}
+    recent_posts: https://m.weibo.cn/api/container/getIndex?type=uid&value={uid}&containerid=107603{uid}
   markers:
     visitor:
     - Sina Visitor System
@@ -215,6 +216,7 @@ platforms:
     api_card: https://api.bilibili.com/x/web-interface/card?mid={uid}&photo=false
     api_search: https://api.bilibili.com/x/web-interface/search/type?search_type=bili_user&keyword={query}
     search: https://search.bilibili.com/upuser?keyword={query}
+    recent_posts: https://api.bilibili.com/x/space/arc/search?mid={uid}&ps=5&pn=1&order=pubdate
   api:
     not_found_codes:
     - -404

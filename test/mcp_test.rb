@@ -122,7 +122,7 @@ class McpServerTest < Minitest::Test
       scan_tool = tools.first
       assert_equal true, scan_tool.dig("annotations", "openWorldHint")
       assert_equal false, scan_tool.dig("annotations", "readOnlyHint")
-      assert_equal %w[username domain_dns ip_infra archives public_code email_metadata], scan_tool.dig("inputSchema", "properties", "categories", "items", "enum")
+      assert_equal %w[username domain_dns ip_infra archives public_code email_metadata phone_metadata], scan_tool.dig("inputSchema", "properties", "categories", "items", "enum")
 
       resources = responses[1].dig("result", "resources").map { |resource| resource["uri"] }
       assert_equal ["hongling://guide", "hongling://config", "hongling://sites/cn", "hongling://catalog/categories"], resources
@@ -197,7 +197,7 @@ class McpServerTest < Minitest::Test
       assert_operator global.dig("stats", "total"), :==, 482
 
       collectors = tool_payload(responses[5])
-      assert_equal 27, collectors["count"]
+      assert_equal 28, collectors["count"]
       assert_equal 482, collectors["social_sites"]
       assert_equal 10, collectors["platform_handlers_count"]
       domain = tool_payload(responses[6])

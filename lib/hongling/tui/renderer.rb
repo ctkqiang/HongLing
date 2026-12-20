@@ -81,7 +81,7 @@ module HongLing
       }.freeze
       NODE_COLORS = {
         "Username" => GOLD, "Profile" => CYAN, "Domain" => "#34D399", "Subdomain" => BLUE,
-        "IP" => VIOLET, "ASN" => ORANGE, "Repo" => "#A3E635", "Org" => PINK
+        "IP" => VIOLET, "ASN" => ORANGE, "Repo" => "#A3E635", "Org" => PINK, "Phone" => RED
       }.freeze
 
       attr_reader :model, :cols, :rows
@@ -1113,12 +1113,29 @@ module HongLing
         end
 
         evidence = result.evidence || {}
-        unless evidence.empty?
+        unless evidence.empty? || (evidence.keys - ["recent_posts"]).empty?
           lines << ""
           lines << sgr(t("tui.results.evidence"), fg: GOLD, bold: true)
-          evidence.keys.sort.first(18).each do |key|
+          evidence.keys.reject { |key| key.to_s == "recent_posts" }.sort.first(18).each do |key|
             value = format_evidence(evidence[key])
             lines << fit("#{sgr(key, fg: MUTED)}: #{sgr(value, fg: TEXT)}", width)
+          end
+        end
+
+        posts = recent_posts_for(result)
+        unless posts.empty?
+          lines << ""
+          lines << sgr(t("tui.results.recent_posts", count: posts.length), fg: GOLD, bold: true)
+          posts.each do |post|
+            published = post["published_at"].to_s[0, 10]
+            title = post["title"].to_s.empty? ? post["summary"].to_s : post["title"].to_s
+            lines << fit("#{sgr('•', fg: RED, bold: true)} #{sgr(published, fg: MUTED)} #{sgr(title, fg: TEXT)}", width)
+            summary = post["summary"].to_s
+            if !summary.empty? && summary != title
+              wrap_text(summary, [width - 2, 10].max).first(2).each { |part| lines << fit("  #{sgr(part, fg: MUTED)}", width) }
+            end
+            post_url = post["url"].to_s
+            lines << fit("  #{sgr(post_url, fg: CYAN)}", width) unless post_url.empty?
           end
         end
 
@@ -1146,6 +1163,10 @@ module HongLing
           end
         end
         lines
+      end
+
+      def recent_posts_for(result)
+        Services::RecentPosts.for_result(result)
       end
 
       def format_evidence(value)

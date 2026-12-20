@@ -81,9 +81,9 @@ printf '%s\n' \
 
 | 工具 | 作用 | 关键参数 | 只读 |
 | --- | --- | --- | --- |
-| `hongling_scan` | 运行一次严格被动的完整流水线，返回压缩后的摘要、FOUND / GATED_MANUAL /（可选 NOT_FOUND）发现、错误、身份聚类、图谱统计与可选报告文件 | `username` / `domain` / `email` / `org` / `asn`、`categories`、`platform_handlers`、`global_platforms`、`sites`、`offline`、`refresh`、`write_reports`、`formats`、`max_findings`、`offset`、`include_not_found`、范围覆盖 `allow_*/deny_*` | 否（会访问公开来源并写缓存） |
+| `hongling_scan` | 运行一次严格被动的完整流水线，返回压缩后的摘要、FOUND / GATED_MANUAL /（可选 NOT_FOUND）发现（含 `recent_posts` 最近 5 条公开动态）、错误、身份聚类、图谱统计与可选报告文件；`phone` 种子离线解析为 E.164、国家/地区、运营商/城市与人工搜索链接 | `username` / `domain` / `email` / `phone` / `org` / `asn`、`categories`（含 `phone_metadata`）、`platform_handlers`、`global_platforms`、`sites`、`offline`、`refresh`、`write_reports`、`formats`、`max_findings`、`offset`、`include_not_found`、范围覆盖 `allow_*/deny_*` | 否（会访问公开来源并写缓存） |
 | `hongling_history` | 读取 SQLite 历史运行：`action=list` 列表、`show`（默认最新）返回摘要/发现/关联/图谱统计、`diff` 对比上一运行或指定 `base_run_id` | `action`、`run_id`、`base_run_id`、`limit`、`max_findings`、`offset`、`include_not_found` | 是 |
-| `hongling_graph` | 查看某次运行的实体-关系图：`summary` 统计与高置信度关联、`json` 受限节点/边列表、`dot` Graphviz 源码 | `run_id`、`format`、`max_nodes`、`max_edges` | 是 |
+| `hongling_graph` | 查看某次运行的实体-关系图（节点含 Username / Profile / Domain / Subdomain / IP / ASN / Repo / Org / Phone）：`summary` 统计与高置信度关联、`json` 受限节点/边列表、`dot` Graphviz 源码 | `run_id`、`format`、`max_nodes`、`max_edges` | 是 |
 | `hongling_sites` | 查看 `platforms.yaml` 平台清单：482 个全球平台规则（481 个公开档案站点 + 人工核验的 Facebook）与已启用的中国/自定义平台处理器（默认 10 个内置 + 用户新增条目） | `scope`（`all/global/cn`）、`search`、`limit`、`include_nsfw` | 是 |
 | `hongling_catalog` | 离线浏览 OSINT Framework 快照（33 个分类、1,170 个工具） | `action`（`list/show/search`）、`query`、`limit`、`include_deprecated` | 是 |
 | `hongling_collectors` | 列出全部已注册收集器（内置、中国平台、声明式） | `category`（可选） | 是 |
@@ -94,7 +94,7 @@ printf '%s\n' \
 
 平台清单来自统一的 `data/platforms.yaml`，并与用户配置目录下的 `platforms.yaml`（或 `config.yaml` 的 `platforms_file`）按 `id` 深度合并。用户可以在其中调整任意平台的 `url`、`search_url`、`dorks` 或设置 `enabled: false`，也可以新增 `group: global` / `cn_social` / `custom` 的平台；`manual_gated: true` 的全球平台（如 Facebook）在扫描时不会发起 HTTP 请求，而是直接返回带站内搜索链接与 dorks 的 `GATED_MANUAL`。`hongling_sites` 与 `hongling_scan` 会立即使用这些覆盖。
 
-`hongling_scan` 的发现默认只返回前 40 条（`max_findings`，最大 200，可用 `offset` 翻页），优先保持响应适合 LLM 上下文；`errors` 单独最多返回 10 条。返回中的 `guidance` 字段会明确提醒模型：
+`hongling_scan` 的发现默认只返回前 40 条（`max_findings`，最大 200，可用 `offset` 翻页），优先保持响应适合 LLM 上下文；`errors` 单独最多返回 10 条。`phone` 种子只做本地离线解析，不调用任何号码查询接口；已确认的 GitHub / 微博 / 哔哩哔哩 / Hacker News / Reddit 档案会在压缩发现顶层附带最多 5 条 `recent_posts`（`platform`、`type`、`title`、`summary`、`published_at`、`url`），接口失败时省略该字段而不影响主结果。返回中的 `guidance` 字段会明确提醒模型：
 
 - `GATED_MANUAL` 不是已确认账号，只表示被登录墙、验证码/反爬或仅支持链接生成的平台拦截，必须把 `url` 与 `dorks` 交给用户在浏览器里人工核验；
 - 没有登录、破解验证码、使用凭据或抓取微信私域；

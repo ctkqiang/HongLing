@@ -76,9 +76,12 @@ module HongLing
             if code == 1
               user = extract_user(document)
               if user
+                evidence = user.merge("normalized_uid" => ref[:uid], "username_mode" => ref[:mode])
+                posts = recent_posts_for(env, user["uid"] || ref[:uid])
+                evidence["recent_posts"] = posts unless posts.empty?
                 return found_result(
                   target, profile_url: ref[:profile_url], url: ref[:probe_url], confidence: 0.9,
-                  evidence: user.merge("normalized_uid" => ref[:uid], "username_mode" => ref[:mode]), raw_meta: meta
+                  evidence: evidence, raw_meta: meta
                 )
               end
               return gated_manual(
@@ -153,6 +156,19 @@ module HongLing
                           "uid" => ref[:uid].to_s, "search_url" => ref[:search_url],
                           "dork_target" => (ref[:uid] ? "weibo.com/u/#{ref[:uid]}" : "weibo.com"))
           render_dorks(vars)
+        end
+
+        def recent_posts_for(env, uid)
+          uid = uid.to_s
+          return [] unless uid.match?(/\A\d+\z/)
+
+          template = setting("urls", "recent_posts")
+          return [] if template.nil? || template.to_s.empty?
+
+          Services::RecentPosts.weibo(
+            env.http, uid, url_template: template,
+            headers: browser_headers("Accept" => "application/json", "Referer" => "https://m.weibo.cn/")
+          )
         end
       end
     end

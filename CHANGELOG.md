@@ -6,14 +6,16 @@
 
 ### 新增
 
-- 完整的 Ruby 3.2+ 被动式 OSINT 调查流水线：六大一级分类（username、domain_dns、ip_infra、archives、public_code、email_metadata）、并发工作线程池、协作取消与阶段式扩展。
+- 完整的 Ruby 3.2+ 被动式 OSINT 调查流水线：七大一级分类（username、domain_dns、ip_infra、archives、public_code、email_metadata、phone_metadata）、并发工作线程池、协作取消与阶段式扩展。
+- 电话号码离线元数据（中国大陆 + 国际）：新增 `--phone` 种子、`Services::PhoneNumber`、`data/phone_countries.yaml`（205 个国际主区号、55 个中国大陆手机号段与 40 个主要城市座机区号）与 `phone_metadata` / `phone_intel` 收集器；支持手机号多种写法归一化为 `+86` E.164 并识别移动/联通/电信/广电/虚拟运营商，支持城市区号座机与国际 E.164 号码解析国家/地区、ISO2、号码类型、区号/城市，生成百度/Bing/搜狗/Google、WhatsApp、Truecaller 被动人工搜索链接。全程不发网络请求，不查询机主身份；OSINT Framework `Telephone Numbers` 分类自动映射为下一步线索；图谱新增 `Phone` 节点并在 TUI/JSON/DOT/CLI 中展示。
+- 社交媒体最近 5 条公开动态：新增 `Services::RecentPosts`，对已确认的 GitHub（公开事件）、微博（公开时间线卡片）、哔哩哔哩（公开投稿列表）、Hacker News（Algolia 公开搜索）与 Reddit（公开 submitted JSON）档案补充最多 5 条动态到 `evidence.recent_posts`（标题、摘要、发布时间、链接与公开计数）。TUI 结果详情、Markdown/终端报告、MCP 压缩发现同步展示；接口失败、限流、风控或离线缓存缺失时静默跳过，不影响主结果。`--categories`、TUI 分类芯片、扫描表单、行式向导、声明式收集器（`phone` 输入与 `{{phone}}` 占位符）与 MCP 参数/分类枚举均同步支持电话号码与 `phone_metadata`。
 - 兼容 Sherlock 的全球平台规则加载器与并发检查引擎：读取 `data/platforms.yaml` 中的 482 个全球规则（481 个 Sherlock 兼容站点 + `manual_gated` 的 Facebook）、三种判定方式、POST/JSON 请求体、HEAD 回退 GET、`{?}` 分隔符与 `{username}` 占位符展开、WAF/登录墙降级为 `GATED_MANUAL`。
 - 统一平台清单 `data/platforms.yaml`：全球平台、中国平台与自定义平台的 URL 模板、`search_url`、dorks、判定类型、门禁/不存在/资料标记、显示名与说明全部声明化（492 个条目 = 482 个全球规则 + 10 个中国平台处理器）。用户可在配置目录放置 `platforms.yaml`（或设置 `platforms_file` / `--platforms-file`）按 `id` 深度合并覆盖、用 `enabled: false` 停用、追加 `group: global` 站点或 `cn_social`/`custom` 平台；无专用 handler 的新平台由 `GenericPlatform` 按 `link_only` / `web_probe` / `api_json` 策略执行。Facebook 声明为 `manual_gated`，扫描时不发起任何 HTTP 请求，直接返回带站内搜索链接（`https://www.facebook.com/search/people/?q=...`）与 dorks 的 `GATED_MANUAL`。`data/sites.json` 保留为维护者脚本 `tools/build_platforms_yaml.rb` 使用的上游快照，运行时不再读取。
 - 中国平台模块：微博（UID 归一化与访客墙识别）、微信（仅生成搜狗微信链接，不抓取私域账号）、小红书（24 位 ID 映射与登录墙识别）、抖音（sec_uid/UID 映射与网页门禁）、哔哩哔哩（公开 card/搜索 API）、知乎、百度贴吧、掘金、CSDN、Gitee；所有平台元数据、URL、搜索链接、标记与 dork 模板均来自 `platforms.yaml`。
 - 声明式 YAML/JSON 收集器加载器，无需重新编译即可新增公开 API 查询。
 - 内置 OSINT Framework 快照（33 个分类、1,170 个工具）与离线目录浏览、报告下一步线索推荐。
 - SQLite 溯源工作区：运行、结果、跨运行观测（first_seen/last_seen）、实体关系图、原始 HTTP 响应缓存。
-- 实体-关系关联引擎：8 种节点、5 种关系边、身份聚类与高置信度跨实体线索（个人网站、公司、Twitter、公开邮箱、Gravatar 关联账号、仓库首页与描述等）。
+- 实体-关系关联引擎：9 种节点（含 `Phone`）、5 种关系边、身份聚类与高置信度跨实体线索（个人网站、公司、Twitter、公开邮箱、Gravatar 关联账号、仓库首页与描述等）。
 - 运行差异对比：全新发现、`GATED_MANUAL → FOUND` 升级、降级或消失。
 - 报告导出：JSON（`hongling.report.v1`）、CSV、双语 Markdown 简报、终端分组摘要。
 - 双语 CLI：`init`、`scan`、`tui`、`sites`、`catalog`、`history`、`graph`、`collectors`、`config`、`db`、`doctor`；首次交互运行询问中文/English 并持久化，后续界面自动沿用。
@@ -21,7 +23,7 @@
 - MCP（Model Context Protocol）stdio 服务器：`hongling mcp` 或独立入口 `mcp/server.rb`，零额外依赖，提供 8 个工具（扫描、历史、差异、图谱、站点清单、OSINT Framework 目录、收集器、自检、配置）、7 个资源（双语操作指南、配置、中国平台、目录分类、运行摘要/图谱/Markdown 模板）与 3 个提示词（调查规划、人工核验整理、运行差异解读）；协议版本 2025-06-18 并兼容 2025-03-26 / 2024-11-05，返回 `structuredContent` 与 `guidance` 约束模型正确区分 FOUND 与 GATED_MANUAL，不暴露任意 shell/SQL/文件工具。`mcp/` 目录包含中英文接入文档与 Claude Desktop / Cursor / VS Code 配置示例。
 - 行动安全：按主机令牌桶限速、指数退避与 Retry-After、HTTP/HTTPS/SOCKS5 代理、响应正文截断、离线模式只读缓存、范围守卫允许/拒绝列表与默认排除的第三方 SaaS 根域。
 - 跨平台分发材料：gem 构建、Homebrew 公式、Debian 打包脚本、Chocolatey 包定义、Termux 安装脚本、GitHub Actions CI 与发布工作流。
-- TUI 六边形关联图谱：Graph 页上方以 `⬢`（中心/选中）与 `⬡`（外环节点）绘制警方情报板风格的终端关系图，中心取调查用户名种子，外环按实体类型优先级最多展示 6 个代表性节点（Domain / Org / Repo / Profile / Subdomain / IP / ASN / Username），用 `─ │ ╱ ╲` 连线并按类型着色、青色高亮当前节点关系；`↑↓`/`j k`/`Home`/`End` 切换选中节点，`PgUp/PgDn` 滚动详情；下方左侧保留身份聚类与高置信度跨实体线索，右侧显示选中节点类型、ID、属性与逐条关联关系（含置信度）。
+- TUI 六边形关联图谱：Graph 页上方以 `⬢`（中心/选中）与 `⬡`（外环节点）绘制警方情报板风格的终端关系图，中心取调查用户名种子，外环按实体类型优先级最多展示 6 个代表性节点（Domain / Org / Repo / Profile / Subdomain / IP / ASN / Username / Phone），用 `─ │ ╱ ╲` 连线并按类型着色、青色高亮当前节点关系；`↑↓`/`j k`/`Home`/`End` 切换选中节点，`PgUp/PgDn` 滚动详情；下方左侧保留身份聚类与高置信度跨实体线索，右侧显示选中节点类型、ID、属性与逐条关联关系（含置信度）。
 - TUI 视觉主题刷新：近黑背景与高对比红/象牙白配色、方角面板与红色 `▸` 标题定位符、条码式品牌栏与红色分段强调线、`▰`/`▱` 进度条与置信度条、深红选中行与页脚红色定位条；CLI 面板同步改用方角边框，并重新生成全部中英文 TUI 截图。
 
 - Makefile 提供 `make install`（构建并安装 gem 到当前 Ruby 环境，`make install-gem` 作为兼容别名）并写入中英文安装文档；Carbon 风格 TUI 截图生成工具与中英文完整技术文档。
@@ -34,7 +36,7 @@
 - Windows 测试兼容：CLI 首次运行测试不再在 Windows 上断言 POSIX 的 `0600` 权限位（`File.chmod` 在 Windows 只映射只读标志）；HTTP 客户端测试改为轮询本地 WEBrick 端口就绪而不是固定 `sleep 0.05`；`Config#save!` 在 Windows rename 失败时回退为先删除目标再重命名。
 - 修复 SQLite 连接泄漏：`Store::Workspace#open` 改为幂等，避免 `Commands::Base#workspace` 首次访问已打开连接后调用方再次 `workspace.open` 覆盖并泄漏旧连接；行式控制台退出时在 `ensure` 中关闭 `menu_status_lines` 打开的工作区；TUI 中文帧测试关闭第二个工作区。此前在 Windows 上这些未关闭的 SQLite 句柄会导致临时目录清理报 `Errno::EACCES`。CI 另增加失败注解步骤（`tools/ci_annotate.rb`），把 Minitest 失败直接显示在 Actions 运行页面。
 
-- TUI 扫描表单输入框（用户名/账号、域名、邮箱、机构、ASN）在编辑时改为渲染实时的 `edit_buffer` 而不是已提交的 `form_inputs`，修复打字时输入框仍显示占位符/旧值、用户看不到输入内容的问题；`edit_visible` 现在按终端显示宽度（CJK 宽字符占 2 列）计算可视窗口，长输入向左滚动并始终保留金色光标，新增编辑中实时显示、中文输入与长用户名尾部可见的 TUI 测试。
+- TUI 扫描表单输入框（用户名/账号、域名、邮箱、电话号码、机构、ASN）在编辑时改为渲染实时的 `edit_buffer` 而不是已提交的 `form_inputs`，修复打字时输入框仍显示占位符/旧值、用户看不到输入内容的问题；`edit_visible` 现在按终端显示宽度（CJK 宽字符占 2 列）计算可视窗口，长输入向左滚动并始终保留金色光标，新增编辑中实时显示、中文输入与长用户名尾部可见的 TUI 测试。
 
 - TUI 扫描与进度界面可读性重做：扫描表单的可选种子字段标注“（可选）”并使用“例如 …”占位符，避免把 example.com 等示例误认为真实输入；扫描进行中左侧改为“本次调查”摘要，只显示真实目标、已选分类、平台范围与实时/离线模式；右侧进度条改为金色并显示百分比，进度/结果状态计数按界面语言本地化（已找到 / 待人工核验 / 未找到 / 错误 / 已跳过），实时发现流精简为“站点名 · 状态”；顶部统计与页签宽度修正，中文界面不再混用 `global / CN / tools`。重新生成全部 TUI 截图，并增加中文扫描进度本地化测试。
 

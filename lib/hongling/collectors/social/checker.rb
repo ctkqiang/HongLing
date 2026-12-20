@@ -229,15 +229,18 @@ module HongLing
           verdict = evaluate(response)
           case verdict
           when :found
+            evidence = {
+              "http_status" => response.status.to_i, "final_url" => response.final_url.to_s,
+              "error_type" => @site.error_types.join("+"), "method" => method,
+              "requested_username" => handle, "variant_of" => (handle == base_handle ? nil : base_handle),
+              "delimiter" => delimiter
+            }.compact
+            posts = recent_posts_for(env, handle)
+            evidence["recent_posts"] = posts unless posts.empty?
             result = build_result(
               target, status: "FOUND", kind: "profile", title: @site.name, target_value: handle, url: probe_url,
               profile_url: profile_url, confidence: (@site.error_types.include?("response_url") ? 0.8 : 0.85),
-              evidence: {
-                "http_status" => response.status.to_i, "final_url" => response.final_url.to_s,
-                "error_type" => @site.error_types.join("+"), "method" => method,
-                "requested_username" => handle, "variant_of" => (handle == base_handle ? nil : base_handle),
-                "delimiter" => delimiter
-              }.compact, tags: tags, raw_meta: meta
+              evidence: evidence, tags: tags, raw_meta: meta
             )
             emit.call(result)
             { state: :found, result: result }
@@ -293,6 +296,18 @@ module HongLing
               "variant_of" => (handle == base_handle ? nil : base_handle)
             }.compact, dorks: site_dorks, tags: tags, raw_meta: meta
           )
+        end
+
+        # 对 Hacker News / Reddit 的已确认档案补充最近 5 条公开动态；其他站点返回空数组。
+        def recent_posts_for(env, handle)
+          case @site.name.to_s.downcase
+          when "hacker news"
+            Services::RecentPosts.hacker_news(env.http, handle, headers: BROWSER_HEADERS)
+          when "reddit"
+            Services::RecentPosts.reddit(env.http, handle, headers: BROWSER_HEADERS)
+          else
+            []
+          end
         end
 
         # 把站点声明的多种 errorType 求值合并：任一类型判定“不存在”即不存在；

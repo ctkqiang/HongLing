@@ -55,7 +55,7 @@ class DeclarativeCollectorTest < Minitest::Test
 
       errors = []
       errors << build_collector(dir, "name: bad\ncategory: unknown\ninputs: [username]\nurl: https://x.test\n", filename: "bad1.yaml") rescue errors << $!
-      errors << build_collector(dir, "name: bad\ncategory: public_code\ninputs: [phone]\nurl: https://x.test\n", filename: "bad2.yaml") rescue errors << $!
+      errors << build_collector(dir, "name: bad\ncategory: public_code\ninputs: [mac]\nurl: https://x.test\n", filename: "bad2.yaml") rescue errors << $!
       errors << build_collector(dir, "name: bad\ncategory: public_code\npassive: false\ninputs: [username]\nurl: https://x.test\n", filename: "bad3.yaml") rescue errors << $!
       errors << build_collector(dir, "name: bad\ncategory: public_code\nmethod: POST\ninputs: [username]\nurl: https://x.test\n", filename: "bad4.yaml") rescue errors << $!
       assert_equal 4, errors.count { |error| error.is_a?(HongLing::ManifestError) }

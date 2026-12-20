@@ -62,6 +62,7 @@ module HongLing
         CnSocial.platforms(config: config, env: env).each { |platform| registry.register(platform) }
 
         [
+          PhoneMetadata::Intel.new,
           DomainDns::Rdap.new, DomainDns::DnsRecords.new, DomainDns::CrtSh.new, DomainDns::HostSearch.new,
           IpInfra::IpInfra.new, Archives::Wayback.new,
           PublicCode::Github.new, PublicCode::Gitlab.new, PublicCode::GiteeRepos.new, PublicCode::Npm.new,

@@ -7,7 +7,7 @@ module HongLing
     # 实体与关系组成的调查图谱。节点类型与边类型在项目规范中是封闭集合，
     # 具体语义（例如“github 档案”“MX 记录”）放在 label 与 attributes 中，避免图谱模式随平台膨胀。
     class Graph
-      NODE_TYPES = %w[Username Profile Domain Subdomain IP ASN Repo Org].freeze
+      NODE_TYPES = %w[Username Profile Domain Subdomain IP ASN Repo Org Phone].freeze
       EDGE_TYPES = %w[HAS_PROFILE RESOLVES_TO HOSTED_IN MENTIONS RELATED_TO].freeze
 
       Node = Struct.new(:id, :type, :label, :attributes, keyword_init: true) do
@@ -137,7 +137,8 @@ module HongLing
       def to_dot
         colors = {
           "Username" => "#ff4d6d", "Profile" => "#ffc857", "Domain" => "#5eead4", "Subdomain" => "#7dd3fc",
-          "IP" => "#c084fc", "ASN" => "#f97316", "Repo" => "#a3e635", "Org" => "#f472b6"
+          "IP" => "#c084fc", "ASN" => "#f97316", "Repo" => "#a3e635", "Org" => "#f472b6",
+          "Phone" => "#fb7185"
         }
         lines = ["digraph hongling {", "  rankdir=LR;", "  graph [bgcolor=\"#0b0e14\", fontname=\"Helvetica\", fontcolor=\"#e6edf3\"];",
                  "  node [shape=box, style=\"rounded,filled\", fontname=\"Helvetica\", fontsize=10, color=\"#2a3348\", fontcolor=\"#0b0e14\"];",

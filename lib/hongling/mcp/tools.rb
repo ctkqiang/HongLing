@@ -24,8 +24,9 @@ module HongLing
         {
           "name" => "hongling_scan",
           "title" => "HongLing passive OSINT scan",
-          "description" => "Run a strictly passive HongLing (红绫) OSINT investigation for username, domain, email, organisation or ASN seeds. " \
-                           "Combines OSINT Framework categories (domain/DNS, IP/ASN, archives, public code, email metadata), the unified platforms.yaml manifest (482 global platform rules including manual-gated Facebook, plus 10 China platform handlers and any user-added platforms). " \
+          "description" => "Run a strictly passive HongLing (红绫) OSINT investigation for username, domain, email, phone, organisation or ASN seeds. " \
+                           "Combines OSINT Framework categories (domain/DNS, IP/ASN, archives, public code, email metadata, phone metadata), the unified platforms.yaml manifest (482 global platform rules including manual-gated Facebook, plus 10 China platform handlers and any user-added platforms). " \
+                           "Phone seeds are parsed offline into E.164, country, Chinese carrier/city and manual lookup links. Confirmed social profiles may include recent_posts (latest 5 public posts with title, date, url and summary). " \
                            "Returns a compact summary, FOUND/GATED_MANUAL findings, errors, identity clusters, graph statistics and optional report paths. " \
                            "GATED_MANUAL means a login wall, anti-bot gate or link-only platform: never present it as a confirmed finding; give the user the manual links. " \
                            "This tool only queries public sources, DNS, CT logs and archives; it never logs in, solves CAPTCHAs, uses credentials or bypasses access controls.",
@@ -35,11 +36,12 @@ module HongLing
               "username" => { "type" => "string", "description" => "Username / handle seed (leading @ is stripped; {?} expands to _ - .)." },
               "domain" => { "type" => "string", "description" => "Domain seed, e.g. example.com." },
               "email" => { "type" => "string", "description" => "Email seed; a corporate domain is derived for domain/email stages (free-mail domains are not expanded)." },
+              "phone" => { "type" => "string", "description" => "Phone seed in E.164 or local Chinese format (e.g. +8613800138000, 13800138000, 010-12345678); parsed offline into country, carrier/city and lookup links." },
               "org" => { "type" => "string", "description" => "Organisation seed, e.g. for the GitHub organisation profile." },
               "asn" => { "type" => "string", "description" => "ASN seed, e.g. AS15169 or 15169." },
               "categories" => {
                 "type" => "array", "items" => { "type" => "string", "enum" => CATEGORY_ENUM },
-                "description" => "Subset of stages to run. Omit to run all six categories. Smaller subsets finish faster."
+                "description" => "Subset of stages to run. Omit to run all seven categories. Smaller subsets finish faster."
               },
               "platform_handlers" => { "type" => "boolean", "description" => "Enable platform handlers (weibo, wechat, xiaohongshu, douyin, bilibili, zhihu, tieba, juejin, csdn, gitee, plus custom platforms). Defaults to config." },
               "global_platforms" => { "type" => "boolean", "description" => "Enable global platform checks from platforms.yaml (hundreds of HTTP requests). Defaults to config." },
@@ -94,7 +96,7 @@ module HongLing
         {
           "name" => "hongling_graph",
           "title" => "HongLing entity graph",
-          "description" => "Inspect the stored entity-edge graph for a run. Nodes: Username, Profile, Domain, Subdomain, IP, ASN, Repo, Org. Edges: HAS_PROFILE, RESOLVES_TO, HOSTED_IN, MENTIONS, RELATED_TO. format=summary returns counts, identity clusters and high-confidence cross-links; format=json returns bounded node/edge lists; format=dot returns Graphviz DOT. Read-only.",
+          "description" => "Inspect the stored entity-edge graph for a run. Nodes: Username, Profile, Domain, Subdomain, IP, ASN, Repo, Org, Phone. Edges: HAS_PROFILE, RESOLVES_TO, HOSTED_IN, MENTIONS, RELATED_TO. format=summary returns counts, identity clusters and high-confidence cross-links; format=json returns bounded node/edge lists; format=dot returns Graphviz DOT. Read-only.",
           "inputSchema" => {
             "type" => "object",
             "properties" => {
@@ -308,9 +310,10 @@ module HongLing
         lang = current_lang(config)
         seed = Models::Seed.new(
           username: string_arg(args, "username"), domain: string_arg(args, "domain"),
-          email: string_arg(args, "email"), org: string_arg(args, "org"), asn: string_arg(args, "asn")
+          email: string_arg(args, "email"), phone: string_arg(args, "phone"),
+          org: string_arg(args, "org"), asn: string_arg(args, "asn")
         )
-        raise ArgumentError, "Provide at least one seed: username, domain, email, org or asn." if seed.empty?
+        raise ArgumentError, "Provide at least one seed: username, domain, email, phone, org or asn." if seed.empty?
 
         categories_input = list_arg(args, "categories")
         categories = categories_input.nil? || categories_input.empty? ? ["all"] : categories_input
@@ -763,13 +766,22 @@ module HongLing
           compact["dorks"] = result.dorks.first(6).map { |dork| { "label" => dork["label"], "url" => dork["url"] } }
           compact["dorks_total"] = result.dorks.length
         end
+        posts = Services::RecentPosts.for_result(result)
+        unless posts.empty?
+          compact["recent_posts"] = posts.map do |post|
+            {
+              "platform" => post["platform"], "type" => post["type"], "title" => post["title"],
+              "summary" => post["summary"], "published_at" => post["published_at"], "url" => post["url"]
+            }.compact
+          end
+        end
         compact.compact
       end
 
       def compact_evidence(evidence)
         (evidence || {}).each_with_object({}) do |(key, value), out|
           next if value.nil? || value == "" || value == [] || value == {}
-          next if %w[raw_html body html].include?(key.to_s)
+          next if %w[raw_html body html recent_posts].include?(key.to_s)
 
           text = case value
                  when Hash, Array then JSON.generate(value)

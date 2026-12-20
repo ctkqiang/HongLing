@@ -211,6 +211,8 @@ module HongLing
           { type: :domain, value: seed.domain }
         when :email
           seed.email ? { type: :email, value: seed.email } : nil
+        when :phone
+          seed.phone ? { type: :phone, value: seed.phone } : nil
         when :org
           seed.org ? { type: :org, value: seed.org } : nil
         when :asn

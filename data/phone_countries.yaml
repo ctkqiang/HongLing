@@ -1,0 +1,1168 @@
+# 离线电话号码元数据（国际区号、中国手机号段运营商、中国主要城市区号）。
+# 用于被动解析 E.164 号码的国家/地区、号码类型、中国运营商与归属城市，不访问任何外部接口。
+# 国际区号来自 ITU-T E.164 国家/地区代码的离线快照；共享区号只记录一个主标签。
+version: 1
+source: ITU-T E.164 country calling codes + Chinese mobile number allocation ranges (public reference)
+countries:
+- dial: '1'
+  iso2: US
+  name_en: United States / Canada (NANP)
+  name_zh: 美国 / 加拿大（北美编号计划）
+- dial: '7'
+  iso2: RU
+  name_en: Russia / Kazakhstan
+  name_zh: 俄罗斯 / 哈萨克斯坦
+- dial: '20'
+  iso2: EG
+  name_en: Egypt
+  name_zh: 埃及
+- dial: '27'
+  iso2: ZA
+  name_en: South Africa
+  name_zh: 南非
+- dial: '30'
+  iso2: GR
+  name_en: Greece
+  name_zh: 希腊
+- dial: '31'
+  iso2: NL
+  name_en: Netherlands
+  name_zh: 荷兰
+- dial: '32'
+  iso2: BE
+  name_en: Belgium
+  name_zh: 比利时
+- dial: '33'
+  iso2: FR
+  name_en: France
+  name_zh: 法国
+- dial: '34'
+  iso2: ES
+  name_en: Spain
+  name_zh: 西班牙
+- dial: '36'
+  iso2: HU
+  name_en: Hungary
+  name_zh: 匈牙利
+- dial: '39'
+  iso2: IT
+  name_en: Italy / Vatican
+  name_zh: 意大利 / 梵蒂冈
+- dial: '40'
+  iso2: RO
+  name_en: Romania
+  name_zh: 罗马尼亚
+- dial: '41'
+  iso2: CH
+  name_en: Switzerland
+  name_zh: 瑞士
+- dial: '43'
+  iso2: AT
+  name_en: Austria
+  name_zh: 奥地利
+- dial: '44'
+  iso2: GB
+  name_en: United Kingdom
+  name_zh: 英国
+- dial: '45'
+  iso2: DK
+  name_en: Denmark
+  name_zh: 丹麦
+- dial: '46'
+  iso2: SE
+  name_en: Sweden
+  name_zh: 瑞典
+- dial: '47'
+  iso2: 'NO'
+  name_en: Norway
+  name_zh: 挪威
+- dial: '48'
+  iso2: PL
+  name_en: Poland
+  name_zh: 波兰
+- dial: '49'
+  iso2: DE
+  name_en: Germany
+  name_zh: 德国
+- dial: '51'
+  iso2: PE
+  name_en: Peru
+  name_zh: 秘鲁
+- dial: '52'
+  iso2: MX
+  name_en: Mexico
+  name_zh: 墨西哥
+- dial: '53'
+  iso2: CU
+  name_en: Cuba
+  name_zh: 古巴
+- dial: '54'
+  iso2: AR
+  name_en: Argentina
+  name_zh: 阿根廷
+- dial: '55'
+  iso2: BR
+  name_en: Brazil
+  name_zh: 巴西
+- dial: '56'
+  iso2: CL
+  name_en: Chile
+  name_zh: 智利
+- dial: '57'
+  iso2: CO
+  name_en: Colombia
+  name_zh: 哥伦比亚
+- dial: '58'
+  iso2: VE
+  name_en: Venezuela
+  name_zh: 委内瑞拉
+- dial: '60'
+  iso2: MY
+  name_en: Malaysia
+  name_zh: 马来西亚
+- dial: '61'
+  iso2: AU
+  name_en: Australia
+  name_zh: 澳大利亚
+- dial: '62'
+  iso2: ID
+  name_en: Indonesia
+  name_zh: 印度尼西亚
+- dial: '63'
+  iso2: PH
+  name_en: Philippines
+  name_zh: 菲律宾
+- dial: '64'
+  iso2: NZ
+  name_en: New Zealand
+  name_zh: 新西兰
+- dial: '65'
+  iso2: SG
+  name_en: Singapore
+  name_zh: 新加坡
+- dial: '66'
+  iso2: TH
+  name_en: Thailand
+  name_zh: 泰国
+- dial: '81'
+  iso2: JP
+  name_en: Japan
+  name_zh: 日本
+- dial: '82'
+  iso2: KR
+  name_en: South Korea
+  name_zh: 韩国
+- dial: '84'
+  iso2: VN
+  name_en: Vietnam
+  name_zh: 越南
+- dial: '86'
+  iso2: CN
+  name_en: China
+  name_zh: 中国
+- dial: '90'
+  iso2: TR
+  name_en: Turkey
+  name_zh: 土耳其
+- dial: '91'
+  iso2: IN
+  name_en: India
+  name_zh: 印度
+- dial: '92'
+  iso2: PK
+  name_en: Pakistan
+  name_zh: 巴基斯坦
+- dial: '93'
+  iso2: AF
+  name_en: Afghanistan
+  name_zh: 阿富汗
+- dial: '94'
+  iso2: LK
+  name_en: Sri Lanka
+  name_zh: 斯里兰卡
+- dial: '95'
+  iso2: MM
+  name_en: Myanmar
+  name_zh: 缅甸
+- dial: '98'
+  iso2: IR
+  name_en: Iran
+  name_zh: 伊朗
+- dial: '211'
+  iso2: SS
+  name_en: South Sudan
+  name_zh: 南苏丹
+- dial: '212'
+  iso2: MA
+  name_en: Morocco
+  name_zh: 摩洛哥
+- dial: '213'
+  iso2: DZ
+  name_en: Algeria
+  name_zh: 阿尔及利亚
+- dial: '216'
+  iso2: TN
+  name_en: Tunisia
+  name_zh: 突尼斯
+- dial: '218'
+  iso2: LY
+  name_en: Libya
+  name_zh: 利比亚
+- dial: '220'
+  iso2: GM
+  name_en: Gambia
+  name_zh: 冈比亚
+- dial: '221'
+  iso2: SN
+  name_en: Senegal
+  name_zh: 塞内加尔
+- dial: '222'
+  iso2: MR
+  name_en: Mauritania
+  name_zh: 毛里塔尼亚
+- dial: '223'
+  iso2: ML
+  name_en: Mali
+  name_zh: 马里
+- dial: '224'
+  iso2: GN
+  name_en: Guinea
+  name_zh: 几内亚
+- dial: '225'
+  iso2: CI
+  name_en: Ivory Coast
+  name_zh: 科特迪瓦
+- dial: '226'
+  iso2: BF
+  name_en: Burkina Faso
+  name_zh: 布基纳法索
+- dial: '227'
+  iso2: NE
+  name_en: Niger
+  name_zh: 尼日尔
+- dial: '228'
+  iso2: TG
+  name_en: Togo
+  name_zh: 多哥
+- dial: '229'
+  iso2: BJ
+  name_en: Benin
+  name_zh: 贝宁
+- dial: '230'
+  iso2: MU
+  name_en: Mauritius
+  name_zh: 毛里求斯
+- dial: '231'
+  iso2: LR
+  name_en: Liberia
+  name_zh: 利比里亚
+- dial: '232'
+  iso2: SL
+  name_en: Sierra Leone
+  name_zh: 塞拉利昂
+- dial: '233'
+  iso2: GH
+  name_en: Ghana
+  name_zh: 加纳
+- dial: '234'
+  iso2: NG
+  name_en: Nigeria
+  name_zh: 尼日利亚
+- dial: '235'
+  iso2: TD
+  name_en: Chad
+  name_zh: 乍得
+- dial: '236'
+  iso2: CF
+  name_en: Central African Republic
+  name_zh: 中非
+- dial: '237'
+  iso2: CM
+  name_en: Cameroon
+  name_zh: 喀麦隆
+- dial: '238'
+  iso2: CV
+  name_en: Cape Verde
+  name_zh: 佛得角
+- dial: '239'
+  iso2: ST
+  name_en: Sao Tome and Principe
+  name_zh: 圣多美和普林西比
+- dial: '240'
+  iso2: GQ
+  name_en: Equatorial Guinea
+  name_zh: 赤道几内亚
+- dial: '241'
+  iso2: GA
+  name_en: Gabon
+  name_zh: 加蓬
+- dial: '242'
+  iso2: CG
+  name_en: Congo
+  name_zh: 刚果
+- dial: '243'
+  iso2: CD
+  name_en: Democratic Republic of the Congo
+  name_zh: 刚果（金）
+- dial: '244'
+  iso2: AO
+  name_en: Angola
+  name_zh: 安哥拉
+- dial: '245'
+  iso2: GW
+  name_en: Guinea-Bissau
+  name_zh: 几内亚比绍
+- dial: '246'
+  iso2: IO
+  name_en: British Indian Ocean Territory
+  name_zh: 英属印度洋领地
+- dial: '248'
+  iso2: SC
+  name_en: Seychelles
+  name_zh: 塞舌尔
+- dial: '249'
+  iso2: SD
+  name_en: Sudan
+  name_zh: 苏丹
+- dial: '250'
+  iso2: RW
+  name_en: Rwanda
+  name_zh: 卢旺达
+- dial: '251'
+  iso2: ET
+  name_en: Ethiopia
+  name_zh: 埃塞俄比亚
+- dial: '252'
+  iso2: SO
+  name_en: Somalia
+  name_zh: 索马里
+- dial: '253'
+  iso2: DJ
+  name_en: Djibouti
+  name_zh: 吉布提
+- dial: '254'
+  iso2: KE
+  name_en: Kenya
+  name_zh: 肯尼亚
+- dial: '255'
+  iso2: TZ
+  name_en: Tanzania
+  name_zh: 坦桑尼亚
+- dial: '256'
+  iso2: UG
+  name_en: Uganda
+  name_zh: 乌干达
+- dial: '257'
+  iso2: BI
+  name_en: Burundi
+  name_zh: 布隆迪
+- dial: '258'
+  iso2: MZ
+  name_en: Mozambique
+  name_zh: 莫桑比克
+- dial: '260'
+  iso2: ZM
+  name_en: Zambia
+  name_zh: 赞比亚
+- dial: '261'
+  iso2: MG
+  name_en: Madagascar
+  name_zh: 马达加斯加
+- dial: '262'
+  iso2: RE
+  name_en: Reunion
+  name_zh: 留尼汪岛
+- dial: '263'
+  iso2: ZW
+  name_en: Zimbabwe
+  name_zh: 津巴布韦
+- dial: '264'
+  iso2: NA
+  name_en: Namibia
+  name_zh: 纳米比亚
+- dial: '265'
+  iso2: MW
+  name_en: Malawi
+  name_zh: 马拉维
+- dial: '266'
+  iso2: LS
+  name_en: Lesotho
+  name_zh: 莱索托
+- dial: '267'
+  iso2: BW
+  name_en: Botswana
+  name_zh: 博茨瓦纳
+- dial: '268'
+  iso2: SZ
+  name_en: Eswatini
+  name_zh: 斯威士兰
+- dial: '269'
+  iso2: KM
+  name_en: Comoros
+  name_zh: 科摩罗
+- dial: '290'
+  iso2: SH
+  name_en: Saint Helena
+  name_zh: 圣赫勒拿
+- dial: '291'
+  iso2: ER
+  name_en: Eritrea
+  name_zh: 厄立特里亚
+- dial: '297'
+  iso2: AW
+  name_en: Aruba
+  name_zh: 阿鲁巴
+- dial: '298'
+  iso2: FO
+  name_en: Faroe Islands
+  name_zh: 法罗群岛
+- dial: '299'
+  iso2: GL
+  name_en: Greenland
+  name_zh: 格陵兰岛
+- dial: '350'
+  iso2: GI
+  name_en: Gibraltar
+  name_zh: 直布罗陀
+- dial: '351'
+  iso2: PT
+  name_en: Portugal
+  name_zh: 葡萄牙
+- dial: '352'
+  iso2: LU
+  name_en: Luxembourg
+  name_zh: 卢森堡
+- dial: '353'
+  iso2: IE
+  name_en: Ireland
+  name_zh: 爱尔兰
+- dial: '354'
+  iso2: IS
+  name_en: Iceland
+  name_zh: 冰岛
+- dial: '355'
+  iso2: AL
+  name_en: Albania
+  name_zh: 阿尔巴尼亚
+- dial: '356'
+  iso2: MT
+  name_en: Malta
+  name_zh: 马耳他
+- dial: '357'
+  iso2: CY
+  name_en: Cyprus
+  name_zh: 塞浦路斯
+- dial: '358'
+  iso2: FI
+  name_en: Finland
+  name_zh: 芬兰
+- dial: '359'
+  iso2: BG
+  name_en: Bulgaria
+  name_zh: 保加利亚
+- dial: '370'
+  iso2: LT
+  name_en: Lithuania
+  name_zh: 立陶宛
+- dial: '371'
+  iso2: LV
+  name_en: Latvia
+  name_zh: 拉脱维亚
+- dial: '372'
+  iso2: EE
+  name_en: Estonia
+  name_zh: 爱沙尼亚
+- dial: '373'
+  iso2: MD
+  name_en: Moldova
+  name_zh: 摩尔多瓦
+- dial: '374'
+  iso2: AM
+  name_en: Armenia
+  name_zh: 亚美尼亚
+- dial: '375'
+  iso2: BY
+  name_en: Belarus
+  name_zh: 白俄罗斯
+- dial: '376'
+  iso2: AD
+  name_en: Andorra
+  name_zh: 安道尔
+- dial: '377'
+  iso2: MC
+  name_en: Monaco
+  name_zh: 摩纳哥
+- dial: '378'
+  iso2: SM
+  name_en: San Marino
+  name_zh: 圣马力诺
+- dial: '380'
+  iso2: UA
+  name_en: Ukraine
+  name_zh: 乌克兰
+- dial: '381'
+  iso2: RS
+  name_en: Serbia
+  name_zh: 塞尔维亚
+- dial: '382'
+  iso2: ME
+  name_en: Montenegro
+  name_zh: 黑山
+- dial: '383'
+  iso2: XK
+  name_en: Kosovo
+  name_zh: 科索沃
+- dial: '385'
+  iso2: HR
+  name_en: Croatia
+  name_zh: 克罗地亚
+- dial: '386'
+  iso2: SI
+  name_en: Slovenia
+  name_zh: 斯洛文尼亚
+- dial: '387'
+  iso2: BA
+  name_en: Bosnia and Herzegovina
+  name_zh: 波黑
+- dial: '389'
+  iso2: MK
+  name_en: North Macedonia
+  name_zh: 北马其顿
+- dial: '420'
+  iso2: CZ
+  name_en: Czech Republic
+  name_zh: 捷克
+- dial: '421'
+  iso2: SK
+  name_en: Slovakia
+  name_zh: 斯洛伐克
+- dial: '423'
+  iso2: LI
+  name_en: Liechtenstein
+  name_zh: 列支敦士登
+- dial: '500'
+  iso2: FK
+  name_en: Falkland Islands
+  name_zh: 福克兰群岛
+- dial: '501'
+  iso2: BZ
+  name_en: Belize
+  name_zh: 伯利兹
+- dial: '502'
+  iso2: GT
+  name_en: Guatemala
+  name_zh: 危地马拉
+- dial: '503'
+  iso2: SV
+  name_en: El Salvador
+  name_zh: 萨尔瓦多
+- dial: '504'
+  iso2: HN
+  name_en: Honduras
+  name_zh: 洪都拉斯
+- dial: '505'
+  iso2: NI
+  name_en: Nicaragua
+  name_zh: 尼加拉瓜
+- dial: '506'
+  iso2: CR
+  name_en: Costa Rica
+  name_zh: 哥斯达黎加
+- dial: '507'
+  iso2: PA
+  name_en: Panama
+  name_zh: 巴拿马
+- dial: '508'
+  iso2: PM
+  name_en: Saint Pierre and Miquelon
+  name_zh: 圣皮埃尔和密克隆
+- dial: '509'
+  iso2: HT
+  name_en: Haiti
+  name_zh: 海地
+- dial: '590'
+  iso2: GP
+  name_en: Guadeloupe
+  name_zh: 瓜德罗普岛
+- dial: '591'
+  iso2: BO
+  name_en: Bolivia
+  name_zh: 玻利维亚
+- dial: '592'
+  iso2: GY
+  name_en: Guyana
+  name_zh: 圭亚那
+- dial: '593'
+  iso2: EC
+  name_en: Ecuador
+  name_zh: 厄瓜多尔
+- dial: '594'
+  iso2: GF
+  name_en: French Guiana
+  name_zh: 法属圭亚那
+- dial: '595'
+  iso2: PY
+  name_en: Paraguay
+  name_zh: 巴拉圭
+- dial: '596'
+  iso2: MQ
+  name_en: Martinique
+  name_zh: 马提尼克岛
+- dial: '597'
+  iso2: SR
+  name_en: Suriname
+  name_zh: 苏里南
+- dial: '598'
+  iso2: UY
+  name_en: Uruguay
+  name_zh: 乌拉圭
+- dial: '599'
+  iso2: CW
+  name_en: Curaçao
+  name_zh: 库拉索
+- dial: '670'
+  iso2: TL
+  name_en: Timor-Leste
+  name_zh: 东帝汶
+- dial: '672'
+  iso2: NF
+  name_en: Norfolk Island
+  name_zh: 诺福克岛
+- dial: '673'
+  iso2: BN
+  name_en: Brunei
+  name_zh: 文莱
+- dial: '674'
+  iso2: NR
+  name_en: Nauru
+  name_zh: 瑙鲁
+- dial: '675'
+  iso2: PG
+  name_en: Papua New Guinea
+  name_zh: 巴布亚新几内亚
+- dial: '676'
+  iso2: TO
+  name_en: Tonga
+  name_zh: 汤加
+- dial: '677'
+  iso2: SB
+  name_en: Solomon Islands
+  name_zh: 所罗门群岛
+- dial: '678'
+  iso2: VU
+  name_en: Vanuatu
+  name_zh: 瓦努阿图
+- dial: '679'
+  iso2: FJ
+  name_en: Fiji
+  name_zh: 斐济
+- dial: '680'
+  iso2: PW
+  name_en: Palau
+  name_zh: 帕劳
+- dial: '681'
+  iso2: WF
+  name_en: Wallis and Futuna Islands
+  name_zh: 瓦利斯群岛和富图纳群岛
+- dial: '682'
+  iso2: CK
+  name_en: Cook Islands
+  name_zh: 库克群岛
+- dial: '683'
+  iso2: NU
+  name_en: Niue
+  name_zh: 纽埃
+- dial: '685'
+  iso2: WS
+  name_en: Samoa
+  name_zh: 萨摩亚
+- dial: '686'
+  iso2: KI
+  name_en: Kiribati
+  name_zh: 基里巴斯
+- dial: '687'
+  iso2: NC
+  name_en: New Caledonia
+  name_zh: 新喀里多尼亚
+- dial: '688'
+  iso2: TV
+  name_en: Tuvalu
+  name_zh: 图瓦卢
+- dial: '689'
+  iso2: PF
+  name_en: French Polynesia
+  name_zh: 法属波利尼西亚
+- dial: '690'
+  iso2: TK
+  name_en: Tokelau
+  name_zh: 托克劳
+- dial: '691'
+  iso2: FM
+  name_en: Micronesia
+  name_zh: 密克罗尼西亚
+- dial: '692'
+  iso2: MH
+  name_en: Marshall Islands
+  name_zh: 马绍尔群岛
+- dial: '850'
+  iso2: KP
+  name_en: North Korea
+  name_zh: 朝鲜
+- dial: '852'
+  iso2: HK
+  name_en: Hong Kong
+  name_zh: 中国香港
+- dial: '853'
+  iso2: MO
+  name_en: Macau
+  name_zh: 中国澳门
+- dial: '855'
+  iso2: KH
+  name_en: Cambodia
+  name_zh: 柬埔寨
+- dial: '856'
+  iso2: LA
+  name_en: Laos
+  name_zh: 老挝
+- dial: '880'
+  iso2: BD
+  name_en: Bangladesh
+  name_zh: 孟加拉国
+- dial: '886'
+  iso2: TW
+  name_en: Taiwan
+  name_zh: 中国台湾
+- dial: '960'
+  iso2: MV
+  name_en: Maldives
+  name_zh: 马尔代夫
+- dial: '961'
+  iso2: LB
+  name_en: Lebanon
+  name_zh: 黎巴嫩
+- dial: '962'
+  iso2: JO
+  name_en: Jordan
+  name_zh: 约旦
+- dial: '963'
+  iso2: SY
+  name_en: Syria
+  name_zh: 叙利亚
+- dial: '964'
+  iso2: IQ
+  name_en: Iraq
+  name_zh: 伊拉克
+- dial: '965'
+  iso2: KW
+  name_en: Kuwait
+  name_zh: 科威特
+- dial: '966'
+  iso2: SA
+  name_en: Saudi Arabia
+  name_zh: 沙特阿拉伯
+- dial: '967'
+  iso2: YE
+  name_en: Yemen
+  name_zh: 也门
+- dial: '968'
+  iso2: OM
+  name_en: Oman
+  name_zh: 阿曼
+- dial: '970'
+  iso2: PS
+  name_en: Palestine
+  name_zh: 巴勒斯坦
+- dial: '971'
+  iso2: AE
+  name_en: United Arab Emirates
+  name_zh: 阿联酋
+- dial: '972'
+  iso2: IL
+  name_en: Israel
+  name_zh: 以色列
+- dial: '973'
+  iso2: BH
+  name_en: Bahrain
+  name_zh: 巴林
+- dial: '974'
+  iso2: QA
+  name_en: Qatar
+  name_zh: 卡塔尔
+- dial: '975'
+  iso2: BT
+  name_en: Bhutan
+  name_zh: 不丹
+- dial: '976'
+  iso2: MN
+  name_en: Mongolia
+  name_zh: 蒙古
+- dial: '977'
+  iso2: NP
+  name_en: Nepal
+  name_zh: 尼泊尔
+- dial: '992'
+  iso2: TJ
+  name_en: Tajikistan
+  name_zh: 塔吉克斯坦
+- dial: '993'
+  iso2: TM
+  name_en: Turkmenistan
+  name_zh: 土库曼斯坦
+- dial: '994'
+  iso2: AZ
+  name_en: Azerbaijan
+  name_zh: 阿塞拜疆
+- dial: '995'
+  iso2: GE
+  name_en: Georgia
+  name_zh: 格鲁吉亚
+- dial: '996'
+  iso2: KG
+  name_en: Kyrgyzstan
+  name_zh: 吉尔吉斯斯坦
+- dial: '998'
+  iso2: UZ
+  name_en: Uzbekistan
+  name_zh: 乌兹别克斯坦
+cn_mobile_prefixes:
+  '130':
+    carrier: China Unicom
+    carrier_zh: 中国联通
+    code: CU
+  '131':
+    carrier: China Unicom
+    carrier_zh: 中国联通
+    code: CU
+  '132':
+    carrier: China Unicom
+    carrier_zh: 中国联通
+    code: CU
+  '133':
+    carrier: China Telecom
+    carrier_zh: 中国电信
+    code: CT
+  '134':
+    carrier: China Mobile
+    carrier_zh: 中国移动
+    code: CM
+  '135':
+    carrier: China Mobile
+    carrier_zh: 中国移动
+    code: CM
+  '136':
+    carrier: China Mobile
+    carrier_zh: 中国移动
+    code: CM
+  '137':
+    carrier: China Mobile
+    carrier_zh: 中国移动
+    code: CM
+  '138':
+    carrier: China Mobile
+    carrier_zh: 中国移动
+    code: CM
+  '139':
+    carrier: China Mobile
+    carrier_zh: 中国移动
+    code: CM
+  '145':
+    carrier: China Unicom
+    carrier_zh: 中国联通
+    code: CU
+  '146':
+    carrier: China Unicom
+    carrier_zh: 中国联通
+    code: CU
+  '147':
+    carrier: China Mobile
+    carrier_zh: 中国移动
+    code: CM
+  '149':
+    carrier: China Telecom
+    carrier_zh: 中国电信
+    code: CT
+  '150':
+    carrier: China Mobile
+    carrier_zh: 中国移动
+    code: CM
+  '151':
+    carrier: China Mobile
+    carrier_zh: 中国移动
+    code: CM
+  '152':
+    carrier: China Mobile
+    carrier_zh: 中国移动
+    code: CM
+  '153':
+    carrier: China Telecom
+    carrier_zh: 中国电信
+    code: CT
+  '155':
+    carrier: China Unicom
+    carrier_zh: 中国联通
+    code: CU
+  '156':
+    carrier: China Unicom
+    carrier_zh: 中国联通
+    code: CU
+  '157':
+    carrier: China Mobile
+    carrier_zh: 中国移动
+    code: CM
+  '158':
+    carrier: China Mobile
+    carrier_zh: 中国移动
+    code: CM
+  '159':
+    carrier: China Mobile
+    carrier_zh: 中国移动
+    code: CM
+  '162':
+    carrier: Virtual operator (MVNO)
+    carrier_zh: 虚拟运营商
+    code: MVNO
+  '165':
+    carrier: Virtual operator (MVNO)
+    carrier_zh: 虚拟运营商
+    code: MVNO
+  '166':
+    carrier: China Unicom
+    carrier_zh: 中国联通
+    code: CU
+  '167':
+    carrier: China Unicom
+    carrier_zh: 中国联通
+    code: CU
+  '170':
+    carrier: Virtual operator (MVNO)
+    carrier_zh: 虚拟运营商
+    code: MVNO
+  '171':
+    carrier: China Unicom
+    carrier_zh: 中国联通
+    code: CU
+  '172':
+    carrier: China Mobile
+    carrier_zh: 中国移动
+    code: CM
+  '173':
+    carrier: China Telecom
+    carrier_zh: 中国电信
+    code: CT
+  '174':
+    carrier: China Telecom
+    carrier_zh: 中国电信
+    code: CT
+  '175':
+    carrier: China Unicom
+    carrier_zh: 中国联通
+    code: CU
+  '176':
+    carrier: China Unicom
+    carrier_zh: 中国联通
+    code: CU
+  '177':
+    carrier: China Telecom
+    carrier_zh: 中国电信
+    code: CT
+  '178':
+    carrier: China Mobile
+    carrier_zh: 中国移动
+    code: CM
+  '180':
+    carrier: China Telecom
+    carrier_zh: 中国电信
+    code: CT
+  '181':
+    carrier: China Telecom
+    carrier_zh: 中国电信
+    code: CT
+  '182':
+    carrier: China Mobile
+    carrier_zh: 中国移动
+    code: CM
+  '183':
+    carrier: China Mobile
+    carrier_zh: 中国移动
+    code: CM
+  '184':
+    carrier: China Mobile
+    carrier_zh: 中国移动
+    code: CM
+  '185':
+    carrier: China Unicom
+    carrier_zh: 中国联通
+    code: CU
+  '186':
+    carrier: China Unicom
+    carrier_zh: 中国联通
+    code: CU
+  '187':
+    carrier: China Mobile
+    carrier_zh: 中国移动
+    code: CM
+  '188':
+    carrier: China Mobile
+    carrier_zh: 中国移动
+    code: CM
+  '189':
+    carrier: China Telecom
+    carrier_zh: 中国电信
+    code: CT
+  '190':
+    carrier: China Telecom
+    carrier_zh: 中国电信
+    code: CT
+  '191':
+    carrier: China Telecom
+    carrier_zh: 中国电信
+    code: CT
+  '192':
+    carrier: China Broadnet
+    carrier_zh: 中国广电
+    code: CBN
+  '193':
+    carrier: China Telecom
+    carrier_zh: 中国电信
+    code: CT
+  '195':
+    carrier: China Mobile
+    carrier_zh: 中国移动
+    code: CM
+  '196':
+    carrier: China Unicom
+    carrier_zh: 中国联通
+    code: CU
+  '197':
+    carrier: China Mobile
+    carrier_zh: 中国移动
+    code: CM
+  '198':
+    carrier: China Mobile
+    carrier_zh: 中国移动
+    code: CM
+  '199':
+    carrier: China Telecom
+    carrier_zh: 中国电信
+    code: CT
+cn_area_codes:
+  '10':
+    city_en: Beijing
+    city_zh: 北京
+  '20':
+    city_en: Guangzhou
+    city_zh: 广州
+  '21':
+    city_en: Shanghai
+    city_zh: 上海
+  '22':
+    city_en: Tianjin
+    city_zh: 天津
+  '23':
+    city_en: Chongqing
+    city_zh: 重庆
+  '24':
+    city_en: Shenyang
+    city_zh: 沈阳
+  '25':
+    city_en: Nanjing
+    city_zh: 南京
+  '27':
+    city_en: Wuhan
+    city_zh: 武汉
+  '28':
+    city_en: Chengdu
+    city_zh: 成都
+  '29':
+    city_en: Xi'an
+    city_zh: 西安
+  '371':
+    city_en: Zhengzhou
+    city_zh: 郑州
+  '411':
+    city_en: Dalian
+    city_zh: 大连
+  '431':
+    city_en: Changchun
+    city_zh: 长春
+  '451':
+    city_en: Harbin
+    city_zh: 哈尔滨
+  '510':
+    city_en: Wuxi
+    city_zh: 无锡
+  '512':
+    city_en: Suzhou
+    city_zh: 苏州
+  '531':
+    city_en: Jinan
+    city_zh: 济南
+  '532':
+    city_en: Qingdao
+    city_zh: 青岛
+  '551':
+    city_en: Hefei
+    city_zh: 合肥
+  '571':
+    city_en: Hangzhou
+    city_zh: 杭州
+  '574':
+    city_en: Ningbo
+    city_zh: 宁波
+  '591':
+    city_en: Fuzhou
+    city_zh: 福州
+  '592':
+    city_en: Xiamen
+    city_zh: 厦门
+  '731':
+    city_en: Changsha
+    city_zh: 长沙
+  '732':
+    city_en: Xiangtan
+    city_zh: 湘潭
+  '755':
+    city_en: Shenzhen
+    city_zh: 深圳
+  '756':
+    city_en: Zhuhai
+    city_zh: 珠海
+  '757':
+    city_en: Foshan
+    city_zh: 佛山
+  '769':
+    city_en: Dongguan
+    city_zh: 东莞
+  '771':
+    city_en: Nanning
+    city_zh: 南宁
+  '791':
+    city_en: Nanchang
+    city_zh: 南昌
+  '851':
+    city_en: Guiyang
+    city_zh: 贵阳
+  '871':
+    city_en: Kunming
+    city_zh: 昆明
+  '891':
+    city_en: Lhasa
+    city_zh: 拉萨
+  '898':
+    city_en: Haikou
+    city_zh: 海口
+  '899':
+    city_en: Sanya
+    city_zh: 三亚
+  '931':
+    city_en: Lanzhou
+    city_zh: 兰州
+  '951':
+    city_en: Yinchuan
+    city_zh: 银川
+  '971':
+    city_en: Xining
+    city_zh: 西宁
+  '991':
+    city_en: Urumqi
+    city_zh: 乌鲁木齐

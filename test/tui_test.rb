@@ -229,11 +229,46 @@ class TuiRendererTest < Minitest::Test
     end
   end
 
+  def test_phone_seed_field_and_recent_posts_render_in_result_detail
+    with_tmpdir do |dir|
+      model, ws, = new_model(dir, lang: "zh")
+      plain = strip_ansi(render_frame(model))
+      assert_includes plain, "电话号码（可选）"
+      assert_includes plain, "电话号码"
+      3.times { model.handle_key("\e[B") }
+      assert_equal 3, model.form_cursor
+      model.handle_key("\r")
+      "+86 13800138000".each_char { |ch| model.handle_key(ch) }
+      model.handle_key("\r")
+      assert_equal "+86 13800138000", model.form_inputs[:phone]
+
+      outcome = demo_outcome(lang: "zh")
+      result = outcome.results.first
+      result.evidence["recent_posts"] = (1..5).map do |index|
+        {
+          "platform" => "github", "type" => "PushEvent", "title" => "提交更新 #{index}",
+          "summary" => "说明 #{index}", "url" => "https://github.com/blue/demo/commit/#{index}",
+          "published_at" => "2026-12-1#{index}T10:00:00Z"
+        }
+      end
+      renderer = HongLing::TUI::Renderer.new(model, cols: 112, rows: 34, color: true)
+      detail = renderer.send(:detail_lines_for, result, 84).map { |line| strip_ansi(line) }.join("\n")
+      assert_includes detail, "最近动态（最新 5 条）"
+      (1..5).each do |index|
+        assert_includes detail, "提交更新 #{index}"
+        assert_includes detail, "https://github.com/blue/demo/commit/#{index}"
+      end
+      refute_includes detail, "recent_posts"
+      assert_includes HongLing::TUI::Renderer.new(model, cols: 112, rows: 34, color: true).render.then { |frame| strip_ansi(frame) }, "扫描"
+      ws.close
+    end
+  end
+
   def test_offline_toggle_warns_and_results_explain_offline_cache_misses
     with_tmpdir do |dir|
       model, ws, = new_model(dir)
-      9.times { model.handle_key("\e[B") }
-      assert_equal 9, model.form_cursor
+      10.times { model.handle_key("\e[B") }
+      assert_equal 10, model.form_cursor
       model.handle_key(" ")
       assert_equal true, model.toggles[:offline]
       assert_includes model.flash[:text], "Offline cache only"

@@ -7,16 +7,17 @@ module HongLing
   module Models
     # 一次调查的输入种子。原始值经规范化后保存，并记录域名是否由邮箱自动推导而来。
     class Seed
-      FIELDS = %i[username domain email org asn].freeze
+      FIELDS = %i[username domain email phone org asn].freeze
 
-      attr_reader :username, :domain, :email, :org, :asn, :explicit_domain
+      attr_reader :username, :domain, :email, :phone, :org, :asn, :explicit_domain
 
-      def initialize(username: nil, domain: nil, email: nil, org: nil, asn: nil)
+      def initialize(username: nil, domain: nil, email: nil, phone: nil, org: nil, asn: nil)
         @username = normalize_or_raise(:username, username) { |value| Services::Canonicalizer.username(value) }
         @email = normalize_or_raise(:email, email) { |value| Services::Canonicalizer.email(value) }
         @explicit_domain = normalize_or_raise(:domain, domain) { |value| Services::Canonicalizer.domain(value) }
         @domain = @explicit_domain || (@email && Services::Canonicalizer.domain(@email.split("@", 2).last))
         @domain_derived = @explicit_domain.nil? && !@domain.nil?
+        @phone = normalize_or_raise(:phone, phone) { |value| Services::Canonicalizer.phone(value) }
         @org = normalize_or_raise(:org, org) { |value| Services::Canonicalizer.org(value) }
         @asn = normalize_or_raise(:asn, asn) { |value| Services::Canonicalizer.asn(value) }
       end
@@ -27,6 +28,7 @@ module HongLing
           "username" => @username,
           "domain" => @domain,
           "email" => @email,
+          "phone" => @phone,
           "org" => @org,
           "asn" => @asn
         }
@@ -50,6 +52,7 @@ module HongLing
           username: hash["username"],
           domain: (explicit.nil? && derived_domain) ? nil : (explicit || hash["domain"]),
           email: hash["email"],
+          phone: hash["phone"],
           org: hash["org"],
           asn: hash["asn"]
         )
@@ -73,6 +76,7 @@ module HongLing
           "username" => @username&.downcase,
           "domain" => @explicit_domain,
           "email" => @email,
+          "phone" => @phone,
           "org" => @org&.downcase,
           "asn" => @asn
         }
@@ -86,6 +90,7 @@ module HongLing
         pairs[:domain] = @domain if @domain
         pairs[:domain_derived] = @domain if @domain_derived && @domain
         pairs[:email] = @email if @email
+        pairs[:phone] = @phone if @phone
         pairs[:org] = @org if @org
         pairs[:asn] = @asn if @asn
         pairs

@@ -22,6 +22,7 @@ module HongLing
         lines.concat(diff_section(outcome))
         lines << ""
         lines.concat(found_section(outcome))
+        lines.concat(recent_posts_section(outcome))
         lines.concat(gated_section(outcome))
         lines.concat(error_section(outcome))
         lines.concat(compact_section(outcome, "SKIPPED", "skipped", icon: :empty))
@@ -123,6 +124,30 @@ module HongLing
         out.concat(table_with_width(headers, rows, align: [:left, :left, :left, :left, :right, :left]))
         out << "  #{th.paint(t('scan.terminal.showing', shown: shown.length, total: results.length), :muted)}" if results.length > shown.length
         out << ""
+        out
+      end
+
+      # 在终端摘要中展示已确认社交档案的最近 5 条公开动态，每条包含日期、标题和链接。
+      def recent_posts_section(outcome)
+        entries = outcome.results.select(&:found?).filter_map do |result|
+          posts = Services::RecentPosts.for_result(result)
+          [result, posts] unless posts.empty?
+        end
+        return [] if entries.empty?
+
+        out = [ui.section(t("report.section.recent_posts"))]
+        entries.each do |result, posts|
+          account = [platform_label(result), result.target_value].reject { |part| part.to_s.empty? }.join(" · ")
+          out << "  #{th.paint(ui.truncate(account, 64), :bold_white)}"
+          posts.each_with_index do |post, index|
+            date = post["published_at"].to_s[0, 10]
+            title = post["title"].to_s.empty? ? post["summary"].to_s : post["title"].to_s
+            out << "    #{th.paint("#{index + 1}.", :bold_cyan)} #{th.paint(ui.truncate([date, title].reject(&:empty?).join('  '), 96), :muted)}"
+            post_url = post["url"].to_s
+            out << "       #{th.paint(ui.truncate(post_url, 96), :muted)}" unless post_url.empty?
+          end
+          out << ""
+        end
         out
       end
 
