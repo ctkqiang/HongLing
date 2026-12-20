@@ -135,6 +135,8 @@ class TuiRendererTest < Minitest::Test
       model.handle_key("\r")
       refute_nil model.editing
       "blue".each_char { |ch| model.handle_key(ch) }
+      # 编辑过程中必须实时显示正在输入的内容，而不是停留在占位符或旧值。
+      assert_includes strip_ansi(render_frame(model)), "blue"
       model.handle_key("\x7f")
       model.handle_key("e")
       model.handle_key("\r")
@@ -143,11 +145,26 @@ class TuiRendererTest < Minitest::Test
       model.handle_key("\e[B")
       assert_equal 1, model.form_cursor
       "示例".each_char { |ch| model.handle_key(ch) }
+      assert_includes strip_ansi(render_frame(model)), "示例"
       model.handle_key("\r")
       assert_equal "示例", model.form_inputs[:domain]
       frame = strip_ansi(render_frame(model))
       assert_includes frame, "blue"
       assert_includes frame, "示例"
+      ws.close
+    end
+  end
+
+  def test_editing_long_handle_scrolls_to_show_tail_and_keeps_cursor_visible
+    with_tmpdir do |dir|
+      model, ws, = new_model(dir)
+      model.handle_key("\r")
+      "ctkqiang_handle_0123456789_visible_tail".each_char { |ch| model.handle_key(ch) }
+      frame = render_frame(model)
+      assert_frame_geometry(frame, 112, 34)
+      plain = strip_ansi(frame)
+      assert_includes plain, "visible_tail"
+      refute_includes plain, "handle without @"
       ws.close
     end
   end

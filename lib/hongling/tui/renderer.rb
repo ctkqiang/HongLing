@@ -446,9 +446,11 @@ module HongLing
         label = fit(t("tui.scan.field.#{field}"), label_w)
         label_styled = sgr(label, fg: active || editing ? TEXT : MUTED, bold: active || editing)
         value_w = [inner_w - 2 - label_w - 1 - 2, 4].max
-        value = @model.form_inputs[field].to_s
+        # 编辑中的实时输入保存在 edit_buffer 中，尚未提交到 form_inputs；
+        # 若这里读取 form_inputs，用户打字时输入框会一直显示旧值或占位符，看不到自己输入的内容。
+        value = (editing ? @model.edit_buffer : @model.form_inputs[field]).to_s
         if editing
-          content = edit_visible(value, @model.edit_cursor, value_w)
+          content = edit_visible(@model.edit_buffer, @model.edit_cursor, value_w)
           border_fg = RED
         elsif value.empty?
           content = fit(t("tui.scan.placeholder.#{field}"), value_w)
@@ -463,21 +465,39 @@ module HongLing
         fit("#{prefix}#{label_styled} #{input}", inner_w)
       end
 
+      # 编辑框的可视窗口：按终端显示宽度（CJK 宽字符占 2 列）保留光标前的尾部文本和光标后的文本，
+      # 始终把光标画成金色块；输入超过宽度时窗口向左滚动，确保用户始终能看到刚输入的字符。
       def edit_visible(buffer, cursor, width)
+        return "" if width <= 0
+
         chars = buffer.to_s.chars
         cursor = [[cursor, 0].max, chars.length].min
-        before = chars[0...cursor].join
         at = chars[cursor]
-        after = chars[(cursor + 1)..].to_s
-        cursor_cell = sgr(at || " ", fg: BG, bg: GOLD, bold: true)
-        full_plain = "#{before}#{at || ' '}#{after}"
-        # 光标在末尾时保留尾部内容；中间编辑时尽量保留光标附近文本。
-        if visible_width(full_plain) > width
-          tail_plain = "#{before[-[width - 1, 1].max..].to_s}#{at || ' '}"
-          cut = tail_plain.chars.last([width - 1, 1].max).join
-          return "#{sgr(cut[0...-1], fg: TEXT)}#{cursor_cell}"
+        cursor_width = at ? [UI::Theme.char_width(at), 1].max : 1
+        left_budget = [width - cursor_width, 0].max
+
+        visible_before = +""
+        used = 0
+        chars[0...cursor].reverse_each do |char|
+          char_width = UI::Theme.char_width(char)
+          break if used + char_width > left_budget
+
+          visible_before.prepend(char)
+          used += char_width
         end
-        "#{sgr(before, fg: TEXT)}#{cursor_cell}#{sgr(after, fg: TEXT)}"
+
+        right_budget = [width - used - cursor_width, 0].max
+        visible_after = +""
+        chars[(cursor + 1)..].to_s.each_char do |char|
+          char_width = UI::Theme.char_width(char)
+          break if char_width > right_budget
+
+          visible_after << char
+          right_budget -= char_width
+        end
+
+        cursor_cell = sgr(at || " ", fg: BG, bg: GOLD, bold: true)
+        "#{sgr(visible_before, fg: TEXT)}#{cursor_cell}#{sgr(visible_after, fg: TEXT)}"
       end
 
       def form_category_lines(inner_w)

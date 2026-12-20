@@ -31,6 +31,8 @@
 - Windows 测试兼容：CLI 首次运行测试不再在 Windows 上断言 POSIX 的 `0600` 权限位（`File.chmod` 在 Windows 只映射只读标志）；HTTP 客户端测试改为轮询本地 WEBrick 端口就绪而不是固定 `sleep 0.05`；`Config#save!` 在 Windows rename 失败时回退为先删除目标再重命名。
 - 修复 SQLite 连接泄漏：`Store::Workspace#open` 改为幂等，避免 `Commands::Base#workspace` 首次访问已打开连接后调用方再次 `workspace.open` 覆盖并泄漏旧连接；行式控制台退出时在 `ensure` 中关闭 `menu_status_lines` 打开的工作区；TUI 中文帧测试关闭第二个工作区。此前在 Windows 上这些未关闭的 SQLite 句柄会导致临时目录清理报 `Errno::EACCES`。CI 另增加失败注解步骤（`tools/ci_annotate.rb`），把 Minitest 失败直接显示在 Actions 运行页面。
 
+- TUI 扫描表单输入框（用户名/账号、域名、邮箱、机构、ASN）在编辑时改为渲染实时的 `edit_buffer` 而不是已提交的 `form_inputs`，修复打字时输入框仍显示占位符/旧值、用户看不到输入内容的问题；`edit_visible` 现在按终端显示宽度（CJK 宽字符占 2 列）计算可视窗口，长输入向左滚动并始终保留金色光标，新增编辑中实时显示、中文输入与长用户名尾部可见的 TUI 测试。
+
 ### 已知限制
 
 - 受登录墙、验证码或反爬机制保护的平台（微博访客墙、小红书、抖音、知乎、贴吧、CSDN、掘金昵称等）只能给出 `GATED_MANUAL` 与人工核验链接，这是有意的被动设计，不是缺陷。
