@@ -25,10 +25,11 @@ module HongLing
         "medium.com" => ["Medium", "medium"],
         "reddit.com" => ["Reddit", "reddit"]
       }.freeze
-      SOCIAL_SKIP_PATTERN = %r{/(?:share|sharer|shareArticle|intent|dialog|login|signin|signup|embed|plugins|watch|shorts|playlist|results|hashtag|feed)(?:/|$|\?)}i
+      SOCIAL_SKIP_PATTERN = %r{/(?:share|sharer|shareArticle|intent|dialog|login|signin|signup|embed|plugins|watch|shorts|playlist|results|hashtag|feed|p|reel|reels|tv|status|statuses|explore|stories|photo|photos|album|albums|groups|events|marketplace|jobs|pulse|messaging|notifications|mynetwork|settings|compose|accounts|direct)(?:/|$|\?)}i
       SOCIAL_SKIP_QUERY = /\A(?:share|intent|url|u|text)=/i
+      SOCIAL_CONTENT_PATH_PATTERN = %r{\A/(?:p|reel|reels|tv|status|statuses|explore|stories|feed|photo|photos|album|albums|groups|events|marketplace|jobs|pulse|messaging|notifications|mynetwork|watch|shorts|playlist|results|hashtag)(?:/|$)}i
       RELATION_PAGE_PATTERN = %r{(?:about|company|corporate|profile|team|enterprise|business|equipment|product|products|platform|software|tool|tools|solution|solutions|service|services|brand|brands|group|ecosystem|accelerator|portfolio|learning|education|membership|masterclass|course|program|programme)(?:[/._-]|\z)}i
-      SKIP_LINK_PATHS = %r{/(?:category|tag|page|author|feed|search|cart|checkout|my-account|login|register|signin|signup|wp-admin|wp-content|wp-json|wp-includes|cdn-cgi|privacy(?:-policy)?|terms(?:-and-conditions|-of-service)?|conditions|cookies?|sitemap|contact(?:-us)?|blog|news|press-release|press|events?|careers?|jobs?|shop|dashboard|language|account)(?:[/?#-]|\z)}i
+      SKIP_LINK_PATHS = %r{/(?:category|tag|page|author|feed|search|cart|checkout|my-account|login|register|signin|signup|wp-admin|wp-content|wp-json|wp-includes|cdn-cgi|privacy(?:-policy)?|terms(?:-and-conditions|-of-service)?|conditions|cookies?|sitemap|contact(?:-us)?|blog|news|press-release|press|events?|careers?|jobs?|shop|dashboard|language|account|changelog|community|agencies|developers|creators|resources|case-studies|case-stud|partners|made-for|free-tools|benchmarks?|compare|alternatives|templates|integrations|help|support|docs|documentation|status|download|apps|features|pricing|legal|security|[a-z0-9-]*pricing|[a-z0-9-]*community|[a-z0-9-]*glossary|[a-z0-9-]*benchmarks?|[a-z0-9-]*marketing|[a-z0-9-]*terms|nonprofits?)(?:[/?#-]|\z)}i
       SKIP_FILE_PATTERN = /\.(?:pdf|jpe?g|png|gif|svg|webp|zip|rar|docx?|xlsx?|pptx?|mp4|mp3|css|js|ico|xml)\z/i
       CTA_PREFIX_PATTERN = /\A(?:join|learn|read|view|see|get|sign|log|watch|start|book|buy|shop|contact|discover|explore|download|install|try|request|apply|subscribe|follow|share|click|more|all)\b/i
       GENERIC_ENTITY_NAMES = %w[
@@ -37,6 +38,11 @@ module HongLing
         menu close open education equipment enterprise edutainment course courses resources support careers career jobs
         events event companybackground teamprofile stafflist ourteam leadership management products product solutions
         solution services service platforms platform tools tool learninghub privacypolicy terms conditions cookies sitemap
+        features pricing integrations developers creators agencies community changelog resources partners casestudies
+      ].freeze
+      SOCIAL_ENTITY_NAMES = %w[
+        facebook instagram x youtube linkedin tiktok github threads telegram pinterest medium reddit
+        bluesky mastodon snapchat whatsapp discord twitch google substack wordpress
       ].freeze
       ENTITY_STOPWORDS = %w[
         home about contact learn read view see get join sign log watch start book buy shop discover explore download
@@ -44,7 +50,9 @@ module HongLing
         english chinese blog news press release media careers career jobs events event support resources company background
         team profile staff list our leadership management education equipment enterprise edutainment course courses
         products product solutions solution services service platform tools tool dashboard login register signin signup
-        all more learnmore readmore viewall joining
+        all more learnmore readmore viewall joining features pricing integrations developers creators
+        agencies community changelog resources partners casestudies case studies made for creators made for teams
+        deutsch espanol francais english chinese bahasa japanese korean portugues italiano nederlands turkce
       ].freeze
       ENTITY_RELATION_KEYWORDS = {
         "joint_venture" => /joint[\s-]+venture/i,
@@ -134,13 +142,36 @@ module HongLing
         return unless uri.is_a?(URI::HTTP) && uri.host
 
         host = uri.host.downcase.sub(/\Awww\./, "")
+        # youtu.be 是视频短链而非频道页，不作为官方社交档案。
+        return if host == "youtu.be"
+
         matched = SOCIAL_PLATFORMS.find { |domain, _| host == domain || host.end_with?(".#{domain}") }
         return unless matched
 
         label, platform = matched.last
         path = uri.path.to_s.sub(/\/+\z/, "")
         return if path.empty? && !%w[t.me].include?(host)
-        return if path.match?(SOCIAL_SKIP_PATTERN) || uri.query.to_s.match?(SOCIAL_SKIP_QUERY)
+        return if path.match?(SOCIAL_SKIP_PATTERN) || path.match?(SOCIAL_CONTENT_PATH_PATTERN) || uri.query.to_s.match?(SOCIAL_SKIP_QUERY)
+        segments = path.split("/").reject(&:empty?)
+        if %w[x twitter].include?(platform)
+          first = segments[0].to_s.downcase
+          second = segments[1].to_s.downcase
+          return if first == "i" || %w[status statuses].include?(second)
+        end
+        return if platform == "facebook" && path.match?(/\A\/(?:photo|permalink|story|video|reel|share|dialog|plugins)\.php/i)
+        # Facebook 传统个人/主页链接形如 /profile.php?id=...，必须保留 id 查询参数并跳过非资料页。
+        if platform == "facebook" && path.casecmp("/profile.php").zero?
+          query = URI.decode_www_form(uri.query.to_s).to_h
+          id = query["id"].to_s.strip
+          return unless id.match?(/\A[0-9A-Za-z._-]{2,64}\z/)
+
+          profiles << {
+            "platform" => platform, "platform_label" => label,
+            "url" => "https://www.facebook.com/profile.php?id=#{id}",
+            "handle" => "profile.php?id=#{id}", "source_page" => base_url.to_s
+          }
+          return
+        end
 
         handle = social_handle(platform, path)
         canonical_domain = matched.first
@@ -303,7 +334,7 @@ module HongLing
               "extraction" => "internal_link", "confidence" => 0.72, "source_page" => base_url.to_s
             }
           elsif host.end_with?(".#{base_host}")
-            next if social_profile_host?(host)
+            next if social_profile_host?(host) || own_subdomain_noise?(host, base_host)
 
             subdomains << { "host" => host, "url" => "#{uri.scheme}://#{uri.host}#{uri.path}", "text" => text, "source_page" => base_url.to_s }
             relation_pages << { "url" => uri.to_s, "text" => text } if path_looks_relation_page?(uri.path.to_s)
@@ -331,7 +362,12 @@ module HongLing
 
         compact_slug = slug.gsub("-", "")
         segments = path.split("/").reject(&:empty?).map { |segment| segment.downcase.gsub(/[^a-z0-9]/, "") }
-        segments.any? { |segment| !segment.empty? && (segment == compact_slug || segment.start_with?(compact_slug) || compact_slug.start_with?(segment)) }
+        segments.any? do |segment|
+          next false if segment.empty?
+          next true if segment == compact_slug
+
+          segment.length >= 3 && (segment.start_with?(compact_slug) || compact_slug.start_with?(segment))
+        end
       end
 
       def entity_name_candidate?(text)
@@ -342,6 +378,8 @@ module HongLing
         normalized = normalize_name(value)
         return false if normalized.empty?
         return false if GENERIC_ENTITY_NAMES.include?(normalized.gsub(" ", "")) || ENTITY_STOPWORDS.include?(normalized)
+        return false if SOCIAL_ENTITY_NAMES.include?(normalized) ||
+                        SOCIAL_ENTITY_NAMES.include?(normalized.split.first.to_s)
         return false if CTA_PREFIX_PATTERN.match?(value)
         return false if value.split.length > 6
         return true if value.match?(/\A[\p{Han}]{2,12}\z/u)
@@ -459,6 +497,17 @@ module HongLing
         SOCIAL_PLATFORMS.keys.any? { |domain| host == domain || host.end_with?(".#{domain}") }
       end
 
+      # 官网自身的登录、CDN、支持、状态等基础设施子域名不作为产品/关联资产展示。
+      def own_subdomain_noise?(host, base_host)
+        prefix = host.to_s.downcase.sub(/\Awww\./, "").delete_suffix(".#{base_host}")
+        label = prefix.split(".").first.to_s
+        %w[
+          www cdn static assets img images js css fonts font api login auth sso id account accounts
+          support help status docs doc developers developer suggestions feedback mail smtp imap webmail
+          email mx ns dns vpn portal admin staging dev test uat qa beta analytics tracking go link links
+        ].include?(label)
+      end
+
       def ignore_external_host?(host)
         host = host.to_s.downcase
         ignored = %w[
@@ -524,17 +573,19 @@ module HongLing
           same_as << node["url"].to_s if node["url"].is_a?(String)
         end
         body_text = visible_text(source).downcase
-        raw_lower = source.downcase
         strong_text = [title, site_name, *org_names].join(" ").downcase
+        markup = source.gsub(%r{<script\b[^>]*>.*?</script>}im, " ").gsub(%r{<style\b[^>]*>.*?</style>}im, " ")
+        attribute_text = markup.scan(/\b(?:alt|title|aria-label|content)=["']([^"']+)["']/i).flatten.join(" ").downcase
+        searchable_text = "#{strong_text} #{body_text} #{attribute_text}"
         company_phrases = Array(company_names).map { |name| normalize_name(name) }.reject(&:empty?)
         company_token_sets = Array(company_names).map do |name|
           Services::Company.company_tokens(name).reject do |token|
             %w[group holdings holding capital ventures partners solutions services technology technologies digital global international the and of].include?(token)
           end
         end.reject(&:empty?)
-        company_mentioned = company_phrases.any? { |phrase| raw_lower.include?(phrase.sub(" ", "")) || body_text.include?(phrase) } ||
-                            company_token_sets.any? { |tokens| tokens.all? { |token| raw_lower.include?(token) || body_text.include?(token) } } ||
-                            (official_domain && raw_lower.include?(official_domain.to_s.downcase))
+        company_mentioned = company_phrases.any? { |phrase| searchable_text.include?(phrase) || searchable_text.include?(phrase.gsub(" ", "")) } ||
+                            company_token_sets.any? { |tokens| tokens.all? { |token| searchable_text.include?(token) } } ||
+                            (official_domain && same_as.any? { |link| Services::Canonicalizer.domain(link) == official_domain })
         backlink = official_domain && (same_as.any? { |link| Services::Canonicalizer.domain(link) == official_domain } ||
                                       source.scan(/<a\b[^>]*href=["']([^"']+)["']/i).flatten.any? { |href| Services::Canonicalizer.domain(href) == official_domain })
         name_tokens = Services::Company.company_tokens(entity["name"].to_s) - %w[group holdings holding capital ventures partners solutions services technology technologies digital global international]

@@ -23,6 +23,11 @@ class CompanyRelationsServiceTest < Minitest::Test
     <a href="https://x.com/acmelabs">X</a>
     <a href="https://www.youtube.com/watch?v=abc123">Video</a>
     <a href="https://www.youtube.com/user/AcmeLabsOfficial">YouTube channel</a>
+    <a href="https://youtu.be/abc123">YouTube short link</a>
+    <a href="https://www.facebook.com/profile.php?id=100012345">Facebook profile</a>
+    <a href="https://www.instagram.com/p/Cxyz123/">Instagram post</a>
+    <a href="https://x.com/acmelabs/status/12345">X post</a>
+    <a href="https://www.facebook.com/permalink.php?story_fbid=1&id=2">Facebook post</a>
     <a href="https://my.linkedin.com/company/acmelabs">LinkedIn</a>
     </body></html>
   HTML
@@ -33,9 +38,15 @@ class CompanyRelationsServiceTest < Minitest::Test
     assert_equal %w[facebook instagram linkedin x youtube], platforms.keys.sort
     assert_equal "acmelabs", platforms["facebook"].first["handle"]
     assert_equal "https://www.facebook.com/acmelabs", platforms["facebook"].first["url"]
+    facebook_urls = platforms["facebook"].map { |profile| profile["url"] }
+    assert_includes facebook_urls, "https://www.facebook.com/profile.php?id=100012345"
+    refute facebook_urls.any? { |url| url.include?("permalink.php") }
     assert_equal "https://www.linkedin.com/company/acmelabs", platforms["linkedin"].first["url"]
     assert_equal ["user/AcmeLabsOfficial"], platforms["youtube"].map { |profile| profile["handle"] }
     refute profiles.any? { |profile| profile["url"].include?("/watch") }
+    refute profiles.any? { |profile| profile["url"].include?("youtu.be") }
+    assert_equal ["https://www.instagram.com/acmelabs"], platforms["instagram"].map { |profile| profile["url"] }
+    assert_equal ["https://x.com/acmelabs"], platforms["x"].map { |profile| profile["url"] }
 
     linked = HongLing::Services::CompanyRelations.linked_entities(HOME_HTML, "https://acme.example/")
     names = linked["entities"].map { |entry| entry["name"] }
@@ -52,6 +63,30 @@ class CompanyRelationsServiceTest < Minitest::Test
     refute_nil gex
     assert_equal "GEX", gex["acronym"]
     assert_equal "joint_venture", gex["relation"]
+  end
+
+  def test_linked_entities_skip_navigation_language_platform_and_infra_subdomains
+    html = <<~HTML
+      <html><body>
+      <a href="/de/">Deutsch</a>
+      <a href="/changelog">Changelog</a>
+      <a href="/facebook">Facebook</a>
+      <a href="/substack">Substack New</a>
+      <a href="/our-community">Our Community</a>
+      <a href="/transparent-pricing">Transparent Pricing</a>
+      <a href="/free-tools/image-resizer">Facebook Image Resizer</a>
+      <a href="/social-media-marketing">Social Media Marketing 101</a>
+      <a href="/toolbox/">Toolbox</a>
+      <a href="https://login.acme.example/">Login</a>
+      <a href="https://publish.acme.example/">Publish</a>
+      </body></html>
+    HTML
+    linked = HongLing::Services::CompanyRelations.linked_entities(html, "https://acme.example/")
+    names = linked["entities"].map { |entry| entry["name"] }
+    assert_equal ["Toolbox"], names
+    hosts = linked["subdomains"].map { |entry| entry["host"] }
+    assert_includes hosts, "publish.acme.example"
+    refute_includes hosts, "login.acme.example"
   end
 
   def test_merge_entities_filters_self_and_generic_institutions
@@ -87,6 +122,12 @@ class CompanyRelationsServiceTest < Minitest::Test
     )
     refute_nil verified
     assert_equal "company_mention", verified["verification"]
+
+    script_only_html = '<html><head><title>Insights | Learning Solutions</title></head><body><p>Corporate learning programmes.</p><script>window.AI_buffer = "buffer";</script></body></html>'
+    assert_nil HongLing::Services::CompanyRelations.verify_related_domain(
+      script_only_html, host: "insights.com", company_names: ["Buffer"], official_domain: "buffer.com",
+      entity: { "name" => "Insights", "aliases" => [] }
+    )
 
     unrelated_html = '<html><head><title>Learning Hub | K12 Learning</title></head><body><p>A generic education portal for students.</p></body></html>'
     unrelated = HongLing::Services::CompanyRelations.verify_related_domain(

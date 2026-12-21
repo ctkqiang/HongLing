@@ -131,6 +131,26 @@ class MalaysiaCollectorsTest < Minitest::Test
     assert_equal "semak_mule_non_json_response", gated.evidence["gate_reason"]
   end
 
+  def test_semak_mule_local_phone_tries_international_variant_too
+    collector = HongLing::Collectors::Malaysia::SemakMule.new
+    variants = []
+    fake = FakeHttp.new do |_m, url, body, _headers|
+      variant = JSON.parse(body).dig("data", "telNo")
+      variants << variant
+      rows = variant == "601161051865" ? [["601161051865", 2]] : []
+      http_response(
+        status: 200, url: url, headers: { "content-type" => "application/json" },
+        body: JSON.generate({ "status" => 1, "table_header" => ["Tel", "Repot"], "table_data" => rows, "count" => 10 })
+      )
+    end
+    found = result_from(collector, { type: :phone, value: "01161051865" }, http: fake).first
+    assert_equal "FOUND", found.status
+    assert_equal %w[01161051865 601161051865], variants
+    assert_equal %w[01161051865 601161051865], found.evidence["queries_tried"]
+    assert_equal "601161051865", found.evidence["matched_query"]
+    assert_equal 2, found.evidence["reported_cases"]
+  end
+
   def test_semak_mule_company_name_lookup
     collector = HongLing::Collectors::Malaysia::SemakMule.new
     http = FakeHttp.new do |_m, url, body, _headers|

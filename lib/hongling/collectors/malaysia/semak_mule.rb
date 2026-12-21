@@ -172,9 +172,10 @@ module HongLing
           if digits.start_with?("60") && digits.length >= 10
             variants << "0#{digits[2..]}"
             variants << digits
-          elsif digits.start_with?("0")
+          elsif digits.start_with?("0") && digits.length >= 10
             variants << digits
-          else
+            variants << "60#{digits[1..]}"
+          elsif !digits.empty?
             variants << digits
           end
           variants.reject(&:empty?).uniq
