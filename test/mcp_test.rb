@@ -199,7 +199,7 @@ class McpServerTest < Minitest::Test
       assert_operator global.dig("stats", "total"), :==, 482
 
       collectors = tool_payload(responses[5])
-      assert_equal 44, collectors["count"]
+      assert_equal 46, collectors["count"]
       assert_equal 482, collectors["social_sites"]
       assert_equal 10, collectors["platform_handlers_count"]
       domain = tool_payload(responses[6])
@@ -374,10 +374,9 @@ class McpServerTest < Minitest::Test
       assert_equal true, scan["ok"]
       assert_equal({ "org" => "blaalballb" }, scan["seeds"])
       assert_equal ["company"], scan["categories"]
-      assert_equal 1, scan.dig("summary", "GATED_MANUAL")
-      assert_equal 6, scan.dig("summary", "ERROR")
-      gated = scan["findings"].find { |finding| finding["status"] == "GATED_MANUAL" }
-      assert_equal "manual_public_source_search", gated["gate_reason"]
+      assert_equal 2, scan.dig("summary", "GATED_MANUAL")
+      assert_equal 7, scan.dig("summary", "ERROR")
+      gated = scan["findings"].find { |finding| finding["gate_reason"] == "manual_public_source_search" }
       assert_equal 8, gated["dorks_total"]
       assert gated["dorks"].any? { |dork| dork["url"].include?("site%3Alinkedin.com%2Fin") }
     end

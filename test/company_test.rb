@@ -182,6 +182,60 @@ module CompanyFixtures
     </body></html>
   HTML
 
+  GOOGLE_SEARCH_HTML = <<~HTML
+    <html><head><title>Google Search</title></head><body>
+    <div class="g"><a href="/url?q=https://www.linkedin.com/in/jane-doe&amp;sa=U&amp;ved=abc"><h3>Jane Doe - Chief Executive Officer - Acme Robotics | LinkedIn</h3></a></div>
+    <div class="g"><a href="/url?q=https://www.linkedin.com/in/john-roe&amp;sa=U"><h3>John Roe - Engineer at Acme Robotics | LinkedIn</h3></a></div>
+    <div class="g"><a href="/url?q=https://acme.example/about&amp;sa=U"><h3>About Acme Robotics</h3></a></div>
+    </body></html>
+  HTML
+
+  GOOGLE_BLOCKED_HTML = <<~HTML
+    <html><head><title>Google Search</title></head><body>
+    Please click here if you are not redirected within a few seconds. If you're having trouble accessing Google Search, please click here.
+    </body></html>
+  HTML
+
+  GOOGLE_NEWS_RSS = <<~XML
+    <?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>"Acme Robotics" - Google News</title>
+    <item><title>Acme Robotics names Jane Doe as CEO - Example News</title><link>https://news.example/acme-jane</link><pubDate>Mon, 21 Dec 2026 08:00:00 GMT</pubDate><source url="https://news.example">Example News</source></item>
+    <item><title>Acme Robotics opens Austin office</title><link>https://news.example/acme-office</link><pubDate>Sun, 20 Dec 2026 08:00:00 GMT</pubDate><source url="https://news.example">Austin Daily</source></item>
+    </channel></rss>
+  XML
+
+  GOOGLE_EMPTY_NEWS_RSS = '<?xml version="1.0"?><rss version="2.0"><channel><title>none</title></channel></rss>'
+
+  HACKERTARGET_CSV = "www.acme.example,93.184.216.34\napi.acme.example,8.8.8.8\nother.example,1.1.1.1\n"
+
+  CRTSH_JSON = [
+    { "common_name" => "blog.acme.example", "name_value" => "blog.acme.example\n*.cdn.acme.example" },
+    { "common_name" => "acme.example", "name_value" => "acme.example" }
+  ].freeze
+
+  URLSCAN_JSON = {
+    "results" => [
+      {
+        "_id" => "scan-uuid-1",
+        "task" => { "url" => "https://www.acme.example/login", "domain" => "www.acme.example", "apexDomain" => "acme.example", "time" => "2026-12-20T10:00:00Z" },
+        "page" => {
+          "domain" => "www.acme.example", "apexDomain" => "acme.example", "ip" => "93.184.216.34",
+          "asn" => "AS15133", "asnname" => "EDGECAST", "server" => "nginx", "status" => "200",
+          "country" => "US", "title" => "Acme login", "tlsIssuer" => "Let's Encrypt"
+        }
+      },
+      {
+        "_id" => "scan-uuid-2",
+        "task" => { "url" => "https://unrelated.example/", "domain" => "unrelated.example" },
+        "page" => { "domain" => "unrelated.example", "ip" => "1.1.1.1" }
+      }
+    ]
+  }.freeze
+
+  INTERNETDB_JSON = {
+    "cpes" => ["cpe:/a:nginx:nginx"], "hostnames" => ["www.acme.example"], "ip" => "93.184.216.34",
+    "ports" => [80, 443], "tags" => ["web"], "vulns" => ["CVE-2024-0001"]
+  }.freeze
+
   GLEIF_RECORDS = {
     "data" => [
       {
@@ -251,8 +305,8 @@ class CompanyServicesTest < Minitest::Test
     registry = HongLing::Collectors::Registry.build_default
     names = registry.for_category("company").map(&:name)
     assert_equal %w[
-      company_linkedin company_github company_wikidata company_gleif
-      company_website company_uk_companies_house company_people_search
+      company_linkedin company_github company_wikidata company_google company_gleif
+      company_website company_uk_companies_house company_attack_surface company_people_search
     ], names
     assert_includes HongLing::Collectors::CATEGORIES, "company"
     assert registry.for_category("company").all? { |collector| collector.inputs.include?(:org) }
@@ -978,6 +1032,195 @@ class CompanyEngineIntegrationTest < Minitest::Test
         assert_includes edge.evidence["company"], "Acme Robotics"
       end
     end
+  end
+end
+
+class CompanyGoogleCollectorTest < Minitest::Test
+  include CompanyFixtures
+
+  def html_response(body, status: 200, url: "https://example.test/")
+    http_response(status: status, body: body, url: url, headers: { "content-type" => "text/html; charset=utf-8" })
+  end
+
+  def rss_response(body, status: 200, url: "https://news.google.com/rss/search")
+    http_response(status: status, body: body, url: url, headers: { "content-type" => "application/rss+xml; charset=utf-8" })
+  end
+
+  def test_google_web_results_and_news_rss_are_parsed_automatically
+    http = FakeHttp.new do |_m, url, _b|
+      case url
+      when %r{\Ahttps://www\.google\.com/search} then html_response(GOOGLE_SEARCH_HTML, url: url)
+      when %r{\Ahttps://news\.google\.com/rss/search} then rss_response(GOOGLE_NEWS_RSS, url: url)
+      else html_response("<html>404</html>", status: 404, url: url)
+      end
+    end
+    results = result_from(HongLing::Collectors::Company::Google.new, { type: :org, value: "Acme Robotics" }, http: http)
+    employees = results.select { |result| result.kind == "employee_lead" }
+    assert_equal %w[Jane\ Doe John\ Roe], employees.map(&:title)
+    assert_equal "https://www.linkedin.com/in/jane-doe", employees.first.profile_url
+    assert_equal "Google public search result", employees.first.evidence["source"]
+    assert_equal 0.65, employees.first.confidence
+
+    web = results.find { |result| result.kind == "web_result" }
+    assert_equal "About Acme Robotics", web.title
+    assert_equal "https://acme.example/about", web.profile_url
+
+    news = results.select { |result| result.kind == "media_mention" }
+    assert_equal 2, news.length
+    assert_equal "Acme Robotics names Jane Doe as CEO - Example News", news.first.title
+    assert_equal "Example News", news.first.evidence["source_name"]
+    assert_equal "Mon, 21 Dec 2026 08:00:00 GMT", news.first.evidence["published_at"]
+    assert_equal "https://news.example/acme-jane", news.first.profile_url
+  end
+
+  def test_google_web_js_shell_falls_back_to_news_rss_without_gating
+    http = FakeHttp.new do |_m, url, _b|
+      case url
+      when %r{\Ahttps://www\.google\.com/search} then html_response(GOOGLE_BLOCKED_HTML, url: url)
+      when %r{\Ahttps://news\.google\.com/rss/search} then rss_response(GOOGLE_NEWS_RSS, url: url)
+      else html_response("<html>404</html>", status: 404, url: url)
+      end
+    end
+    results = result_from(HongLing::Collectors::Company::Google.new, { type: :org, value: "Acme Robotics" }, http: http)
+    assert_equal 2, results.length
+    assert results.all? { |result| result.kind == "media_mention" && result.found? }
+  end
+
+  def test_google_gated_when_both_web_and_news_are_blocked_and_not_found_when_empty
+    gated_http = FakeHttp.new do |_m, url, _b|
+      case url
+      when %r{\Ahttps://www\.google\.com/search} then html_response(GOOGLE_BLOCKED_HTML, url: url)
+      when %r{\Ahttps://news\.google\.com/rss/search} then rss_response("slow down", status: 429, url: url)
+      else html_response("<html>404</html>", status: 404, url: url)
+      end
+    end
+    gated = result_from(HongLing::Collectors::Company::Google.new, { type: :org, value: "blaalballb" }, http: gated_http).first
+    assert_equal "GATED_MANUAL", gated.status
+    assert_equal "google_news_unavailable", gated.evidence["gate_reason"]
+    assert gated.dorks.any? { |dork| dork["url"].include?("site%3Alinkedin.com%2Fin") }
+
+    empty_http = FakeHttp.new do |_m, url, _b|
+      case url
+      when %r{\Ahttps://www\.google\.com/search} then html_response(GOOGLE_BLOCKED_HTML, url: url)
+      when %r{\Ahttps://news\.google\.com/rss/search} then rss_response(GOOGLE_EMPTY_NEWS_RSS, url: url)
+      else html_response("<html>404</html>", status: 404, url: url)
+      end
+    end
+    missing = result_from(HongLing::Collectors::Company::Google.new, { type: :org, value: "blaalballb" }, http: empty_http).first
+    assert_equal "NOT_FOUND", missing.status
+    assert_equal "media_mention", missing.kind
+  end
+end
+
+class CompanyAttackSurfaceCollectorTest < Minitest::Test
+  include CompanyFixtures
+
+  def json_response(body, status: 200, url: "https://example.test/")
+    http_response(status: status, body: JSON.generate(body), url: url, headers: { "content-type" => "application/json" })
+  end
+
+  def text_response(body, status: 200, url: "https://api.hackertarget.com/hostsearch/")
+    http_response(status: status, body: body, url: url, headers: { "content-type" => "text/plain" })
+  end
+
+  def test_keyless_asset_discovery_summary_internetdb_and_urlscan
+    requests = []
+    http = FakeHttp.new do |_m, url, _b|
+      requests << url
+      case url
+      when %r{\Ahttps://api\.hackertarget\.com/hostsearch/} then text_response(HACKERTARGET_CSV, url: url)
+      when %r{\Ahttps://crt\.sh/} then json_response(CRTSH_JSON, url: url)
+      when %r{\Ahttps://urlscan\.io/api/v1/search/} then json_response(URLSCAN_JSON, url: url)
+      when %r{\Ahttps://internetdb\.shodan\.io/93\.184\.216\.34\z} then json_response(INTERNETDB_JSON, url: url)
+      when %r{\Ahttps://internetdb\.shodan\.io/} then http_response(status: 404, body: "{}", url: url, headers: { "content-type" => "application/json" })
+      else http_response(status: 404, body: "", url: url)
+      end
+    end
+    dns = FakeDns.new(
+      ["blog.acme.example", :a] => ["93.184.216.35"],
+      ["cdn.acme.example", :a] => ["8.8.4.4"]
+    )
+    results = result_from(HongLing::Collectors::Company::AttackSurface.new, { type: :domain, value: "acme.example" }, http: http, dns: dns)
+    summary = results.find { |result| result.kind == "attack_surface" }
+    assert_equal "FOUND", summary.status
+    assert_equal "company_assets", summary.platform
+    assert_includes summary.title, "acme.example"
+    %w[www.acme.example api.acme.example blog.acme.example cdn.acme.example].each do |host|
+      assert_includes summary.evidence["subdomains"], host
+    end
+    %w[93.184.216.34 8.8.8.8 93.184.216.35 8.8.4.4].each do |ip|
+      assert_includes summary.evidence["ips"], ip
+    end
+    refute_includes summary.evidence["ips"], "1.1.1.1"
+    assert_equal [80, 443], summary.evidence["ports"]
+    assert_equal ["cpe:/a:nginx:nginx"], summary.evidence["cpes"]
+    assert_equal ["CVE-2024-0001"], summary.evidence["vulns"]
+    assert_equal "FOUND", summary.evidence["source_status"]["shodan_internetdb"]
+    assert_equal "FOUND", summary.evidence["source_status"]["urlscan"]
+    assert_equal "FOUND", summary.evidence["source_status"]["hackertarget_hostsearch"]
+    assert_equal "FOUND", summary.evidence["source_status"]["crt_sh"]
+
+    exposure = results.find { |result| result.kind == "host_exposure" }
+    assert_equal "FOUND", exposure.status
+    assert_equal "shodan_internetdb", exposure.platform
+    assert_includes exposure.title, "93.184.216.34"
+    assert_includes exposure.title, "80,443"
+    assert_equal [80, 443], exposure.evidence["ports"]
+    assert_equal ["CVE-2024-0001"], exposure.evidence["vulns"]
+    assert_equal "https://www.shodan.io/host/93.184.216.34", exposure.profile_url
+
+    web = results.find { |result| result.kind == "web_asset" }
+    assert_equal "Acme login", web.title
+    assert_equal "urlscan", web.platform
+    assert_equal "https://urlscan.io/result/scan-uuid-1/", web.profile_url
+    assert_equal "AS15133", web.evidence["asn"]
+    assert_equal 1, results.count { |result| result.kind == "web_asset" }
+    assert requests.any? { |url| url.include?("internetdb.shodan.io") }
+  end
+
+  def test_org_name_resolves_domain_via_wikidata
+    http = FakeHttp.new do |_m, url, _b|
+      case url
+      when /action=wbsearchentities/ then json_response(WIKIDATA_SEARCH, url: url)
+      when /action=wbgetentities&ids=Q12345/ then json_response(WIKIDATA_ENTITY, url: url)
+      when %r{\Ahttps://api\.hackertarget\.com/hostsearch/} then text_response("www.acme.example,93.184.216.34\n", url: url)
+      when %r{\Ahttps://crt\.sh/} then json_response([], url: url)
+      when %r{\Ahttps://urlscan\.io/api/v1/search/} then json_response({ "results" => [] }, url: url)
+      when %r{\Ahttps://internetdb\.shodan\.io/} then http_response(status: 404, body: "{}", url: url, headers: { "content-type" => "application/json" })
+      else http_response(status: 404, body: "", url: url)
+      end
+    end
+    results = result_from(HongLing::Collectors::Company::AttackSurface.new, { type: :org, value: "Acme Robotics" }, http: http, dns: FakeDns.new)
+    summary = results.find { |result| result.kind == "attack_surface" }
+    assert_equal "FOUND", summary.status
+    assert_equal "acme.example", summary.evidence["domain"]
+    assert_includes summary.evidence["subdomains"], "www.acme.example"
+  end
+
+  def test_unknown_website_and_gated_or_empty_sources
+    unknown_http = FakeHttp.new { |_m, url, _b| json_response({ "search" => [] }, url: url) }
+    unknown = result_from(HongLing::Collectors::Company::AttackSurface.new, { type: :org, value: "blaalballb" }, http: unknown_http, dns: FakeDns.new).first
+    assert_equal "GATED_MANUAL", unknown.status
+    assert_equal "official_website_unknown", unknown.evidence["gate_reason"]
+    assert unknown.dorks.any? { |dork| dork["url"].include?("urlscan.io/search") }
+
+    gated_http = FakeHttp.new { |_m, url, _b| http_response(status: 429, body: "slow down", url: url) }
+    gated = result_from(HongLing::Collectors::Company::AttackSurface.new, { type: :domain, value: "acme.example" }, http: gated_http, dns: FakeDns.new).first
+    assert_equal "GATED_MANUAL", gated.status
+    assert_equal "asset_sources_unavailable", gated.evidence["gate_reason"]
+    assert_equal "GATED", gated.evidence["source_status"]["urlscan"]
+
+    empty_http = FakeHttp.new do |_m, url, _b|
+      case url
+      when %r{\Ahttps://api\.hackertarget\.com/hostsearch/} then text_response("no results", url: url)
+      when %r{\Ahttps://crt\.sh/} then json_response([], url: url)
+      when %r{\Ahttps://urlscan\.io/api/v1/search/} then json_response({ "results" => [] }, url: url)
+      else http_response(status: 404, body: "{}", url: url, headers: { "content-type" => "application/json" })
+      end
+    end
+    missing = result_from(HongLing::Collectors::Company::AttackSurface.new, { type: :domain, value: "acme.example" }, http: empty_http, dns: FakeDns.new).first
+    assert_equal "NOT_FOUND", missing.status
+    assert_equal "attack_surface", missing.kind
   end
 end
 
