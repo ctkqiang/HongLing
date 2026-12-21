@@ -8,7 +8,7 @@ module HongLing
         {
           "name" => "plan_osint_investigation",
           "title" => "Plan a passive OSINT investigation",
-          "description" => "Turn a target (username, domain, email, phone, org or ASN) into a safe, staged HongLing investigation plan: choose categories and site filters, call hongling_scan, and report confirmed vs gated findings.",
+          "description" => "Turn a target (username, domain, email, phone, org/company or ASN) into a safe, staged HongLing investigation plan: choose categories and site filters, call hongling_scan, and report confirmed vs gated findings.",
           "arguments" => [
             { "name" => "target", "description" => "The seed to investigate, e.g. 'username blue', 'domain example.com', 'email analyst@example.com' or 'phone +8613800138000'.", "required" => true },
             { "name" => "goal", "description" => "What the user wants to learn or verify (optional).", "required" => false }
@@ -96,11 +96,11 @@ module HongLing
           Plan and run a strictly passive HongLing OSINT investigation for: #{target}.#{goal_line}
           Follow this workflow and use the HongLing MCP tools:
 
-          1. Turn the target into the right seed fields for `hongling_scan` (username, domain, email, phone, org, or asn). If the target is ambiguous, state your assumption instead of guessing silently.
+          1. Turn the target into the right seed fields for `hongling_scan` (username, domain, email, phone, org/company, or asn). If the target is ambiguous, state your assumption instead of guessing silently.
           2. Pick the smallest useful scope first: choose a subset of `categories` and, for global social checks, pass a `sites` filter such as ["GitHub","GitLab","Gitee"] and set `platform_handlers` as appropriate. Avoid scanning all 482 global platform rules unless the user asks for exhaustive coverage.
           3. Call `hongling_scan` with those arguments. Do not set `offline` unless the user asks for cache-only mode.
           4. Interpret the result:
-             - FOUND items are evidence-backed; cite the platform, URL and the most relevant evidence fields (email, blog, company, GitHub/Gitee profile, ASN, DNS, phone country/carrier/city, etc.). If a social profile includes `recent_posts`, summarise the latest 5 public posts with their dates and links.
+             - FOUND items are evidence-backed; cite the platform, URL and the most relevant evidence fields (email, blog, company, GitHub/Gitee profile, ASN, DNS, phone country/carrier/city, etc.). If a social profile includes `recent_posts`, summarise the latest 5 public posts with their dates and links. Company `employee_lead` items are public leads (a small LinkedIn guest-page sample, opt-in GitHub public members, Wikidata executives, website team pages), not a complete employee roster.
              - GATED_MANUAL items are NOT confirmed findings. List them in a separate "manual verification" section with the primary link, 1–3 dorks and the gate reason, so the user can verify in a browser.
              - ERROR items mean an upstream failure or rate limit, not absence.
           5. If there are more findings than returned, continue with `hongling_history` action=show using `offset` / `max_findings` instead of re-running the scan.

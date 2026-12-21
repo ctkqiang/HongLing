@@ -66,6 +66,7 @@ module HongLing
           o.on("--phone NUMBER", t("scan.opt.phone")) { |value| opts[:phone] = value }
           o.on("--ic NUMBER", t("scan.opt.ic")) { |value| opts[:ic] = value }
           o.on("--org ORG", t("scan.opt.org")) { |value| opts[:org] = value }
+          o.on("--company NAME", t("scan.opt.company")) { |value| opts[:org] = value }
           o.on("--asn ASN", t("scan.opt.asn")) { |value| opts[:asn] = value }
           o.on("--categories LIST", t("scan.opt.categories")) { |value| opts[:categories] = value }
           o.on("--cn-social", t("scan.opt.cn_social")) { opts[:cn_social] = true }

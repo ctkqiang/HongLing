@@ -49,8 +49,9 @@ Unlike a username scanner that only answers “where does this handle exist?”,
 | Capability | Generic username enumerators | HongLing |
 | --- | --- | --- |
 | Username enumeration | Global site rules (hard-coded JSON) | 482 global platform rules (481 public profile site rules + Facebook) + 10 Chinese platform handlers, all declared in `data/platforms.yaml` and user-overridable/extensible |
-| Intelligence categories | Username only | Eight OSINT Framework stages: username, domain_dns, ip_infra, archives, public_code, email_metadata, phone_metadata, malaysia |
+| Intelligence categories | Username only | Nine investigation stages: the seven OSINT Framework stages username, domain_dns, ip_infra, archives, public_code, email_metadata, phone_metadata, plus malaysia and company |
 | Malaysian public records | None | Offline MyKad/SSM parsing, PDRM Semak Mule, Immigration SSPI, SPRM, wanted list, E-Judgment, BNM alert list and business directory; gates or layout changes become `GATED_MANUAL` |
+| Company & employee OSINT | None | Public LinkedIn guest company pages with a small public employee sample, GitHub organisation public members, Wikidata executives/directors, GLEIF LEI legal-entity records, JSON-LD people on official company team pages, and zero-request manual employee dorks — no tokens and no logins |
 | Chinese platforms | Only a few generic rules | Weibo UID normalisation, WeChat Sogou links, Xiaohongshu IDs, Douyin sec_uid, Bilibili public API, Zhihu, Tieba, Juejin, CSDN, Gitee |
 | Phone numbers | None | Offline normalisation of Chinese mainland mobile/landline and international E.164 numbers, with country/region, carrier, city and line type plus passive manual lookup links |
 | Social recent posts | None | Confirmed GitHub, Weibo, Bilibili, Hacker News and Reddit profiles include their latest 5 public posts (title, summary, date, link) in the TUI detail pane, reports and MCP output |
@@ -67,7 +68,7 @@ Unlike a username scanner that only answers “where does this handle exist?”,
 
 ## Features
 
-- **Six decoupled pipeline stages**: input + scope guard → concurrent collector engine → global social jobs → China platform jobs → normalisation/dedupe/graph correlation → reports and diffing; supports username, domain, email, phone, IC, organisation and ASN seeds.
+- **Six decoupled pipeline stages**: input + scope guard → concurrent collector engine → global social jobs → China platform jobs → normalisation/dedupe/graph correlation → reports and diffing; supports username, domain, email, phone, IC, company/organisation and ASN seeds.
 - **Offline phone metadata (China + international)**: adds the `--phone` seed and `phone_metadata` category; normalises Chinese mainland mobile numbers (`13800138000`, `8613800138000`, `+86 138-0013-8000`, `0086 …`) to `+86` E.164 and identifies China Mobile / Unicom / Telecom / Broadnet / MVNO prefixes, Chinese landlines with major city area codes (`010-12345678`, `0755-12345678`) and international E.164 numbers (`+1`, `+44`, `+81`, `+852`, … across 205 primary calling codes). It reports country/region, line type, area code or carrier and city, and generates passive manual search links (Baidu/Bing/Sogou/Google, WhatsApp, Truecaller). Everything runs offline: no paid lookup API, no caller-identity query.
 - **Latest 5 public social posts**: for confirmed GitHub, Weibo, Bilibili, Hacker News and Reddit profiles, HongLing additionally reads each platform's unauthenticated public JSON endpoint and stores up to 5 recent items in `evidence.recent_posts` (title, summary, published time, URL and public counts). The TUI detail pane, Markdown/terminal reports and compact MCP findings render them. Rate limits, bot gates, offline cache misses or malformed payloads are silently skipped without affecting the main profile result; no login or access-control bypass is ever attempted.
 - **Concurrency and reliability**: fixed worker pool, `Thread::Queue` job queue, per-host token-bucket rate limits, exponential backoff with `Retry-After`, HTTP/HTTPS/SOCKS5 proxies, cooperative `Ctrl+C` cancellation that still saves partial results.
@@ -77,6 +78,7 @@ Unlike a username scanner that only answers “where does this handle exist?”,
 - **Unified `data/platforms.yaml` manifest**: all 492 platform entries live in one YAML file — 482 global rules (481 public profile site rules plus `manual_gated` Facebook), 10 Chinese platform handlers and any user-defined platforms. Every entry's `url` / `url_main` / `probe_url` / `search_url`, `dorks`, `error_type`, gate/not-found/profile markers, display name and description can be edited in YAML. Add an entry with the same `id` in `~/.config/hongling/platforms.yaml` to deep-merge fields (or set `enabled: false` to disable), add a new `id` to append a platform — no Ruby changes needed. `--platforms-file` / `platforms_file` selects another manifest.
 - **Declarative platform field compatibility**: global rules keep generic declarative fields and triage semantics: `status_code`, `message`, `response_url`, POST JSON payloads, `regexCheck`, `isNSFW`, `{?}` delimiter expansion and `{username}` placeholders. Sites with `manual_gated: true` (such as Facebook) are never probed; they produce `GATED_MANUAL` with the configured in-site search link and dorks.
 - **Malaysian public records (`malaysia` category)**: adds the `--ic` seed and 9 collectors — `my_mykad` and `my_ssm` parse MyKad birth date/state/gender and 12-digit SSM entity types fully offline; `my_semak_mule` uses a user-supplied `SEMAKMULE_API_KEY` for the PDRM Semak Mule API (falls back to `GATED_MANUAL` when absent); `my_sspi`, `my_sprm`, `my_wanted`, `my_ecourt`, `my_company` and `my_bnm` query public pages or endpoints. Login walls, CAPTCHAs, Cloudflare challenges, 404 layout moves and unparseable responses all degrade to `GATED_MANUAL`; no bundled keys and no access-control bypass.
+- **Company & employee OSINT (`company` category)**: adds `--company` (an alias of `--org`) and 6 keyless collectors — `company_linkedin` parses the public LinkedIn guest company page (description, website, employee count, industry, headquarters) plus the small public "Employees at …" sample; `company_github` searches GitHub organisations and reads public organisation members; `company_wikidata` gathers official website, social accounts, employee count, headquarters, founders/CEO/directors and other public statements; `company_gleif` queries the GLEIF global LEI registry; `company_website` parses official-website Organization metadata and team/leadership JSON-LD people (company names resolve their official website through Wikidata); `company_people_search` emits zero-request manual search links for LinkedIn company/people search, search-engine LinkedIn employee dorks, GitHub user search and team pages. Every source is a keyless public page or API. A full LinkedIn employee roster requires login, so HongLing never automates login or scraping; it hands the investigator only the public sample and manual search links.
 - **Declarative extension**: drop a YAML/JSON file into the collectors directory to add a public-API collector without editing Ruby or reinstalling.
 - **Bilingual and persistent**: the first interactive run asks for 中文 or English and saves the choice to `config.yaml`; CLI, TUI, terminal reports and Markdown briefs follow it. The TUI Settings tab switches language live.
 - **Responsive TUI for every window size**: three-tier adaptive layout (full dual-column → single-column compact → minimal status frame), five instantly switchable persisted colour themes, hexagon link chart, recent-post details, live scan progress, confirmed-only default result filter, `/` live search, `s` sorting, `e` export, offline/blocked guidance, auto-sized keyboard help and full keyboard control.
@@ -93,7 +95,7 @@ Unlike a username scanner that only answers “where does this handle exist?”,
 
 ![TUI scan view (English)](docs/assets/scan-en.png)
 
-The left pane is the investigation form: username/handle (required) plus optional domain, email, phone, Malaysian IC, organisation/name and ASN fields marked "(optional)" with "e.g. …" placeholder examples; eight toggleable category chips; switches for China/custom platforms, global social platforms, NSFW sites and offline-cache mode; and the run button. While editing, inputs render live text with a gold cursor and scroll left for long values. The right pane shows Scope & OPSEC guidance, Workspace statistics (cached responses, saved runs, 482 global sites, 10 China/custom platforms, 1,168 tools, proxy) and the latest run.
+The left pane is the investigation form: username/handle (required) plus optional domain, email, phone, Malaysian IC, company/org and ASN fields marked "(optional)" with "e.g. …" placeholder examples; nine toggleable category chips; switches for China/custom platforms, global social platforms, NSFW sites and offline-cache mode; and the run button. While editing, inputs render live text with a gold cursor and scroll left for long values. The right pane shows Scope & OPSEC guidance, Workspace statistics (cached responses, saved runs, 482 global sites, 10 China/custom platforms, 1,168 tools, proxy) and the latest run.
 
 Once a scan starts the left pane switches to a **This investigation** summary listing only real targets, selected stages, platform scope and live/offline mode (no misleading placeholder values); the right pane becomes a live progress card with a crimson `▰/▱` segmented progress bar and percentage, localized status counters (found / blocked / not found / error) and a concise live feed (site name + status without repeating the target).
 
@@ -171,6 +173,9 @@ hongling scan --username blue --categories username --no-cn-social --sites GitHu
 # Offline phone metadata for Chinese mainland mobile/landline or international E.164 numbers
 hongling scan --phone 13800138000 --categories phone_metadata --output json,md
 hongling scan --phone "+44 20 7946 0958" --categories phone_metadata --output json,md
+
+# Company OSINT: LinkedIn public company page, GitHub public members, Wikidata, GLEIF and official website team pages (no token)
+hongling scan --company Stripe --categories company --output json,md
 
 # Inspect history, diff the previous run, export the graph and check diagnostics offline
 hongling history show "$(hongling history --json | ruby -rjson -e 'puts JSON.parse(STDIN.read).first["id"]')"
@@ -341,7 +346,10 @@ hongling scan --phone "+44 20 7946 0958" --categories phone_metadata --output js
 hongling scan --ic 900808011235 --categories malaysia --output json,md
 hongling scan --org 202001012345 --categories malaysia --output json,md
 
-# 7. Inspect the latest run, diff it, or export the graph
+# 7. Company & employee OSINT (LinkedIn public company page, GitHub public members, Wikidata, GLEIF, official website and manual employee search)
+hongling scan --company Stripe --categories company --output json,md
+
+# 8. Inspect the latest run, diff it, or export the graph
 hongling history show <run_id>
 hongling history diff <run_id>
 hongling graph <run_id> --format dot | dot -Tsvg > graph.svg
@@ -395,8 +403,8 @@ Global options may appear before or after the command:
 
 | Option | Description |
 | --- | --- |
-| `--username` / `--domain` / `--email` / `--phone` / `--ic` / `--org` / `--asn` | Seeds (any combination). Email seeds derive a domain when none is given; derived free-mail domains skip domain/DNS expansion; `--phone` accepts Chinese mainland mobile/landline formats or international E.164 and normalises them to `+86…` / `+…`; `--ic` accepts a 12-digit Malaysian MyKad number (hyphens allowed); `--org` accepts an organisation/person name, SSM number or company name |
-| `--categories LIST` | `all` or a combination of `username, domain_dns, ip_infra, archives, public_code, email_metadata, phone_metadata, malaysia` |
+| `--username` / `--domain` / `--email` / `--phone` / `--ic` / `--org` / `--company` / `--asn` | Seeds (any combination). Email seeds derive a domain when none is given; derived free-mail domains skip domain/DNS expansion; `--phone` accepts Chinese mainland mobile/landline formats or international E.164 and normalises them to `+86…` / `+…`; `--ic` accepts a 12-digit Malaysian MyKad number (hyphens allowed); `--org` accepts an organisation/person name, SSM number or company name; `--company` is an alias of `--org` for `--categories company` company profiles and public employee leads |
+| `--categories LIST` | `all` or a combination of `username, domain_dns, ip_infra, archives, public_code, email_metadata, phone_metadata, malaysia, company` |
 | `--cn-social` / `--no-cn-social` | Enable/disable China & custom platform handlers (default from config, enabled) |
 | `--global-social` / `--no-global-social` | Enable/disable global platform checks from `platforms.yaml` |
 | `--include-nsfw` | Include manifest sites marked `isNSFW: true` (excluded by default) |
@@ -420,7 +428,7 @@ Structured JSON fields: `sites --json` exposes `platform_handlers` (enabled plat
 
 ## Data sources and collectors
 
-### Categories and built-in collectors (37, or 38 with optional OTX)
+### Categories and built-in collectors (43, or 44 with optional OTX)
 
 | Category | Collector | Source and behaviour |
 | --- | --- | --- |
@@ -452,8 +460,16 @@ Structured JSON fields: `sites --json` exposes `platform_handlers` (enabled plat
 | `malaysia` | `my_ecourt` | Malaysian E-Judgment public court case search by `--org` name; unrecognised response shapes become `GATED_MANUAL` |
 | `malaysia` | `my_company` | Malaysian public business directory search by organisation name; client-rendered or changed pages become `GATED_MANUAL` |
 | `malaysia` | `my_bnm` | Bank Negara Malaysia financial consumer alert list lookup; Cloudflare challenges or missing tables become `GATED_MANUAL` |
+| `company` | `company_linkedin` | Public LinkedIn guest company page: JSON-LD company profile (description, website, employees, industry, size, founded, HQ) and the small public "Employees at …" sample; 404/authwall/429/999 become `GATED_MANUAL` with manual search dorks |
+| `company` | `company_github` | Keyless GitHub public APIs: organisation search by company name, organisation profile and public organisation members (engineer/maintainer leads); rate limits become `GATED_MANUAL` (optional `GITHUB_TOKEN` only raises quota) |
+| `company` | `company_wikidata` | Wikidata public entity: official website, LinkedIn/GitHub/X accounts, employee count, inception, headquarters, industry, parent/subsidiaries and founder/CEO/director leads; same-name humans are not misreported as companies |
+| `company` | `company_gleif` | GLEIF global LEI registry: legal name, jurisdiction, registration number, status and addresses; unrelated full-text hits are filtered by company-name tokens |
+| `company` | `company_website` | Official company website (`--domain`, domain-like `--org`, or resolved through the Wikidata official-website statement): Organization metadata, public emails/phones/address and same-host team/leadership pages with JSON-LD `Person` entries; unknown websites or blocked pages become `GATED_MANUAL` |
+| `company` | `company_people_search` | Zero-request manual employee/team search hub: LinkedIn company search, people search, Google/Bing/DuckDuckGo `site:linkedin.com/in` employee dorks, company team-page search and GitHub user search |
 
 **Malaysian public-record rules**: `--ic`, MCP `ic` and the TUI IC field require 12 digits (hyphens allowed); `my_mykad` and `my_ssm` are fully offline, while the remaining collectors only request public pages or public endpoints. The Semak Mule official endpoint needs a key; without `SEMAKMULE_API_KEY` no request is made and a manual entry is returned. CAPTCHA walls, Cloudflare, 403/429, moved 404 pages and unparseable layouts all become `GATED_MANUAL` without any bypass attempt. Directory, BNM and court matches still need manual verification on the official source.
+
+**Company investigation rules**: `--company NAME` is an alias of `--org`; you can also use `--org`, the TUI "Company" field or the MCP `company` / `org` argument together with `--categories company`. All six collectors read only keyless public pages or public APIs and never require an API token. LinkedIn is limited to the public guest company page and the small public member sample it shows (not a complete employee roster; the full People tab needs login and HongLing never automates login or scraping). GitHub organisation members are opt-in public members, and official-website people come from public-page JSON-LD. Every `employee_lead` is a public lead rather than a full employee list, and the graph links it to the seed Org via `RELATED_TO(public_employee_lead)` for manual verification.
 
 **Phone rules**: `--phone`, MCP `phone` and the "Phone" field in the TUI/line wizard all pass through `Services::PhoneNumber.normalize` and are stored as E.164. Chinese mainland mobile numbers recognise China Mobile, China Unicom, China Telecom, China Broadnet and MVNO ranges; landlines recognise 40 major city area codes including Beijing (010), Shanghai (021), Guangzhou (020) and Shenzhen (0755); international numbers resolve country/region and ISO2 via 205 primary calling codes. Unknown calling codes, invalid lengths or stray characters are rejected as seed validation errors (CLI exit code 2). Offline metadata never includes a subscriber's name or real-identity information.
 
@@ -786,7 +802,7 @@ Claude Desktop / Cursor configuration example (more in [`mcp/config/`](mcp/confi
 
 ```bash
 bundle install
-bundle exec rake test          # fully offline Minitest suite (215 tests, 4,318 assertions)
+bundle exec rake test          # fully offline Minitest suite (241 tests, 4,518 assertions)
 make hooks                     # enable repo Git hooks (pre-commit syntax/YAML/whitespace, pre-push offline tests)
 make test-file FILE=test/tui_test.rb
 make lint                      # ruby -c over lib, exe, tools and test
@@ -797,7 +813,7 @@ bundle exec ruby -Ilib exe/hongling --lang en --no-color doctor
 
 Repo-local `.githooks/`: `make hooks` (invoked automatically by `make setup`) enables them through `core.hooksPath=.githooks`. `pre-commit` checks staged whitespace/conflict markers, Ruby syntax for staged `.rb` files and YAML parsing for staged `.yml/.yaml` files; `pre-push` runs the full offline test suite and Ruby syntax checks for all tracked Ruby files. For emergencies use `HONGLING_SKIP_HOOKS=1 git commit/push`; CI does not depend on local hooks.
 
-Coverage includes canonicalisation/seeds (including Chinese mainland/international phone numbers and Malaysian MyKad)/config/locale key parity, offline phone parsing and collector, Malaysian offline MyKad/SSM and public-record collectors, latest-5 public post fetching and presentation, TUI responsive layouts across window sizes and colour-theme switching, SQLite storage and lifecycle, HTTP client behaviour against a local WEBrick server (redirects, retries, Retry-After, timeout, truncation, cache, offline/stale, cancellation), unified `platforms.yaml` loading/deep-merge/validation and user overrides, Facebook `manual_gated`, all three `GenericPlatform` strategies, declarative platform rule loading and all three evaluation modes, WAF gating, `{?}` expansion, declarative collectors, the 10 China platform state machines, OSINT Framework catalog, RDAP/DNS/CT/HostSearch/OTX/Wayback/GitHub/GitLab/Gitee/package registries/email DNS/email format/HIBP/Gravatar, IP/ASN intelligence and hosting classification, graph correlation, diffing, real pipeline runs (two-run upgrade/downgrade diff and subdomain-to-IP enrichment), JSON/CSV/Markdown/terminal reports, every CLI subcommand (including an end-to-end offline scan from a prefilled SQLite cache that writes reports and then drives history/graph), and TUI frame geometry plus every tab interaction (including live result search, sorting, export and the complete keyboard-help overlay); the MCP server has its own `test/mcp_test.rb` covering handshake, tools/resources/prompts, an offline end-to-end scan from a prefilled cache and the standalone `mcp/server.rb` subprocess. The TUI was additionally smoke-tested with real keypresses in a pseudo-terminal.
+Coverage includes canonicalisation/seeds (including Chinese mainland/international phone numbers and Malaysian MyKad)/config/locale key parity, offline phone parsing and collector, Malaysian offline MyKad/SSM and public-record collectors, company parsing and all six company collectors (LinkedIn guest company page, GitHub public members, Wikidata, GLEIF, official website team pages, manual search dorks and the employee-lead graph edge), `--company` CLI and MCP `company` offline scans, latest-5 public post fetching and presentation, TUI responsive layouts across window sizes and colour-theme switching, SQLite storage and lifecycle, HTTP client behaviour against a local WEBrick server (redirects, retries, Retry-After, timeout, truncation, cache, offline/stale, cancellation), unified `platforms.yaml` loading/deep-merge/validation and user overrides, Facebook `manual_gated`, all three `GenericPlatform` strategies, declarative platform rule loading and all three evaluation modes, WAF gating, `{?}` expansion, declarative collectors, the 10 China platform state machines, OSINT Framework catalog, RDAP/DNS/CT/HostSearch/OTX/Wayback/GitHub/GitLab/Gitee/package registries/email DNS/email format/HIBP/Gravatar, IP/ASN intelligence and hosting classification, graph correlation, diffing, real pipeline runs (two-run upgrade/downgrade diff and subdomain-to-IP enrichment), JSON/CSV/Markdown/terminal reports, every CLI subcommand (including an end-to-end offline scan from a prefilled SQLite cache that writes reports and then drives history/graph), and TUI frame geometry plus every tab interaction (including live result search, sorting, export and the complete keyboard-help overlay); the MCP server has its own `test/mcp_test.rb` covering handshake, tools/resources/prompts, an offline end-to-end scan from a prefilled cache and the standalone `mcp/server.rb` subprocess. The TUI was additionally smoke-tested with real keypresses in a pseudo-terminal.
 
 ---
 

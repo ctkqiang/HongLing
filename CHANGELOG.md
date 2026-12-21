@@ -2,12 +2,18 @@
 
 本项目遵循语义化版本；所有说明以中文为主，英文版见 `README_EN.md`。
 
-## [0.1.0] - 2026-12-20
+## [Unreleased]
 
 ### 新增
 
 - 马来西亚公开记录查询（`malaysia` 分类）：新增 `--ic` 种子与 9 个收集器——`my_mykad` 与 `my_ssm` 纯离线解析 MyKad 出生日期/州属/性别与 12 位 SSM 注册号实体类型；`my_semak_mule` 仅在用户配置 `SEMAKMULE_API_KEY` 时查询 PDRM Semak Mule，否则输出 `GATED_MANUAL`；`my_sspi`、`my_sprm`、`my_wanted`、`my_ecourt`、`my_company`、`my_bnm` 查询公开页面或公开接口，遇到验证码、Cloudflare 挑战、403/429、404 改版或无法解析的页面时统一降级为 `GATED_MANUAL`，不内置任何密钥、不绕过访问控制。CLI `--ic`、TUI 表单 IC 字段、MCP `ic` 参数、声明式收集器输入类型、配置与中英文界面同步支持；新增 `test/malaysia_test.rb` 覆盖离线解析、API Key 开关、HTML/JSON 解析与门禁降级。同步清理项目内全部旧站点枚举工具名称措辞，统一改为通用“公开档案站点规则/声明式平台规则”表述，并从 OSINT Framework 快照中移除相关条目（1,170 → 1,168 个工具）。
-- 完整的 Ruby 3.2+ 被动式 OSINT 调查流水线：八大一级分类（username、domain_dns、ip_infra、archives、public_code、email_metadata、phone_metadata、malaysia）、并发工作线程池、协作取消与阶段式扩展。
+- 公司与员工调查（`company` 分类）：新增 `--company`（`--org` 的别名）、TUI 公司/机构字段、MCP `company` 参数与 6 个免 Token 收集器——`company_linkedin` 解析 LinkedIn 访客态公开公司页（JSON-LD 公司档案与页面公开展示的少量 “Employees at …” 成员，404/authwall/429/999 降级为 `GATED_MANUAL`）；`company_github` 按公司名搜索 GitHub 组织并读取公开组织成员；`company_wikidata` 整理官网、社交账号、员工数、总部、创始人/CEO/董事等公开声明并过滤同名人物；`company_gleif` 查询 GLEIF 全球 LEI 法人注册库并按公司名词元过滤无关命中；`company_website` 解析公司官网 Organization 元数据与团队页 JSON-LD 人物（公司名经 Wikidata 官网声明解析官网）；`company_people_search` 零请求输出 LinkedIn 公司/人员搜索、搜索引擎员工 dork、团队页搜索与 GitHub 用户搜索。所有来源均为免密钥公开页面或公开接口，不需要任何 API Token，也不自动化登录或抓取 LinkedIn 完整员工名册；公开员工线索以 `employee_lead` 与图谱 `RELATED_TO(public_employee_lead)` 连接到种子 Org。新增 `test/company_test.rb` 覆盖离线解析、6 个收集器、`--company` CLI/MCP 离线扫描与图谱；同时修复行式向导缺少 IC 与机构种子提示的问题。
+
+## [0.1.0] - 2026-12-20
+
+### 新增
+
+- 完整的 Ruby 3.2+ 被动式 OSINT 调查流水线：七大一级分类（username、domain_dns、ip_infra、archives、public_code、email_metadata、phone_metadata）、并发工作线程池、协作取消与阶段式扩展。
 - 电话号码离线元数据（中国大陆 + 国际）：新增 `--phone` 种子、`Services::PhoneNumber`、`data/phone_countries.yaml`（205 个国际主区号、55 个中国大陆手机号段与 40 个主要城市座机区号）与 `phone_metadata` / `phone_intel` 收集器；支持手机号多种写法归一化为 `+86` E.164 并识别移动/联通/电信/广电/虚拟运营商，支持城市区号座机与国际 E.164 号码解析国家/地区、ISO2、号码类型、区号/城市，生成百度/Bing/搜狗/Google、WhatsApp、Truecaller 被动人工搜索链接。全程不发网络请求，不查询机主身份；OSINT Framework `Telephone Numbers` 分类自动映射为下一步线索；图谱新增 `Phone` 节点并在 TUI/JSON/DOT/CLI 中展示。
 - 社交媒体最近 5 条公开动态：新增 `Services::RecentPosts`，对已确认的 GitHub（公开事件）、微博（公开时间线卡片）、哔哩哔哩（公开投稿列表）、Hacker News（Algolia 公开搜索）与 Reddit（公开 submitted JSON）档案补充最多 5 条动态到 `evidence.recent_posts`（标题、摘要、发布时间、链接与公开计数）。TUI 结果详情、Markdown/终端报告、MCP 压缩发现同步展示；接口失败、限流、风控或离线缓存缺失时静默跳过，不影响主结果。`--categories`、TUI 分类芯片、扫描表单、行式向导、声明式收集器（`phone` 输入与 `{{phone}}` 占位符）与 MCP 参数/分类枚举均同步支持电话号码与 `phone_metadata`。
 - 兼容通用站点清单字段的全球平台规则加载器与并发检查引擎：读取 `data/platforms.yaml` 中的 482 个全球规则（481 个公开档案站点规则 + `manual_gated` 的 Facebook）、三种判定方式、POST/JSON 请求体、HEAD 回退 GET、`{?}` 分隔符与 `{username}` 占位符展开、WAF/登录墙降级为 `GATED_MANUAL`。

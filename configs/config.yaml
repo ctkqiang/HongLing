@@ -42,7 +42,7 @@ network:
   dns_servers: []            # 留空使用系统 DNS；也可填写 ["1.1.1.1", "8.8.8.8"]
 
 scan:
-  categories: [all]          # all 或 username, domain_dns, ip_infra, archives, public_code, email_metadata, phone_metadata, malaysia 的组合
+  categories: [all]          # all 或 username, domain_dns, ip_infra, archives, public_code, email_metadata, phone_metadata, malaysia, company 的组合
   cn_social: true            # 中国平台与自定义平台处理器（默认含微博、微信、小红书、抖音、哔哩哔哩、知乎、贴吧、掘金、CSDN、Gitee）
   global_social: true        # platforms.yaml 中 group=global 的全球平台规则（含公开站点规则与人工核验平台）
   include_nsfw: false        # 是否包含清单中标记 isNSFW 的站点

@@ -129,10 +129,10 @@ module HongLing
 
             ## 推荐流程
 
-            1. 先确认种子与授权：明确要调查的用户名、域名、邮箱、电话号码、机构或 ASN，以及调查目的；只调查你有合法授权或正当公开信息核查需求的对象。
+            1. 先确认种子与授权：明确要调查的用户名、域名、邮箱、电话号码、机构/公司或 ASN，以及调查目的；只调查你有合法授权或正当公开信息核查需求的对象。
             2. 快速试探：调用 `hongling_scan`，优先用 `sites`（如 `["GitHub","GitLab"]`）和较小的 `categories` 子集，避免第一次就跑 482 个全球平台规则。
             3. 解读结果：
-               - `FOUND`：来自公开接口或公开页面的明确正向证据，可结合 `evidence` 与 `url` 说明依据。电话号码结果（`phone_metadata`）仅是离线 E.164 元数据；社交档案可能带最多 5 条 `recent_posts`，请按日期与链接概述最近动态。
+               - `FOUND`：来自公开接口或公开页面的明确正向证据，可结合 `evidence` 与 `url` 说明依据。电话号码结果（`phone_metadata`）仅是离线 E.164 元数据；社交档案可能带最多 5 条 `recent_posts`，请按日期与链接概述最近动态；公司调查的 `employee_lead` 是公开线索（LinkedIn 访客页少量公开样例、GitHub 主动公开的组织成员、Wikidata 高管/董事、官网团队页），不是完整员工名册。
                - `GATED_MANUAL`：被登录墙、验证码、反爬策略拦截，或属于仅生成链接的平台（微信、邮箱格式、无密钥 HIBP/OTX、掘金昵称）。**它不是已确认发现**，必须把 `url` 与 `dorks` 交给用户在浏览器中人工核验，不要写成“已找到账号”。
                - `NOT_FOUND` / `ERROR`：分别代表否定结果与上游错误/限流，不要把错误说成不存在。
             4. 继续读取：需要更多结果时，用 `hongling_history` 的 `show`（配合 `offset` / `max_findings`）或 `hongling_graph` 查看完整图谱与关联。
@@ -155,10 +155,10 @@ module HongLing
 
             ## Recommended workflow
 
-            1. Confirm seeds and authorisation: identify the username, domain, email, phone, organisation or ASN, the investigative goal, and make sure the investigation is lawful and authorised.
+            1. Confirm seeds and authorisation: identify the username, domain, email, phone, organisation/company or ASN, the investigative goal, and make sure the investigation is lawful and authorised.
             2. Start small: call `hongling_scan`, preferably with a `sites` filter (e.g. `["GitHub","GitLab"]`) and a focused `categories` subset, before running all 482 global platform rules.
             3. Interpret results:
-               - `FOUND`: positive evidence from a public API or public page; cite `evidence` and `url`. Phone results (`phone_metadata`) are offline E.164 metadata only; social profiles may include up to 5 `recent_posts` to summarise with dates and links.
+               - `FOUND`: positive evidence from a public API or public page; cite `evidence` and `url`. Phone results (`phone_metadata`) are offline E.164 metadata only; social profiles may include up to 5 `recent_posts` to summarise with dates and links. Company `employee_lead` results are public leads (a small LinkedIn guest-page sample, opt-in GitHub public members, Wikidata executives/directors, website team pages), not a complete employee roster.
                - `GATED_MANUAL`: blocked by a login wall, CAPTCHA/anti-bot gate, or a link-only platform (WeChat, email format, keyless HIBP/OTX, Juejin nicknames). It is **not a confirmed finding**: give the user the `url` and `dorks` for manual browser verification and never describe it as a confirmed account.
                - `NOT_FOUND` / `ERROR`: negative checks versus upstream errors/rate limits; never present an error as “does not exist”.
             4. Read more: use `hongling_history` with `action=show` (`offset` / `max_findings`) or `hongling_graph` for full correlations.

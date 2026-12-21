@@ -109,6 +109,7 @@ class TuiRendererTest < Minitest::Test
       assert_includes plain, "Username / handle"
       assert_includes plain, "IC (optional)"
       assert_includes plain, "Malaysia records"
+      assert_includes plain, "Companies"
       assert_includes plain, "China & custom platforms"
       assert_includes plain, "Run passive scan"
       assert_includes plain, "Scope & OPSEC"
@@ -125,6 +126,7 @@ class TuiRendererTest < Minitest::Test
       assert_includes zh_plain, "用户名 / 账号"
       assert_includes zh_plain, "IC（可选）"
       assert_includes zh_plain, "马来西亚记录"
+      assert_includes zh_plain, "公司员工"
       assert_includes zh_plain, "中国/自定义平台"
       assert_includes model.form_inputs.keys, :ic
       zh_ws.close
@@ -659,7 +661,7 @@ class TuiRendererTest < Minitest::Test
       refute_empty hint_lines
       hint_lines.each { |line| refute_includes line, "…" }
 
-      # 40 列窄屏上八个分类芯片自动改为单列，长标签不再被截断。
+      # 40 列窄屏上九个分类芯片自动改为单列，长标签不再被截断。
       narrow, narrow_ws, = new_model(File.join(dir, "narrow"), cols: 40, rows: 34, lang: "en")
       narrow_plain = strip_ansi(render_frame(narrow))
       assert_includes narrow_plain, "✓ Email metadata"

@@ -44,7 +44,8 @@ module HongLing
           "public_code" => ["Username", "Domain Name"],
           "email_metadata" => ["Email Address"],
           "phone_metadata" => ["Telephone Numbers"],
-          "malaysia" => ["Public Records", "Business Records", "People Search Engines"]
+          "malaysia" => ["Public Records", "Business Records", "People Search Engines"],
+          "company" => ["Business Records", "Public Records", "People Search Engines", "Social Networks"]
         }.freeze
 
         attr_reader :source, :upstream, :license, :retrieved_at, :root_name, :categories, :tools

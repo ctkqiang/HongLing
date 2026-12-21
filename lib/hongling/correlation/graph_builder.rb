@@ -54,6 +54,8 @@ module HongLing
       def add_result(result)
         case result.kind.to_s
         when "profile", "org_profile" then add_profile(result)
+        when "company_info", "company_record" then add_company_info(result)
+        when "employee_lead" then add_employee_lead(result)
         when "repo" then add_repo(result)
         when "subdomain" then add_subdomain(result)
         when "dns_record" then add_dns_record(result)
@@ -104,6 +106,67 @@ module HongLing
         end
 
         link_profile_evidence(result, pid, platform, url)
+      end
+
+      # 公司档案/注册记录：把官网、社交账号、员工数、注册号等公开属性合并到种子 Org 节点，
+      # 并在存在官网时建立 Org -> Domain 的 official_website 关联边。
+      def add_company_info(result)
+        org_id = ensure_org!(result.target_value)
+        return unless org_id
+
+        evidence = result.evidence || {}
+        attributes = {}
+        %w[
+          website linkedin_url linkedin_company_id github_org x_username employees followers industry
+          company_size founded headquarters legal_name jurisdiction registered_as entity_status
+          registration_status lei official_website
+        ].each do |key|
+          value = evidence[key]
+          next if value.nil? || value.to_s.strip.empty?
+
+          attributes["company_#{key}"] = value
+        end
+        @graph.add_node(id: org_id, type: "Org", label: @seed.org || result.title, attributes: attributes) unless attributes.empty?
+
+        website = (evidence["website"] || evidence["official_website"]).to_s.strip
+        host = Services::Canonicalizer.domain(website)
+        return unless host
+
+        did = ensure_domain!(host)
+        @graph.add_edge(
+          src: org_id, dst: did, type: "MENTIONS", label: "official_website",
+          confidence: 0.85, evidence: { "website" => website, "source" => result.source }
+        )
+      end
+
+      # 公开员工线索：建立 Profile 节点，并以 RELATED_TO(public_employee_lead) 连接到种子 Org；
+      # 与 org_profile 的 HAS_PROFILE 区分开，明确表示这是“可能任职/公开关联”的人工线索。
+      def add_employee_lead(result)
+        url = result.profile_url.to_s.empty? ? result.url.to_s : result.profile_url.to_s
+        return if url.empty?
+
+        platform = result.platform.to_s.empty? ? result.source.to_s : result.platform.to_s
+        platform = platform.downcase
+        evidence = result.evidence || {}
+        pid = "profile:#{platform}:#{Services::Canonicalizer.normalize_profile_url(url)}"
+        @graph.add_node(
+          id: pid, type: "Profile", label: result.title.to_s.empty? ? url : result.title,
+          attributes: {
+            "platform" => platform, "url" => url, "kind" => result.kind, "source" => result.source,
+            "category" => result.category, "confidence" => result.confidence,
+            "company" => evidence["company"], "role" => evidence["role"] || evidence["job_title"],
+            "affiliation" => "public_employee_lead"
+          }.compact
+        )
+        company = result.target_value.to_s.strip.empty? ? evidence["company"].to_s : result.target_value.to_s
+        oid = ensure_org!(company)
+        return unless oid
+
+        confidence = @seed.org && org_key(@seed.org) == org_key(evidence["company"].to_s) ? 0.8 : 0.65
+        @graph.add_edge(
+          src: pid, dst: oid, type: "RELATED_TO", label: "public_employee_lead", confidence: confidence,
+          evidence: { "source" => result.source, "platform" => platform }.merge(evidence.slice("role", "job_title", "company")).compact
+        )
       end
 
       # 社交清单里的常规档案使用空 label；Gravatar 账号反查等特殊来源保留稳定标签便于差异与 TUI 分组。

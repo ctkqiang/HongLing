@@ -66,6 +66,8 @@ module HongLing
           Malaysia::SemakMule.new, Malaysia::MyKad.new, Malaysia::Sspi.new, Malaysia::Sprm.new,
           Malaysia::Wanted.new, Malaysia::Ecourt.new, Malaysia::Ssm.new, Malaysia::Company.new,
           Malaysia::Bnm.new,
+          Company::LinkedIn.new, Company::GitHub.new, Company::Wikidata.new,
+          Company::Gleif.new, Company::Website.new, Company::PeopleSearch.new,
           DomainDns::Rdap.new, DomainDns::DnsRecords.new, DomainDns::CrtSh.new, DomainDns::HostSearch.new,
           IpInfra::IpInfra.new, Archives::Wayback.new,
           PublicCode::Github.new, PublicCode::Gitlab.new, PublicCode::GiteeRepos.new, PublicCode::Npm.new,

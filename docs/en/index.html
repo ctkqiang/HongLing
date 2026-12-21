@@ -115,14 +115,14 @@
       <div class="container">
         <div class="stats-grid">
           <div class="stat-card reveal">
-            <div class="stat-value"><span data-count="8">0</span></div>
+            <div class="stat-value"><span data-count="9">0</span></div>
             <div class="stat-label">Intelligence categories</div>
-            <div class="stat-meta">username · domain · phone · IC …</div>
+            <div class="stat-meta">username · domain · company · IC …</div>
           </div>
           <div class="stat-card reveal" style="--delay:70ms">
-            <div class="stat-value"><span data-count="37">0</span></div>
+            <div class="stat-value"><span data-count="43">0</span></div>
             <div class="stat-label">Built-in collectors</div>
-            <div class="stat-meta">38 with optional OTX · 9 Malaysia collectors</div>
+            <div class="stat-meta">44 with optional OTX · 9 Malaysia + 6 company collectors</div>
           </div>
           <div class="stat-card reveal" style="--delay:140ms">
             <div class="stat-value"><span data-count="492">0</span></div>
@@ -400,6 +400,33 @@
             </div>
           </article>
 
+          <article class="card span-12 reveal" id="company">
+            <div class="card-head-row">
+              <div class="card-icon green">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h2M14 7h2M8 11h2M14 11h2M8 15h2M14 15h2M10 21v-3h4v3"/></svg>
+              </div>
+              <span class="card-tag">COMPANY · EMPLOYEES · 6 KEYLESS COLLECTORS</span>
+            </div>
+            <h3>Company and public employee lead OSINT</h3>
+            <p>Adds the <code class="inline-code">company</code> category and <code class="inline-code">--company</code> (an alias of <code class="inline-code">--org</code>): <code class="inline-code">company_linkedin</code> reads the public LinkedIn guest company page and its small public "Employees at …" sample; <code class="inline-code">company_github</code> searches GitHub organisations and lists public organisation members; <code class="inline-code">company_wikidata</code> gathers website, social accounts, employee count, headquarters and founders/CEO/directors; <code class="inline-code">company_gleif</code> queries the GLEIF global LEI registry; <code class="inline-code">company_website</code> parses official-website Organization metadata and team-page JSON-LD people; <code class="inline-code">company_people_search</code> emits zero-request manual LinkedIn company/people and search-engine employee dorks. No API token, no login and no private-page scraping.</p>
+            <div class="code-card">
+              <div class="code-bar"><span>company scan</span></div>
+              <pre><span class="p">$</span> hongling scan --company Stripe --categories company --output json,md
+<span class="c-green">FOUND</span>          company_linkedin  Stripe · public company page + employee sample
+<span class="c-green">FOUND</span>          company_github    stripe · public organisation members
+<span class="c-green">FOUND</span>          company_wikidata  Stripe · founders / executives
+<span class="c-amber">GATED_MANUAL</span>   company_people_search  manual LinkedIn / team search links</pre>
+            </div>
+            <div class="chip-row">
+              <span class="chip"><b>LinkedIn</b> guest page</span>
+              <span class="chip"><b>GitHub</b> public members</span>
+              <span class="chip"><b>Wikidata</b> executives</span>
+              <span class="chip"><b>GLEIF</b> LEI registry</span>
+              <span class="chip"><b>Website</b> team JSON-LD</span>
+              <span class="chip"><b>No API token</b></span>
+            </div>
+          </article>
+
           <article class="card mcp-card span-12 reveal" id="mcp">
             <div>
               <div class="card-icon green">
@@ -455,12 +482,12 @@
           </div>
 
           <div class="tab-panel is-active" id="tui-panel-1" role="tabpanel" aria-labelledby="tui-tab-1" data-panel="scan">
-            <div class="shot-wrap" data-lightbox data-caption="TUI new passive investigation: username, domain, email, phone, Malaysian IC, org/name, ASN fields and eight category chips">
+            <div class="shot-wrap" data-lightbox data-caption="TUI new passive investigation: username, domain, email, phone, Malaysian IC, company/org, ASN fields and nine category chips">
               <img src="../assets/scan-en.png" alt="HongLing TUI scan view (English)" width="1224" height="760" loading="lazy">
               <span class="zoom-hint">Click to zoom</span>
             </div>
             <div class="shot-caption">
-              <div><strong>New passive investigation</strong> · eight category chips, offline warning and workspace stats</div>
+              <div><strong>New passive investigation</strong> · nine category chips, offline warning and workspace stats</div>
               <code>hongling tui</code>
             </div>
           </div>

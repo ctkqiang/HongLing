@@ -24,9 +24,9 @@ module HongLing
         {
           "name" => "hongling_scan",
           "title" => "HongLing passive OSINT scan",
-          "description" => "Run a strictly passive HongLing (红绫) OSINT investigation for username, domain, email, phone, IC, organisation or ASN seeds. " \
-                           "Combines OSINT Framework categories (domain/DNS, IP/ASN, archives, public code, email metadata, phone metadata, malaysia public-record checks), the unified platforms.yaml manifest (482 global platform rules including manual-gated Facebook, plus 10 China platform handlers and any user-added platforms). " \
-                           "Phone seeds are parsed offline into E.164, country, Chinese carrier/city and manual lookup links; IC seeds can run offline MyKad parsing and Malaysian public-record lookups; org seeds can run Malaysian company/SSM/BNM/E-Judgment checks. Confirmed social profiles may include recent_posts (latest 5 public posts with title, date, url and summary). " \
+          "description" => "Run a strictly passive HongLing (红绫) OSINT investigation for username, domain, email, phone, IC, company/organisation or ASN seeds. " \
+                           "Combines OSINT Framework categories (domain/DNS, IP/ASN, archives, public code, email metadata, phone metadata, malaysia public-record checks, company & public employee leads), the unified platforms.yaml manifest (482 global platform rules including manual-gated Facebook, plus 10 China platform handlers and any user-added platforms). " \
+                           "Phone seeds are parsed offline into E.164, country, Chinese carrier/city and manual lookup links; IC seeds can run offline MyKad parsing and Malaysian public-record lookups; org/company seeds can run Malaysian company/SSM/BNM/E-Judgment checks and keyless public company checks (LinkedIn guest company page and publicly listed sample employees, GitHub organisation public members, Wikidata executives/directors, GLEIF LEI registry, official website team pages, plus manual employee search links). No API token is ever required. Confirmed social profiles may include recent_posts (latest 5 public posts with title, date, url and summary). " \
                            "Returns a compact summary, FOUND/GATED_MANUAL findings, errors, identity clusters, graph statistics and optional report paths. " \
                            "GATED_MANUAL means a login wall, anti-bot gate or link-only platform: never present it as a confirmed finding; give the user the manual links. " \
                            "This tool only queries public sources, DNS, CT logs and archives; it never logs in, solves CAPTCHAs, uses credentials or bypasses access controls.",
@@ -38,11 +38,12 @@ module HongLing
               "email" => { "type" => "string", "description" => "Email seed; a corporate domain is derived for domain/email stages (free-mail domains are not expanded)." },
               "phone" => { "type" => "string", "description" => "Phone seed in E.164 or local Chinese format (e.g. +8613800138000, 13800138000, 010-12345678); parsed offline into country, carrier/city and lookup links." },
               "ic" => { "type" => "string", "description" => "Malaysian MyKad / IC number (12 digits, hyphens allowed); used for offline MyKad metadata and Malaysian public-record checks." },
-              "org" => { "type" => "string", "description" => "Organisation or person-name seed, e.g. GitHub organisation profile, Malaysian SSM number, company directory, BNM alert list or E-Judgment search." },
+              "org" => { "type" => "string", "description" => "Organisation, company or person-name seed: LinkedIn public company page and sample employees, GitHub organisation public members, Wikidata company facts, GLEIF LEI records, official website team pages, Malaysian SSM/company/BNM/E-Judgment checks." },
+              "company" => { "type" => "string", "description" => "Company name seed (alias of org; use with categories [\"company\"] to find company profiles and public employee leads)." },
               "asn" => { "type" => "string", "description" => "ASN seed, e.g. AS15169 or 15169." },
               "categories" => {
                 "type" => "array", "items" => { "type" => "string", "enum" => CATEGORY_ENUM },
-                "description" => "Subset of stages to run. Omit to run all eight categories. Smaller subsets finish faster."
+                "description" => "Subset of stages to run. Omit to run all nine categories. Smaller subsets finish faster."
               },
               "platform_handlers" => { "type" => "boolean", "description" => "Enable platform handlers (weibo, wechat, xiaohongshu, douyin, bilibili, zhihu, tieba, juejin, csdn, gitee, plus custom platforms). Defaults to config." },
               "global_platforms" => { "type" => "boolean", "description" => "Enable global platform checks from platforms.yaml (hundreds of HTTP requests). Defaults to config." },
@@ -312,9 +313,10 @@ module HongLing
         seed = Models::Seed.new(
           username: string_arg(args, "username"), domain: string_arg(args, "domain"),
           email: string_arg(args, "email"), phone: string_arg(args, "phone"),
-          ic: string_arg(args, "ic"), org: string_arg(args, "org"), asn: string_arg(args, "asn")
+          ic: string_arg(args, "ic"), org: string_arg(args, "org") || string_arg(args, "company"),
+          asn: string_arg(args, "asn")
         )
-        raise ArgumentError, "Provide at least one seed: username, domain, email, phone, ic, org or asn." if seed.empty?
+        raise ArgumentError, "Provide at least one seed: username, domain, email, phone, ic, org/company or asn." if seed.empty?
 
         categories_input = list_arg(args, "categories")
         categories = categories_input.nil? || categories_input.empty? ? ["all"] : categories_input

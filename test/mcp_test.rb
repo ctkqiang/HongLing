@@ -122,7 +122,8 @@ class McpServerTest < Minitest::Test
       scan_tool = tools.first
       assert_equal true, scan_tool.dig("annotations", "openWorldHint")
       assert_equal false, scan_tool.dig("annotations", "readOnlyHint")
-      assert_equal %w[username domain_dns ip_infra archives public_code email_metadata phone_metadata malaysia], scan_tool.dig("inputSchema", "properties", "categories", "items", "enum")
+      assert_equal %w[username domain_dns ip_infra archives public_code email_metadata phone_metadata malaysia company], scan_tool.dig("inputSchema", "properties", "categories", "items", "enum")
+      assert_equal "string", scan_tool.dig("inputSchema", "properties", "company", "type")
       assert_equal "string", scan_tool.dig("inputSchema", "properties", "ic", "type")
 
       resources = responses[1].dig("result", "resources").map { |resource| resource["uri"] }
@@ -198,7 +199,7 @@ class McpServerTest < Minitest::Test
       assert_operator global.dig("stats", "total"), :==, 482
 
       collectors = tool_payload(responses[5])
-      assert_equal 37, collectors["count"]
+      assert_equal 43, collectors["count"]
       assert_equal 482, collectors["social_sites"]
       assert_equal 10, collectors["platform_handlers_count"]
       domain = tool_payload(responses[6])
@@ -356,6 +357,29 @@ class McpServerTest < Minitest::Test
       assert_equal "mykad", found["platform"]
       assert_equal "900808011235", found["target_value"]
       assert_includes found["title"], "1990-08-08"
+    end
+  end
+
+  def test_scan_accepts_company_alias_and_runs_company_category_offline
+    with_tmpdir do |dir|
+      env = mcp_env(dir)
+      prepare_config(env, "language" => "en", "network.retries" => 0)
+      responses, = run_mcp(env, [
+        tool_call(1, "hongling_scan", {
+          "company" => "blaalballb", "categories" => ["company"], "offline" => true,
+          "platform_handlers" => false, "global_platforms" => false, "write_reports" => false
+        })
+      ])
+      scan = tool_payload(responses[0])
+      assert_equal true, scan["ok"]
+      assert_equal({ "org" => "blaalballb" }, scan["seeds"])
+      assert_equal ["company"], scan["categories"]
+      assert_equal 1, scan.dig("summary", "GATED_MANUAL")
+      assert_equal 5, scan.dig("summary", "ERROR")
+      gated = scan["findings"].find { |finding| finding["status"] == "GATED_MANUAL" }
+      assert_equal "manual_public_source_search", gated["gate_reason"]
+      assert_equal 8, gated["dorks_total"]
+      assert gated["dorks"].any? { |dork| dork["url"].include?("site%3Alinkedin.com%2Fin") }
     end
   end
 
