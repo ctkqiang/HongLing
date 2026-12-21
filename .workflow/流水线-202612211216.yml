@@ -1,0 +1,74 @@
+version: "1.0"
+name: release
+displayName: Release
+stages:
+- name: 准备发布附件
+  displayName: 准备发布附件
+  strategy: naturally
+  trigger: auto
+  executor: []
+  steps:
+  - step: build@gcc
+    name: prepare_assets
+    displayName: 下载并压缩 GitHub Release 附件
+    gccVersion: "10.3"
+    commands:
+    - "VERSION=\"$(sed -n 's/.*VERSION = \"\\([^\"]*\\)\".*/\\1/p' lib/hongling/version.rb\
+      \ | head -n 1)\""
+    - "echo \"RELEASE_TAG=v${VERSION}\" >> GITEE_PARAMS"
+    - bash packaging/gitee/prepare_assets.sh .
+    artifacts:
+    - name: GITEE_RELEASE_ASSETS
+      path:
+      - ./hongling-linux-x86_64.gz
+      - ./hongling-linux-arm64.gz
+      - ./hongling-macos-x86_64.gz
+      - ./hongling-macos-arm64.gz
+      - ./hongling-windows-x86_64.exe.gz
+      - ./hongling.gem
+      - ./hongling.deb
+      - ./SHA256SUMS
+      type: .tar.gz
+    notify: []
+    strategy:
+      retry: "0"
+- name: 发布 Gitee 发行版
+  displayName: 发布 Gitee 发行版
+  strategy: naturally
+  trigger: auto
+  executor: []
+  steps:
+  - step: release@gitee
+    name: release_gitee
+    displayName: Gitee Release
+    releaseName: "HongLing ${RELEASE_TAG}"
+    description: 自包含跨平台二进制（内置 Ruby 3.3.14 运行时），支持 Linux x86_64、Linux arm64、macOS x86_64、macOS
+      arm64 与 Windows x86_64，无需安装 Ruby。受 Gitee 单附件 100MB 限制，五个平台二进制均以 gzip 压缩上传，下载后执行
+      gzip -d <文件名>.gz，再对 Linux / macOS 可执行文件执行 chmod +x；hongling.gem 与 hongling.deb
+      保持原样，SHA256SUMS 是本页附件的 SHA-256 校验和。
+    tagName: "${RELEASE_TAG}"
+    upstreamArtifact:
+    - GITEE_RELEASE_ASSETS
+    assertFiles:
+    - hongling-linux-x86_64.gz
+    - hongling-linux-arm64.gz
+    - hongling-macos-x86_64.gz
+    - hongling-macos-arm64.gz
+    - hongling-windows-x86_64.exe.gz
+    - hongling.gem
+    - hongling.deb
+    - SHA256SUMS
+    prerelease: false
+    allowUpdate: true
+    notify: []
+    strategy:
+      retry: "0"
+triggers:
+  trigger: auto
+  push:
+    tags:
+      prefix:
+      - v
+      precise: []
+      include: []
+notify: []
