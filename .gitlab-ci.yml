@@ -234,44 +234,49 @@ release:gitlab:
       PACKAGE_URL="${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/hongling/${CI_COMMIT_TAG}"
       for file in dist/release/*; do
         name="$(basename "$file")"
+        package_file_url="${PACKAGE_URL}/${name}"
+        existing_status="$(curl --silent --show-error --location --head --output /dev/null --write-out '%{http_code}' "${package_file_url}")"
+        if [ "${existing_status}" = "200" ]; then
+          echo "[gitlab-release] keeping existing package file ${name}"
+          continue
+        fi
         echo "[gitlab-release] uploading ${name}"
-        curl --fail --silent --show-error --request PUT --header "JOB-TOKEN: ${CI_JOB_TOKEN}" --upload-file "$file" "${PACKAGE_URL}/${name}" >/dev/null
+        curl --fail --silent --show-error --request PUT --header "JOB-TOKEN: ${CI_JOB_TOKEN}" --upload-file "$file" "${package_file_url}" >/dev/null
       done
       ls -lh dist/release
       cat dist/release/SHA256SUMS
-  release:
-    tag_name: '$CI_COMMIT_TAG'
-    name: 'HongLing $CI_COMMIT_TAG'
-    description: |
-      自包含跨平台二进制（内置 Ruby 3.3.14 运行时），支持 Linux x86_64、Linux arm64、macOS x86_64、macOS arm64 与 Windows x86_64，无需安装 Ruby。
-      同时附带 RubyGem、Debian 包与 SHA256SUMS 校验文件。
-      Linux x86_64 二进制由 GitLab CI 原生构建；其余平台二进制来自同一标签的 GitHub Release 构建并镜像到 GitLab Generic Package Registry。
-    assets:
-      links:
-        - name: 'Linux x86_64 binary'
-          url: '${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/hongling/${CI_COMMIT_TAG}/hongling-linux-x86_64'
-          link_type: package
-        - name: 'Linux arm64 binary'
-          url: '${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/hongling/${CI_COMMIT_TAG}/hongling-linux-arm64'
-          link_type: package
-        - name: 'macOS x86_64 binary'
-          url: '${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/hongling/${CI_COMMIT_TAG}/hongling-macos-x86_64'
-          link_type: package
-        - name: 'macOS arm64 binary'
-          url: '${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/hongling/${CI_COMMIT_TAG}/hongling-macos-arm64'
-          link_type: package
-        - name: 'Windows x86_64 binary'
-          url: '${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/hongling/${CI_COMMIT_TAG}/hongling-windows-x86_64.exe'
-          link_type: package
-        - name: 'RubyGem package'
-          url: '${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/hongling/${CI_COMMIT_TAG}/hongling.gem'
-          link_type: package
-        - name: 'Debian package'
-          url: '${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/hongling/${CI_COMMIT_TAG}/hongling.deb'
-          link_type: package
-        - name: 'SHA256SUMS'
-          url: '${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/hongling/${CI_COMMIT_TAG}/SHA256SUMS'
-          link_type: package
+      RELEASE_API="${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/releases"
+      if curl --silent --show-error --fail --header "JOB-TOKEN: ${CI_JOB_TOKEN}" "${RELEASE_API}/${CI_COMMIT_TAG}" >/dev/null 2>&1; then
+        echo "[gitlab-release] GitLab Release ${CI_COMMIT_TAG} already exists"
+      else
+        # GitLab Runner 的 release 关键字步骤依赖镜像内的 release-cli 或 glab，而 ruby:3.3-bookworm
+        # 不包含这些工具；这里直接用 Releases REST API 与 JOB-TOKEN 创建 Release，避免额外镜像依赖。
+        ruby -rjson -e '
+          package_url, tag = ARGV
+          links = [
+            ["Linux x86_64 binary", "hongling-linux-x86_64"],
+            ["Linux arm64 binary", "hongling-linux-arm64"],
+            ["macOS x86_64 binary", "hongling-macos-x86_64"],
+            ["macOS arm64 binary", "hongling-macos-arm64"],
+            ["Windows x86_64 binary", "hongling-windows-x86_64.exe"],
+            ["RubyGem package", "hongling.gem"],
+            ["Debian package", "hongling.deb"],
+            ["SHA256SUMS", "SHA256SUMS"]
+          ].map { |name, file| { name: name, url: "#{package_url}/#{file}", link_type: "package" } }
+          description = "自包含跨平台二进制（内置 Ruby 3.3.14 运行时），支持 Linux x86_64、Linux arm64、macOS x86_64、macOS arm64 与 Windows x86_64，无需安装 Ruby。" \
+                        "同时附带 RubyGem、Debian 包与 SHA256SUMS 校验文件。" \
+                        "Linux x86_64 二进制由 GitLab CI 原生构建；其余平台二进制来自同一标签的 GitHub Release 构建并镜像到 GitLab Generic Package Registry。"
+          payload = { name: "HongLing #{tag}", tag_name: tag, description: description, assets: { links: links } }
+          File.write("/tmp/hongling-release.json", JSON.generate(payload))
+        ' "${PACKAGE_URL}" "${CI_COMMIT_TAG}"
+        echo "[gitlab-release] creating GitLab Release ${CI_COMMIT_TAG}"
+        curl --fail --silent --show-error --request POST \
+          --header "JOB-TOKEN: ${CI_JOB_TOKEN}" \
+          --header "Content-Type: application/json" \
+          --data-binary @/tmp/hongling-release.json \
+          "${RELEASE_API}" >/dev/null
+      fi
+      echo "[gitlab-release] GitLab Release ready: ${CI_PROJECT_URL}/-/releases/${CI_COMMIT_TAG}"
 
 pages:
   stage: deploy
