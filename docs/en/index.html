@@ -100,7 +100,7 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="2.2"/><circle cx="5" cy="18" r="2.2"/><circle cx="19" cy="18" r="2.2"/><path d="M10.5 6.8L6.4 16M13.5 6.8L17.6 16M7.2 18h9.6"/></svg>
             <span><small>Entity Graph</small>9 node types · 5 edge types</span>
           </div>
-          <div class="hero-shot" data-lightbox data-caption="HongLing TUI results view: confirmed-only filter, latest 5 posts and manual verification links">
+          <div class="hero-shot" data-lightbox data-caption="HongLing TUI results view: confirmed-only filter, latest 5 posts and evidence detail">
             <img src="../assets/results-en.png" alt="HongLing TUI results view (English)" width="1224" height="760">
           </div>
           <div class="float-chip chip-b">
@@ -130,7 +130,7 @@
             <div class="stat-meta">482 global + 10 China handlers</div>
           </div>
           <div class="stat-card reveal" style="--delay:210ms">
-            <div class="stat-value"><span data-count="1168">0</span></div>
+            <div class="stat-value"><span data-count="1167">0</span></div>
             <div class="stat-label">OSINT Framework tools</div>
             <div class="stat-meta">33 categories · offline snapshot</div>
           </div>
@@ -384,18 +384,18 @@
               <span class="card-tag">MALAYSIA · PUBLIC RECORDS · 9 COLLECTORS</span>
             </div>
             <h3>Malaysian public records and offline identity parsing</h3>
-            <p>Adds the <code class="inline-code">malaysia</code> category and an <code class="inline-code">--ic</code> seed: <code class="inline-code">my_mykad</code> and <code class="inline-code">my_ssm</code> parse MyKad birth date/state/gender and 12-digit SSM entity types fully offline; <code class="inline-code">my_semak_mule</code> queries the Semak Mule API only when the user sets <code class="inline-code">SEMAKMULE_API_KEY</code>, otherwise emitting <code class="inline-code">GATED_MANUAL</code> with a manual entry point; <code class="inline-code">my_sspi</code>, <code class="inline-code">my_sprm</code>, <code class="inline-code">my_wanted</code>, <code class="inline-code">my_ecourt</code>, <code class="inline-code">my_company</code> and <code class="inline-code">my_bnm</code> only read public pages or public endpoints. Login walls, CAPTCHAs, Cloudflare challenges, 403/429, moved 404 pages and unparseable layouts all degrade to <code class="inline-code">GATED_MANUAL</code>; no bundled keys and no access-control bypass.</p>
+            <p>Adds the <code class="inline-code">malaysia</code> category and an <code class="inline-code">--ic</code> seed: <code class="inline-code">my_mykad</code> and <code class="inline-code">my_ssm</code> parse MyKad birth date/state/gender and 12-digit SSM entity types fully offline; <code class="inline-code">my_semak_mule</code> scrapes the official PDRM Semak Mule public lookup endpoint directly (no API key, matching local leading-0 and international phone formats and supporting company-name lookup); <code class="inline-code">my_sspi</code>, <code class="inline-code">my_sprm</code>, <code class="inline-code">my_wanted</code>, <code class="inline-code">my_ecourt</code>, <code class="inline-code">my_company</code> and <code class="inline-code">my_bnm</code> only read public pages or public endpoints. Login walls, CAPTCHAs, Cloudflare challenges, 403/429, moved 404 pages and unparseable layouts all degrade to <code class="inline-code">GATED_MANUAL</code>; no bundled keys and no access-control bypass.</p>
             <div class="code-card">
               <div class="code-bar"><span>malaysia scan</span></div>
               <pre><span class="p">$</span> hongling scan --ic 900808011235 --categories malaysia --output json,md
 <span class="p">$</span> hongling scan --org 202001012345 --categories malaysia --output json,md
 <span class="c-green">FOUND</span>         my_mykad  900808011235 · 1990-08-08 · Johor
-<span class="c-amber">GATED_MANUAL</span>  my_semak_mule  api_key_required</pre>
+<span class="c-green">FOUND</span>         my_semak_mule  01161051865 · 14 reported case(s)</pre>
             </div>
             <div class="chip-row">
               <span class="chip"><b>MyKad</b> offline</span>
               <span class="chip"><b>SSM</b> offline</span>
-              <span class="chip"><b>SEMAKMULE_API_KEY</b></span>
+              <span class="chip"><b>Semak Mule</b> public endpoint · no key</span>
               <span class="chip"><b>GATED_MANUAL</b> gates</span>
             </div>
           </article>
@@ -408,14 +408,14 @@
               <span class="card-tag">COMPANY · EMPLOYEES · 9 KEYLESS COLLECTORS</span>
             </div>
             <h3>Company and public employee lead OSINT</h3>
-            <p>Adds the <code class="inline-code">company</code> category and <code class="inline-code">--company</code> (an alias of <code class="inline-code">--org</code>): <code class="inline-code">company_linkedin</code> reads the public LinkedIn guest company page and its "Employees at …" sample, then automatically visits those members' public profiles and same-company recommendation cards to expand employee leads; <code class="inline-code">company_github</code> searches GitHub organisations and lists up to 30 public organisation members; <code class="inline-code">company_wikidata</code> gathers website, social accounts, employee count, headquarters, founders/CEO/directors and adds notable employee/former-employee leads from SPARQL employer statements; <code class="inline-code">company_gleif</code> queries the GLEIF global LEI registry; <code class="inline-code">company_website</code> parses official-website Organization metadata and team pages (JSON-LD / microdata / embedded JSON / HTML cards, with sitemap and common-path probes); <code class="inline-code">company_uk_companies_house</code> parses directors/secretaries from matching UK Companies House companies; <code class="inline-code">company_google</code> runs keyless Google web/News RSS checks; <code class="inline-code">company_attack_surface</code> uses HackerTarget, crt.sh, urlscan.io and the Shodan InternetDB keyless endpoint to summarise subdomains, open ports, CPEs, vulnerabilities and public scans; <code class="inline-code">company_people_search</code> keeps zero-request manual search dorks as a fallback. No API token, no automated login, no private-page scraping, no port scanning or exploitation.</p>
+            <p>Adds the <code class="inline-code">company</code> category and <code class="inline-code">--company</code> (an alias of <code class="inline-code">--org</code>): <code class="inline-code">company_linkedin</code> reads the public LinkedIn guest company page and its "Employees at …" sample, then automatically visits those members' public profiles and same-company recommendation cards to expand employee leads; <code class="inline-code">company_github</code> searches GitHub organisations and lists up to 30 public organisation members; <code class="inline-code">company_wikidata</code> gathers website, social accounts, employee count, headquarters, founders/CEO/directors and adds notable employee/former-employee leads from SPARQL employer statements; <code class="inline-code">company_gleif</code> queries the GLEIF global LEI registry; <code class="inline-code">company_website</code> parses official-website Organization metadata and team pages (with Wikidata website statements or candidate-domain homepage verification); <code class="inline-code">company_uk_companies_house</code> parses directors/secretaries from matching UK Companies House companies; <code class="inline-code">company_google</code> runs keyless Google web/News RSS checks; <code class="inline-code">company_attack_surface</code> uses HackerTarget, crt.sh, urlscan.io and the Shodan InternetDB keyless endpoint to summarise subdomains, open ports, CPEs, vulnerabilities and public scan assets; <code class="inline-code">company_relations</code> extracts products/brands/related organisations, official social accounts and subdomains from the official website, verifies external candidate domains (linked or derived from entity names) against public homepages (company mention, backlink, title/acronym match), and emits <code class="inline-code">brand_entity</code>, <code class="inline-code">related_domain</code> and <code class="inline-code">social_profile</code> results linked into the graph — no hardcoded companies, products or domains. Everything is token-free, never automates logins, never scrapes private pages and never performs port scanning or exploitation.</p>
             <div class="code-card">
               <div class="code-bar"><span>company scan</span></div>
               <pre><span class="p">$</span> hongling scan --company Stripe --categories company --output json,md
 <span class="c-green">FOUND</span>          company_linkedin  Stripe · public company page + employee sample
 <span class="c-green">FOUND</span>          company_github    stripe · public organisation members
 <span class="c-green">FOUND</span>          company_wikidata  Stripe · founders / executives
-<span class="c-amber">GATED_MANUAL</span>   company_people_search  manual LinkedIn / team search links</pre>
+<span class="c-green">FOUND</span>          company_relations  products / brands / verified domains / social profiles</pre>
             </div>
             <div class="chip-row">
               <span class="chip"><b>LinkedIn</b> public profiles + recommendations</span>
@@ -426,6 +426,7 @@
               <span class="chip"><b>Companies House</b> officers</span>
               <span class="chip"><b>Google</b> public results + News RSS</span>
               <span class="chip"><b>FOFA/Shodan alternative</b> urlscan + InternetDB</span>
+              <span class="chip"><b>Automatic relations</b> products / domains / social</span>
               <span class="chip"><b>No API token</b></span>
             </div>
           </article>
@@ -497,12 +498,12 @@
           </div>
 
           <div class="tab-panel" id="tui-panel-2" role="tabpanel" aria-labelledby="tui-tab-2" data-panel="results" hidden>
-            <div class="shot-wrap" data-lightbox data-caption="TUI results view: confirmed-only filter by default, with live search, sorting and export; detail includes evidence, latest posts and manual verification links">
+            <div class="shot-wrap" data-lightbox data-caption="TUI results view: confirmed-only filter by default, with live search, sorting and export; detail includes evidence and the latest 5 posts">
               <img src="../assets/results-en.png" alt="HongLing TUI results view (English)" width="1224" height="760" loading="lazy">
               <span class="zoom-hint">Click to zoom</span>
             </div>
             <div class="shot-caption">
-              <div><strong>Results and manual verification</strong> · FOUND-only by default, press <code>f</code> to cycle filters</div>
+              <div><strong>Results and entity linking</strong> · FOUND-only by default, press <code>f</code> to cycle filters</div>
               <code>f · PgDn · y</code>
             </div>
           </div>
@@ -519,12 +520,12 @@
           </div>
 
           <div class="tab-panel" id="tui-panel-4" role="tabpanel" aria-labelledby="tui-tab-4" data-panel="catalog" hidden>
-            <div class="shot-wrap" data-lightbox data-caption="TUI OSINT Framework catalog: 33 top-level categories and 1,168 searchable tools">
+            <div class="shot-wrap" data-lightbox data-caption="TUI OSINT Framework catalog: 33 top-level categories and 1,167 searchable tools">
               <img src="../assets/catalog-en.png" alt="HongLing TUI catalog view (English)" width="1224" height="760" loading="lazy">
               <span class="zoom-hint">Click to zoom</span>
             </div>
             <div class="shot-caption">
-              <div><strong>OSINT Framework catalog</strong> · browse 33 categories and 1,168 tools offline</div>
+              <div><strong>OSINT Framework catalog</strong> · browse 33 categories and 1,167 tools offline</div>
               <code>hongling catalog</code>
             </div>
           </div>

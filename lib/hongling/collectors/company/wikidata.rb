@@ -69,7 +69,7 @@ module HongLing
             emit.call(build_result(
               target, status: "FOUND", kind: "company_info", title: name, url: lookup["url"],
               profile_url: facts["wikidata_url"], confidence: 0.85,
-              slug: "wikidata:#{facts['wikidata_id']}", evidence: evidence, dorks: dorks,
+              slug: "wikidata:#{facts['wikidata_id']}", evidence: evidence,
               raw_meta: last_meta, tags: tags
             ))
             emitted_people = {}

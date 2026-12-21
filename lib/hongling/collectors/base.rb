@@ -88,16 +88,18 @@ module HongLing
 
       # 把任意异常转换成 ERROR 结果，保留异常类型与消息，便于人工排查与差异对比。
       def error_result(target, error, **attrs)
+        evidence = {
+          "error_class" => error.class.name,
+          "error" => error.respond_to?(:message) ? error.message : error.to_s
+        }
+        evidence["offline_cache_miss"] = true if error.is_a?(OfflineCacheMissError)
         build_result(
           target,
           status: "ERROR",
           kind: attrs.delete(:kind) || "other",
           title: attrs.delete(:title) || "#{@name} error",
           confidence: 0.0,
-          evidence: {
-            "error_class" => error.class.name,
-            "error" => error.respond_to?(:message) ? error.message : error.to_s
-          }.merge(attrs.delete(:evidence) || {}),
+          evidence: evidence.merge(attrs.delete(:evidence) || {}),
           raw_meta: { "probe_performed" => attrs.delete(:probe_performed) || false }.merge(attrs.delete(:raw_meta) || {}),
           **attrs
         )

@@ -91,7 +91,7 @@ module HongLing
           }.compact
           emit.call(build_result(
             target, status: "FOUND", kind: "company_info", title: name, url: org_url, profile_url: html_url,
-            confidence: 0.85, slug: "github:org:#{login.downcase}", evidence: evidence, dorks: dorks,
+            confidence: 0.85, slug: "github:org:#{login.downcase}", evidence: evidence,
             raw_meta: org_meta, tags: tags
           ))
 

@@ -162,7 +162,7 @@ class TuiRendererTest < Minitest::Test
       assert_includes plain, "Scope & OPSEC"
       assert_includes plain, "Workspace"
       assert_includes plain, "OSINT Framework tools"
-      assert_includes plain, "1168"
+      assert_includes plain, "1167"
       assert_includes plain, "482"
       assert_includes plain, "红绫"
 
@@ -257,7 +257,7 @@ class TuiRendererTest < Minitest::Test
       assert_equal 1, model.result_cursor
       plain = strip_ansi(render_frame(model))
       assert_includes plain, "xiaohongshu_login_or_antibot_wall"
-      assert_includes plain, "Manual verification links"
+      refute_includes plain, "Manual verification links"
       assert_includes plain, "Raw response metadata"
       assert_includes plain, "Unverified"
       model.handle_key("\e[6~")
@@ -809,7 +809,7 @@ class TuiRendererTest < Minitest::Test
       compact_plain = strip_ansi(compact_frame)
       assert_includes compact_plain, "范围与工作区"
       assert_includes compact_plain, "中国平台处理器: 10"
-      assert_includes compact_plain, "OSINT Framework 工具: 1168"
+      assert_includes compact_plain, "OSINT Framework 工具: 1167"
       assert_includes compact_plain, "仅查询公开来源"
       hint_lines = compact_plain.split(/\r?\n/).select { |line| line.include?("编辑文本或切换选项") }
       refute_empty hint_lines

@@ -148,7 +148,7 @@ manifest = []
     capture.call("graph-#{lang}", lang == "zh" ? "hongling tui · 红绫 · 身份聚类与实体关系" : "hongling tui · HongLing · identity clusters & entity graph")
 
     model.switch_tab(:results)
-    capture.call("results-#{lang}", lang == "zh" ? "hongling tui · 红绫 · 调查结果与人工核验" : "hongling tui · HongLing · findings & manual verification")
+    capture.call("results-#{lang}", lang == "zh" ? "hongling tui · 红绫 · 调查结果与实体关联" : "hongling tui · HongLing · findings & entity linking")
 
     model.switch_tab(:catalog)
     model.instance_variable_set(:@catalog_cursor, 2)

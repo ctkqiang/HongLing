@@ -53,7 +53,7 @@ class MalaysiaCollectorsTest < Minitest::Test
     assert_equal %w[my_semak_mule my_mykad my_sspi my_sprm my_wanted my_ecourt my_ssm my_company my_bnm], names
     assert_includes HongLing::Collectors::CATEGORIES, "malaysia"
     assert_equal %i[ic], registry.find("my_mykad").inputs
-    assert_equal %i[phone], registry.find("my_semak_mule").inputs
+    assert_equal %i[phone org], registry.find("my_semak_mule").inputs
     assert_equal %i[org], registry.find("my_ssm").inputs
   end
 
@@ -85,30 +85,67 @@ class MalaysiaCollectorsTest < Minitest::Test
     assert_empty result_from(collector, { type: :org, value: "Acme Corp" }, http: http)
   end
 
-  def test_semak_mule_requires_api_key_and_uses_configured_key_for_lookup
+  def test_semak_mule_scrapes_public_endpoint_without_api_key
     collector = HongLing::Collectors::Malaysia::SemakMule.new
-    http = FakeHttp.new { |_m, _url, _b| raise "Semak Mule must not be called without an API key" }
-    gated = result_from(collector, { type: :phone, value: "+60123456789" }, http: http).first
-    assert_equal "GATED_MANUAL", gated.status
-    assert_equal "api_key_required", gated.evidence["gate_reason"]
-    assert_empty http.requests
-
     requests = []
     fake = FakeHttp.new do |method, url, body, headers|
       requests << [method, url, body, headers]
-      http_response(
-        status: 200, url: url, headers: { "content-type" => "application/json" },
-        body: JSON.generate({ "count" => 4, "table_data" => [["Maybank", 2, "1234"]] })
-      )
+      payload = JSON.parse(body)
+      if payload.dig("data", "telNo") == "01161051865"
+        http_response(
+          status: 200, url: url, headers: { "content-type" => "application/json" },
+          body: JSON.generate({ "status" => 1, "table_header" => ["Tel", "Repot"], "table_data" => [["01161051865", 14]], "count" => 1128 })
+        )
+      else
+        http_response(
+          status: 200, url: url, headers: { "content-type" => "application/json" },
+          body: JSON.generate({ "status" => 1, "table_header" => ["Tel", "Repot"], "table_data" => [], "count" => 13 })
+        )
+      end
     end
-    found = result_from(collector, { type: :phone, value: "+60123456789" }, http: fake, env: { "SEMAKMULE_API_KEY" => "test-key" }).first
+    found = result_from(collector, { type: :phone, value: "+601161051865" }, http: fake).first
     assert_equal "FOUND", found.status
     assert_equal "scam_report", found.kind
-    assert_equal 2, found.evidence["reported_cases"]
+    assert_equal 14, found.evidence["reported_cases"]
+    assert_equal "01161051865", found.evidence["matched_query"]
+    assert_equal %w[01161051865 601161051865], found.evidence["queries_tried"]
     assert_equal "POST", requests.first[0]
-    assert_equal "test-key", requests.first[3]["apikey"]
-    payload = JSON.parse(requests.first[2])
-    assert_equal "60123456789", payload.dig("data", "telNo")
+    assert_equal "https://semakmule.rmp.gov.my/api/mule/get_search_data.php", requests.first[1]
+    refute requests.first[3].key?("apikey")
+    assert_equal "01161051865", JSON.parse(requests.first[2]).dig("data", "telNo")
+    assert_equal 1, requests.length
+
+    empty = FakeHttp.new do |_m, url, _b|
+      http_response(
+        status: 200, url: url, headers: { "content-type" => "application/json" },
+        body: JSON.generate({ "status" => 1, "table_header" => ["Tel", "Repot"], "table_data" => [], "count" => 2 })
+      )
+    end
+    missing = result_from(collector, { type: :phone, value: "+60137397193" }, http: empty).first
+    assert_equal "NOT_FOUND", missing.status
+    assert_equal "scam_report", missing.kind
+
+    non_json = FakeHttp.new { |_m, url, _b| http_response(status: 200, url: url, body: "<html>maintenance</html>") }
+    gated = result_from(collector, { type: :phone, value: "+60137397193" }, http: non_json).first
+    assert_equal "GATED_MANUAL", gated.status
+    assert_equal "semak_mule_non_json_response", gated.evidence["gate_reason"]
+  end
+
+  def test_semak_mule_company_name_lookup
+    collector = HongLing::Collectors::Malaysia::SemakMule.new
+    http = FakeHttp.new do |_m, url, body, _headers|
+      payload = JSON.parse(body)
+      assert_equal "namasyarikat", payload.dig("data", "category")
+      assert_equal "Example Scam Sdn Bhd", payload.dig("data", "companyName")
+      http_response(
+        status: 200, url: url, headers: { "content-type" => "application/json" },
+        body: JSON.generate({ "status" => 1, "table_header" => ["Bil", "Tarikh Repot", "Nama Syarikat"], "table_data" => [[1, "2026-01-01", "Example Scam Sdn Bhd"]], "count" => 1 })
+      )
+    end
+    found = result_from(collector, { type: :org, value: "Example Scam Sdn Bhd" }, http: http).first
+    assert_equal "FOUND", found.status
+    assert_equal 1, found.evidence["records_found"]
+    assert_includes found.tags, "company"
   end
 
   def test_sspi_parses_status_and_degrades_to_gated_on_challenge

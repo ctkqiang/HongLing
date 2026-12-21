@@ -136,7 +136,7 @@ module HongLing
         {
           "name" => "hongling_catalog",
           "title" => "OSINT Framework catalog",
-          "description" => "Browse the offline OSINT Framework snapshot bundled with HongLing (33 top-level categories, 1,168 tools). action=list lists categories; action=show returns tools in a category (query = category name); action=search finds tools by keyword across names, URLs, descriptions and paths. Read-only.",
+          "description" => "Browse the offline OSINT Framework snapshot bundled with HongLing (33 top-level categories, 1,167 tools). action=list lists categories; action=show returns tools in a category (query = category name); action=search finds tools by keyword across names, URLs, descriptions and paths. Read-only.",
           "inputSchema" => {
             "type" => "object",
             "properties" => {

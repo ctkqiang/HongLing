@@ -140,7 +140,7 @@ module HongLing
             emit.call(build_result(
               target, status: "FOUND", kind: "company_info", title: name, url: url,
               profile_url: profile["linkedin_url"].to_s.empty? ? url : profile["linkedin_url"],
-              confidence: 0.9, slug: "linkedin:#{slug}", evidence: evidence, dorks: dorks, raw_meta: meta, tags: tags
+              confidence: 0.9, slug: "linkedin:#{slug}", evidence: evidence, raw_meta: meta, tags: tags
             ))
             enriched_employees.each do |person, profile_meta|
               verified = person["profile_verified_affiliation"]
@@ -156,7 +156,7 @@ module HongLing
                 profile_url: person["profile_url"], confidence: verified == true ? 0.82 : 0.7,
                 slug: "linkedin:employee:#{person['slug']}",
                 evidence: person.merge("company" => name, "note" => note),
-                dorks: dorks, raw_meta: profile_meta || meta, tags: %w[company linkedin employee]
+                raw_meta: profile_meta || meta, tags: %w[company linkedin employee]
               ))
             end
             discovered_employees.each do |card|
@@ -171,7 +171,7 @@ module HongLing
                   "source" => "LinkedIn public profile recommendations",
                   "note" => "Public LinkedIn similar-profile card declares current company as #{declared}; verify the current role on the profile."
                 }.compact,
-                dorks: dorks, raw_meta: meta, tags: %w[company linkedin employee]
+                raw_meta: meta, tags: %w[company linkedin employee]
               ))
             end
             return

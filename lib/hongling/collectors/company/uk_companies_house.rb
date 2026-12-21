@@ -33,7 +33,7 @@ module HongLing
           response = env.http.get(search_url, headers: Support::HTML_HEADERS, follow_redirects: true)
           meta = response.meta("probe_url" => search_url)
           status = response.status.to_i
-          if (reason = Services::GateDetector.reason(response, extra_markers: ["Just a moment...", "Attention Required", "captcha"]))
+          if (reason = Services::GateDetector.reason(response, extra_markers: ["Just a moment...", "Attention Required! | Cloudflare"]))
             emit.call(gated_result(
               target, kind: "manual", title: "UK Companies House manual search", url: search_url,
               reason: reason, dorks: dorks, evidence: { "company" => org, "http_status" => status },
@@ -84,7 +84,7 @@ module HongLing
                 "company" => org, "source" => "UK Companies House public register",
                 "note" => "Public UK company registration; officers are listed on the public register."
               ),
-              dorks: dorks, raw_meta: meta, tags: tags
+              raw_meta: meta, tags: tags
             ))
 
             officers = fetch_officers(env, target, org, officers_url, profile_url, meta, dorks, emit)
@@ -120,7 +120,7 @@ module HongLing
           response = env.http.get(officers_url, headers: Support::HTML_HEADERS, follow_redirects: true)
           meta = response.meta("probe_url" => officers_url, "profile_url" => profile_url)
           status = response.status.to_i
-          if (reason = Services::GateDetector.reason(response, extra_markers: ["Just a moment...", "Attention Required", "captcha"]))
+          if (reason = Services::GateDetector.reason(response, extra_markers: ["Just a moment...", "Attention Required! | Cloudflare"]))
             emit.call(gated_result(
               target, kind: "manual", title: "UK Companies House officers manual review", url: officers_url, profile_url: officers_url,
               reason: reason, dorks: dorks + [Dorks.raw("companies_house", "Officers page", officers_url)],

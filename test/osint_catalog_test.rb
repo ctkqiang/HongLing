@@ -10,7 +10,7 @@ class OsintCatalogTest < Minitest::Test
   def test_embedded_snapshot_counts_metadata_and_categories
     stats = @catalog.stats
     assert_equal 33, stats[:categories]
-    assert_equal 1168, stats[:tools]
+    assert_equal 1167, stats[:tools]
     assert_equal "https://osintframework.com/", stats[:source]
     assert_equal "MIT", stats[:license]
     assert_equal "2026-12-20", stats[:retrieved_at]

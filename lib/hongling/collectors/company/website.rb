@@ -29,13 +29,13 @@ module HongLing
           org = target[:value].to_s.strip
           tags = %w[company website employees]
           dorks = Support.company_website_dorks(org)
-          site = resolve_website(env, target)
+          site = Support.resolve_website(env, target)
           last_meta = Array(site["metas"]).last || {}
           case site["status"]
           when "UNKNOWN", "GATED"
             emit.call(gated_result(
               target, kind: "manual", title: "Company official website manual search", reason: site["reason"] || "official_website_unknown",
-              dorks: dorks, evidence: { "company" => org, "note" => "No official website could be resolved without guessing; open the search links manually." },
+              dorks: dorks, evidence: { "company" => org, "note" => "No official website could be resolved via direct input, Wikidata or verified candidate-domain homepages; open the search links manually." },
               raw_meta: last_meta, tags: tags
             ))
             return
@@ -47,11 +47,11 @@ module HongLing
             return
           end
 
-          homepage = site["url"].to_s
+          homepage = site["website"].to_s
           response = env.http.get(homepage, headers: Support::HTML_HEADERS, follow_redirects: true)
           meta = response.meta("probe_url" => homepage)
           status = response.status.to_i
-          if (reason = Services::GateDetector.reason(response, extra_markers: ["Just a moment...", "Attention Required", "captcha"]))
+          if (reason = Services::GateDetector.reason(response, extra_markers: ["Just a moment...", "Attention Required! | Cloudflare"]))
             emit.call(gated_result(
               target, kind: "manual", title: "Company website manual check", url: homepage, profile_url: homepage,
               reason: reason, dorks: dorks,
@@ -103,7 +103,7 @@ module HongLing
             end
             page_meta = page_response.meta("probe_url" => page_url)
             page_metas[page_url] = page_meta
-            if (page_gate = Services::GateDetector.reason(page_response, extra_markers: ["Just a moment...", "Attention Required", "captcha"]))
+            if (page_gate = Services::GateDetector.reason(page_response, extra_markers: ["Just a moment...", "Attention Required! | Cloudflare"]))
               blocked_pages << { "url" => page_url, "reason" => page_gate, "http_status" => page_response.status.to_i }
               unless link["probed"]
                 emit.call(gated_result(
@@ -124,15 +124,16 @@ module HongLing
 
           name = profile["name"].to_s.empty? ? org : profile["name"]
           host = Services::Canonicalizer.host_of(final_url).to_s
+          resolution = { "website_resolution" => site["method"], "website_verification" => site["verification"] }.compact
           evidence = profile.merge(
             "company" => org, "team_pages" => team_pages.map { |page| page.reject { |key, _value| key == "probed" } },
             "blocked_team_pages" => blocked_pages, "people_found" => people.length,
             "source" => "Official company website (public pages)"
-          )
+          ).merge(resolution)
           emit.call(build_result(
             target, status: "FOUND", kind: "company_info", title: name, url: final_url,
             profile_url: profile["website"].to_s.empty? ? final_url : profile["website"], confidence: 0.85,
-            slug: "website:#{host}", evidence: evidence, dorks: dorks, raw_meta: meta, tags: tags
+            slug: "website:#{host}", evidence: evidence, raw_meta: meta, tags: tags
           ))
           people.each do |person|
             page_url = person["source_page"].to_s
@@ -190,40 +191,6 @@ module HongLing
           end
         end
 
-        # 解析官网地址：域名种子直接使用；看起来像域名/URL 的机构种子直接使用；
-        # 否则查询 Wikidata 的官方站点声明（P856），不凭猜测拼接域名。
-        def resolve_website(env, target)
-          value = target[:value].to_s.strip
-          if target[:type].to_s == "domain" && !value.empty?
-            return { "status" => "FOUND", "url" => "https://#{value}/", "metas" => [] }
-          end
-          if (direct = direct_website(value))
-            return { "status" => "FOUND", "url" => direct, "metas" => [] }
-          end
-
-          lookup = Support.wikidata_lookup(env, value, include_labels: false)
-          case lookup["status"]
-          when "FOUND"
-            website = lookup.dig("facts", "official_website").to_s.strip
-            return { "status" => "UNKNOWN", "reason" => "official_website_unknown", "metas" => lookup["metas"] } unless website.match?(%r{\Ahttps?://}i)
-
-            { "status" => "FOUND", "url" => website, "metas" => lookup["metas"] }
-          when "GATED"
-            { "status" => "GATED", "reason" => lookup["reason"], "metas" => lookup["metas"] }
-          when "ERROR"
-            { "status" => "ERROR", "error" => lookup["error"], "metas" => lookup["metas"] }
-          else
-            { "status" => "UNKNOWN", "reason" => "official_website_unknown", "metas" => lookup["metas"] }
-          end
-        end
-
-        def direct_website(value)
-          text = value.to_s.strip
-          return text if text.match?(%r{\Ahttps?://}i)
-          return "https://#{text}/" if text.match?(/\A[a-z0-9][a-z0-9.-]*\.[a-z]{2,}(?::\d+)?(?:\/.*)?\z/i)
-
-          nil
-        end
       end
     end
   end

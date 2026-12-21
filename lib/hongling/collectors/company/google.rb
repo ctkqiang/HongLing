@@ -46,7 +46,7 @@ module HongLing
                 target, status: "FOUND", kind: "web_result", title: title, url: url, profile_url: url,
                 confidence: 0.55, slug: "google:web:#{Digest::SHA256.hexdigest(url)[0, 16]}",
                 evidence: { "company" => org, "result_title" => title, "result_url" => url, "source" => "Google public search result" },
-                dorks: dorks, raw_meta: web_meta, tags: tags
+                raw_meta: web_meta, tags: tags
               ))
             else
               name = title.split(/\s+-\s+/).first.to_s.sub(/\s*\|\s*LinkedIn\z/i, "").strip
@@ -60,7 +60,7 @@ module HongLing
                   "result_url" => url, "source" => "Google public search result",
                   "note" => "LinkedIn profile surfaced by a Google public search result snippet; verify the current role on the profile."
                 },
-                dorks: dorks, raw_meta: web_meta, tags: %w[company google linkedin employee]
+                raw_meta: web_meta, tags: %w[company google linkedin employee]
               ))
             end
             emitted += 1
@@ -77,7 +77,7 @@ module HongLing
                   "company" => org, "source_name" => item["source"], "published_at" => item["pub_date"],
                   "source" => "Google News RSS", "note" => "Public Google News RSS mention; may be a current or historical media item."
                 }.compact,
-                dorks: dorks, raw_meta: news_meta, tags: %w[company google media]
+                raw_meta: news_meta, tags: %w[company google media]
               ))
               emitted += 1
             end
@@ -105,7 +105,7 @@ module HongLing
                 "company" => org, "google_web_status" => web_status, "google_news_status" => news_status,
                 "note" => "Google public search and Google News RSS returned no parseable results for this company name."
               },
-              raw_meta: news_meta || web_meta || {}, dorks: dorks, tags: tags
+              raw_meta: news_meta || web_meta || {}, tags: tags
             ))
           end
         rescue ScopeError => e

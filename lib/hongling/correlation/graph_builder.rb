@@ -56,6 +56,12 @@ module HongLing
         when "profile", "org_profile" then add_profile(result)
         when "company_info", "company_record" then add_company_info(result)
         when "employee_lead" then add_employee_lead(result)
+        when "brand_entity" then add_brand_entity(result)
+        when "related_domain" then add_related_domain(result)
+        when "social_profile" then add_social_profile(result)
+        when "attack_surface" then add_attack_surface(result)
+        when "host_exposure" then add_host_exposure(result)
+        when "web_asset" then add_web_asset(result)
         when "repo" then add_repo(result)
         when "subdomain" then add_subdomain(result)
         when "dns_record" then add_dns_record(result)
@@ -167,6 +173,191 @@ module HongLing
           src: pid, dst: oid, type: "RELATED_TO", label: "public_employee_lead", confidence: confidence,
           evidence: { "source" => result.source, "platform" => platform }.merge(evidence.slice("role", "job_title", "company")).compact
         )
+      end
+
+      # 产品/品牌/关联机构：以 Org 节点保存（attributes.entity_role 标记角色），
+      # 与种子公司 Org 建立 RELATED_TO 边，并把实体链接指向的域名加入图谱。
+      def add_brand_entity(result)
+        evidence = result.evidence || {}
+        name = (evidence["name"] || result.title).to_s.strip
+        return if name.empty?
+
+        company_id = ensure_org!(result.target_value)
+        return unless company_id
+
+        key = org_key(name)
+        self_key = org_key(@seed.org)
+        return if key == self_key && @seed.org
+
+        brand_id = ensure_org!(name)
+        return if brand_id.nil? || brand_id == company_id
+
+        @graph.add_node(
+          id: brand_id, type: "Org", label: evidence["display_name"] || name,
+          attributes: {
+            "entity_role" => "brand_or_product",
+            "aliases" => Array(evidence["aliases"]),
+            "relation" => evidence["relation"],
+            "url" => result.profile_url.to_s.empty? ? result.url : result.profile_url,
+            "description" => evidence["description"],
+            "source" => result.source
+          }.compact
+        )
+        relation = evidence["relation"].to_s.empty? ? "associated_entity" : evidence["relation"].to_s
+        @graph.add_edge(
+          src: company_id, dst: brand_id, type: "RELATED_TO", label: relation,
+          confidence: result.confidence,
+          evidence: {
+            "source" => result.source, "aliases" => Array(evidence["aliases"]),
+            "extractions" => Array(evidence["extractions"]), "verification" => evidence["verification"]
+          }.compact
+        )
+
+        url = result.profile_url.to_s.empty? ? result.url.to_s : result.profile_url.to_s
+        host = Services::Canonicalizer.domain(url)
+        return if host.empty?
+
+        did = ensure_domain!(host)
+        @graph.add_edge(
+          src: brand_id, dst: did, type: "MENTIONS", label: "product_website",
+          confidence: result.confidence, evidence: { "url" => url, "source" => result.source }
+        )
+        if evidence["domain"].to_s == host
+          @graph.add_edge(
+            src: company_id, dst: did, type: "RELATED_TO", label: "brand_website",
+            confidence: result.confidence, evidence: { "entity" => name, "source" => result.source }
+          )
+        end
+      end
+
+      # 关联域名（官方子域名或经官网互证的产品/关联机构域名）：Domain 节点 + 公司 Org RELATED_TO 边。
+      def add_related_domain(result)
+        evidence = result.evidence || {}
+        host = (evidence["domain"] || result.title).to_s.downcase.strip
+        return if host.empty?
+
+        company_id = ensure_org!(result.target_value)
+        return unless company_id
+
+        did = ensure_domain!(host)
+        @graph.add_node(
+          id: did, type: "Domain", label: host,
+          attributes: {
+            "relation" => evidence["relation"] || "related_domain",
+            "verification" => evidence["verification"],
+            "page_title" => evidence["page_title"]
+          }.compact
+        )
+        @graph.add_edge(
+          src: company_id, dst: did, type: "RELATED_TO",
+          label: evidence["relation"].to_s.empty? ? "related_domain" : evidence["relation"].to_s,
+          confidence: result.confidence,
+          evidence: evidence.slice("verification", "company_mentioned", "backlink", "source").compact
+        )
+      end
+
+      # 官方社交账号：Profile 节点 + 公司 Org RELATED_TO(official_social_account) 边。
+      def add_social_profile(result)
+        url = result.profile_url.to_s.empty? ? result.url.to_s : result.profile_url.to_s
+        return if url.empty?
+
+        company_id = ensure_org!(result.target_value)
+        return unless company_id
+
+        platform = result.platform.to_s.downcase
+        platform = "social" if platform.empty?
+        pid = "profile:#{platform}:#{Services::Canonicalizer.normalize_profile_url(url)}"
+        @graph.add_node(
+          id: pid, type: "Profile", label: result.title.to_s.empty? ? url : result.title,
+          attributes: {
+            "platform" => platform, "url" => url, "kind" => "social_profile",
+            "handle" => result.evidence["handle"], "source" => result.source,
+            "affiliation" => "official_social_account"
+          }.compact
+        )
+        @graph.add_edge(
+          src: company_id, dst: pid, type: "RELATED_TO", label: "official_social_account",
+          confidence: result.confidence,
+          evidence: { "platform" => platform, "handle" => result.evidence["handle"], "source" => result.source }.compact
+        )
+      end
+
+      # 外部资产汇总：公司 Org -> 官方域名 Domain -> 子域名/公网 IP，把资产发现结果连入同一张图。
+      def add_attack_surface(result)
+        evidence = result.evidence || {}
+        domain = evidence["domain"].to_s.downcase.strip
+        return if domain.empty?
+
+        company_id = ensure_org!(result.target_value)
+        did = ensure_domain!(domain)
+        @graph.add_edge(
+          src: company_id, dst: did, type: "RELATED_TO", label: "external_asset_domain",
+          confidence: 0.8, evidence: { "source" => result.source, "subdomains" => evidence["subdomains_count"], "ips" => evidence["ips_count"] }
+        ) if company_id
+        Array(evidence["subdomains"]).each do |host|
+          host = host.to_s.downcase
+          next unless host.end_with?(".#{domain}")
+
+          sid = ensure_subdomain!(host)
+          @graph.add_edge(src: did, dst: sid, type: "RELATED_TO", label: "discovered_subdomain", confidence: 0.8, evidence: { "source" => result.source })
+        end
+        Array(evidence["exposed_ip_assets"]).each do |asset|
+          next unless asset.is_a?(Hash)
+
+          ip = asset["ip"].to_s
+          next unless Services::Canonicalizer.ip?(ip)
+
+          iid = ensure_ip!(ip)
+          @graph.add_node(
+            id: iid, type: "IP", label: ip,
+            attributes: {
+              "ports" => Array(asset["ports"]), "cpes" => Array(asset["cpes"]),
+              "vulns" => Array(asset["vulns"]), "hostnames" => Array(asset["hostnames"])
+            }.compact
+          )
+          @graph.add_edge(src: did, dst: iid, type: "RELATED_TO", label: "observed_infrastructure", confidence: 0.75, evidence: { "source" => result.source })
+        end
+      end
+
+      # 单个 IP 暴露面记录合并到 IP 节点并连到对应公司域名。
+      def add_host_exposure(result)
+        evidence = result.evidence || {}
+        ip = evidence["ip"].to_s
+        return unless Services::Canonicalizer.ip?(ip)
+
+        iid = ensure_ip!(ip)
+        @graph.add_node(
+          id: iid, type: "IP", label: ip,
+          attributes: {
+            "ports" => Array(evidence["ports"]), "cpes" => Array(evidence["cpes"]),
+            "vulns" => Array(evidence["vulns"]), "hostnames" => Array(evidence["hostnames"]),
+            "tags" => Array(evidence["tags"])
+          }.compact
+        )
+        domain = evidence["domain"].to_s.downcase.strip
+        return if domain.empty?
+
+        did = ensure_domain!(domain)
+        @graph.add_edge(src: did, dst: iid, type: "RELATED_TO", label: "observed_infrastructure", confidence: result.confidence, evidence: { "source" => result.source })
+      end
+
+      # urlscan 等公开扫描到的网页资产：连到页面所在域名与公司 Org。
+      def add_web_asset(result)
+        url = result.url.to_s.empty? ? result.profile_url.to_s : result.url.to_s
+        host = Services::Canonicalizer.domain(url)
+        return if host.empty?
+
+        company_id = ensure_org!(result.target_value)
+        did = ensure_domain!(host)
+        @graph.add_edge(
+          src: company_id, dst: did, type: "RELATED_TO", label: "scanned_web_asset",
+          confidence: result.confidence, evidence: { "url" => url, "source" => result.source }
+        ) if company_id
+        gateway = result.evidence["ip"].to_s
+        return unless Services::Canonicalizer.ip?(gateway)
+
+        iid = ensure_ip!(gateway)
+        @graph.add_edge(src: did, dst: iid, type: "RESOLVES_TO", label: "urlscan_observed", confidence: 0.75, evidence: { "source" => result.source })
       end
 
       # 社交清单里的常规档案使用空 label；Gravatar 账号反查等特殊来源保留稳定标签便于差异与 TUI 分组。

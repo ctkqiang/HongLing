@@ -306,7 +306,7 @@ class CompanyServicesTest < Minitest::Test
     names = registry.for_category("company").map(&:name)
     assert_equal %w[
       company_linkedin company_github company_wikidata company_google company_gleif
-      company_website company_uk_companies_house company_attack_surface company_people_search
+      company_website company_uk_companies_house company_attack_surface company_relations
     ], names
     assert_includes HongLing::Collectors::CATEGORIES, "company"
     assert registry.for_category("company").all? { |collector| collector.inputs.include?(:org) }
@@ -419,7 +419,7 @@ class CompanyLinkedInCollectorTest < Minitest::Test
     assert_equal 420, company.evidence["employees_count"]
     assert_equal "Robotics & Automation", company.evidence["industry"]
     assert_equal 200, company.raw_meta["http_status"]
-    assert company.dorks.any? { |dork| dork["url"].include?("site%3Alinkedin.com%2Fin") }
+    assert_empty company.dorks
 
     employees = results.select { |result| result.kind == "employee_lead" }
     assert_equal 2, employees.length
@@ -759,10 +759,15 @@ class CompanyWebsiteCollectorTest < Minitest::Test
     assert_equal 2, results.count { |result| result.kind == "employee_lead" }
   end
 
-  def test_unknown_website_is_gated_manual_without_guessing
+  def test_unknown_website_is_gated_manual_after_candidate_domains_fail
+    requests = []
     http = FakeHttp.new do |_m, url, _b|
-      assert_includes url, "wikidata.org"
-      json_response({ "search" => [] }, url: url)
+      requests << url
+      if url.include?("wikidata.org")
+        json_response({ "search" => [] }, url: url)
+      else
+        http_response(status: 404, body: "", url: url)
+      end
     end
     results = result_from(HongLing::Collectors::Company::Website.new, { type: :org, value: "blaalballb" }, http: http)
     assert_equal 1, results.length
@@ -770,6 +775,8 @@ class CompanyWebsiteCollectorTest < Minitest::Test
     assert_equal "GATED_MANUAL", gated.status
     assert_equal "official_website_unknown", gated.evidence["gate_reason"]
     assert gated.dorks.any? { |dork| dork["url"].include?("official+website") }
+    assert requests.any? { |url| url.include?("wikidata.org") }
+    assert_includes requests, "https://blaalballb.com/"
   end
 
   def test_gated_homepage_becomes_gated_manual
@@ -962,22 +969,6 @@ class CompanyUkCompaniesHouseCollectorTest < Minitest::Test
   end
 end
 
-class CompanyPeopleSearchCollectorTest < Minitest::Test
-  def test_emits_manual_dorks_only_without_network
-    http = FakeHttp.new { |_m, _url, _b| raise "people search must not access the network" }
-    result = result_from(HongLing::Collectors::Company::PeopleSearch.new, { type: :org, value: "blaalballb" }, http: http).first
-    assert_equal "GATED_MANUAL", result.status
-    assert_equal "manual_public_source_search", result.evidence["gate_reason"]
-    assert_equal false, result.raw_meta["probe_performed"]
-    assert_empty http.requests
-    urls = result.dorks.map { |dork| dork["url"] }
-    assert urls.any? { |url| url.include?("site%3Alinkedin.com%2Fin") || url.include?("site:linkedin.com/in") }
-    assert urls.any? { |url| url.include?("linkedin.com/search/results/people/") }
-    assert urls.any? { |url| url.include?("linkedin.com/search/results/companies/") }
-    assert urls.any? { |url| url.include?("github.com/search") }
-  end
-end
-
 class CompanyEngineIntegrationTest < Minitest::Test
   include CompanyFixtures
 
@@ -1019,7 +1010,8 @@ class CompanyEngineIntegrationTest < Minitest::Test
         assert_equal "Acme Robotics", company.title
         employees = outcome.results.select { |result| result.kind == "employee_lead" && result.found? }
         assert_equal 2, employees.length
-        assert outcome.results.any? { |result| result.gated? && result.evidence["gate_reason"] == "manual_public_source_search" }
+        assert outcome.results.none?(&:error?)
+        assert outcome.results.any? { |result| result.gated? && result.evidence["gate_reason"] == "official_website_unknown" }
 
         org_id = "org:acme robotics"
         org_node = outcome.graph.nodes[org_id]
@@ -1198,7 +1190,13 @@ class CompanyAttackSurfaceCollectorTest < Minitest::Test
   end
 
   def test_unknown_website_and_gated_or_empty_sources
-    unknown_http = FakeHttp.new { |_m, url, _b| json_response({ "search" => [] }, url: url) }
+    unknown_http = FakeHttp.new do |_m, url, _b|
+      if url.include?("wikidata.org")
+        json_response({ "search" => [] }, url: url)
+      else
+        http_response(status: 404, body: "", url: url)
+      end
+    end
     unknown = result_from(HongLing::Collectors::Company::AttackSurface.new, { type: :org, value: "blaalballb" }, http: unknown_http, dns: FakeDns.new).first
     assert_equal "GATED_MANUAL", unknown.status
     assert_equal "official_website_unknown", unknown.evidence["gate_reason"]

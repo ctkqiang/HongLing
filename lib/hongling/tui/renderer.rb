@@ -1385,15 +1385,6 @@ module HongLing
           end
         end
 
-        unless result.dorks.empty?
-          lines << ""
-          lines << sgr(t("tui.results.dorks"), fg: GOLD, bold: true)
-          result.dorks.each do |dork|
-            label = dork["label"].to_s.empty? ? dork["engine"].to_s : dork["label"].to_s
-            lines << fit("#{sgr('▸', fg: RED, bold: true)} #{sgr(label, fg: CYAN, bold: true)} #{sgr(dork['url'], fg: MUTED)}", width)
-          end
-        end
-
         raw = result.raw_meta || {}
         unless raw.empty?
           lines << ""

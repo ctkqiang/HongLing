@@ -122,7 +122,7 @@ module HongLing
                 target, status: "NOT_FOUND", kind: "attack_surface", title: "Company external assets",
                 confidence: 0.0,
                 evidence: { "company" => value, "domain" => domain, "source_status" => source_status, "note" => "Keyless public asset sources returned no hosts, URLs or IP observations." },
-                raw_meta: metas.values.first || {}, dorks: dorks, tags: tags
+                raw_meta: metas.values.first || {}, tags: tags
               ))
             end
             return
@@ -147,7 +147,7 @@ module HongLing
             title: "#{domain} · #{all_hosts.length} hosts · #{all_ips.length} IPs",
             url: urlscan_search_url(domain), profile_url: urlscan_search_url(domain),
             confidence: 0.8, slug: "attack_surface:#{domain}",
-            evidence: summary_evidence, dorks: dorks,
+            evidence: summary_evidence,
             raw_meta: metas["urlscan"] || metas.values.first || {}, tags: tags
           ))
 
@@ -195,39 +195,21 @@ module HongLing
 
         private
 
-        # 解析公司域名：`--domain` 或域名型 `--org` 直接使用，否则通过 Wikidata 官方站点声明解析，不猜测域名。
+        # 解析公司域名：复用 Support.resolve_website（域名输入、Wikidata 声明或候选域名验证）。
         def resolve_domain(env, target)
-          value = target[:value].to_s.strip
-          if target[:type].to_s == "domain"
-            domain = Services::Canonicalizer.domain(value)
-            return [domain, {}, "FOUND", nil] if domain
-          end
-          if (direct = direct_domain(value))
-            return [direct, {}, "FOUND", nil]
-          end
-
-          lookup = Support.wikidata_lookup(env, value, include_labels: false)
-          meta = Array(lookup["metas"]).last || {}
-          case lookup["status"]
+          site = Support.resolve_website(env, target)
+          meta = Array(site["metas"]).last || {}
+          case site["status"]
           when "FOUND"
-            website = lookup.dig("facts", "official_website").to_s
-            domain = Services::Canonicalizer.domain(website)
-            domain ? [domain, meta, "FOUND", nil] : [nil, meta, "UNKNOWN", "official_website_unknown"]
+            domain = site["domain"].to_s.empty? ? Services::Canonicalizer.domain(site["website"].to_s) : site["domain"]
+            [domain, meta, "FOUND", nil]
           when "GATED"
-            [nil, meta, "GATED", lookup["reason"]]
+            [nil, meta, "GATED", site["reason"]]
           when "ERROR"
-            [nil, meta, "ERROR", lookup["error"].respond_to?(:message) ? lookup["error"].message : lookup["error"].to_s]
+            [nil, meta, "ERROR", site["error"].respond_to?(:message) ? site["error"].message : site["error"].to_s]
           else
-            [nil, meta, "UNKNOWN", "official_website_unknown"]
+            [nil, meta, "UNKNOWN", site["reason"] || "official_website_unknown"]
           end
-        end
-
-        def direct_domain(value)
-          text = value.to_s.strip
-          return Services::Canonicalizer.domain(text) if text.match?(%r{\Ahttps?://}i)
-          return Services::Canonicalizer.domain(text) if text.match?(/\A[a-z0-9][a-z0-9.-]*\.[a-z]{2,}(?::\d+)?(?:\/.*)?\z/i)
-
-          nil
         end
 
         def valid_public_ip?(ip)

@@ -80,7 +80,7 @@ printf '%s\n' \
 | `hongling_history` | Read stored runs: `action=list`, `show` (latest by default) with summary/findings/correlations/graph stats, or `diff` against the previous run or `base_run_id` | `action`, `run_id`, `base_run_id`, `limit`, `max_findings`, `offset`, `include_not_found` | Yes |
 | `hongling_graph` | Inspect a run's entity-edge graph (nodes include Username / Profile / Domain / Subdomain / IP / ASN / Repo / Org / Phone): `summary` counts and high-confidence links, `json` bounded node/edge lists, `dot` Graphviz source | `run_id`, `format`, `max_nodes`, `max_edges` | Yes |
 | `hongling_sites` | Inspect the `platforms.yaml` manifest: 482 global platform rules (481 public profile sites plus manual-gated Facebook) and enabled China/custom platform handlers (10 built-ins by default plus user-added entries) | `scope` (`all/global/cn`), `search`, `limit`, `include_nsfw` | Yes |
-| `hongling_catalog` | Browse the offline OSINT Framework snapshot (33 categories, 1,168 tools) | `action` (`list/show/search`), `query`, `limit`, `include_deprecated` | Yes |
+| `hongling_catalog` | Browse the offline OSINT Framework snapshot (33 categories, 1,167 tools) | `action` (`list/show/search`), `query`, `limit`, `include_deprecated` | Yes |
 | `hongling_collectors` | List all registered collectors (built-in, China, declarative) | `category` (optional) | Yes |
 | `hongling_doctor` | Offline diagnostics for config, data dir, SQLite integrity, cache, manifest, catalog, collectors and proxy | none | Yes |
 | `hongling_config` | Read or update typed `config.yaml` settings (only when the user explicitly asks) | `action` (`get/set/keys/path`), `key`, `value` | `get/keys/path` read-only; `set` writes config |

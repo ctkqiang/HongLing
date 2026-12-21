@@ -100,7 +100,7 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="2.2"/><circle cx="5" cy="18" r="2.2"/><circle cx="19" cy="18" r="2.2"/><path d="M10.5 6.8L6.4 16M13.5 6.8L17.6 16M7.2 18h9.6"/></svg>
             <span><small>Entity Graph</small>9 类节点 · 5 种关系边</span>
           </div>
-          <div class="hero-shot" data-lightbox data-caption="HongLing TUI 调查结果页：已确认筛选、最近 5 条动态与人工核验入口">
+          <div class="hero-shot" data-lightbox data-caption="HongLing TUI 调查结果页：已确认筛选、最近 5 条动态与证据详情">
             <img src="assets/results-zh.png" alt="HongLing TUI 结果页（中文）" width="1224" height="760">
           </div>
           <div class="float-chip chip-b">
@@ -130,7 +130,7 @@
             <div class="stat-meta">482 全球 + 10 中国处理器</div>
           </div>
           <div class="stat-card reveal" style="--delay:210ms">
-            <div class="stat-value"><span data-count="1168">0</span></div>
+            <div class="stat-value"><span data-count="1167">0</span></div>
             <div class="stat-label">OSINT Framework 工具</div>
             <div class="stat-meta">33 个分类 · 离线快照</div>
           </div>
@@ -384,18 +384,18 @@
               <span class="card-tag">MALAYSIA · PUBLIC RECORDS · 9 COLLECTORS</span>
             </div>
             <h3>马来西亚公开记录与离线身份解析</h3>
-            <p>新增 <code class="inline-code">malaysia</code> 分类与 <code class="inline-code">--ic</code> 种子：<code class="inline-code">my_mykad</code>、<code class="inline-code">my_ssm</code> 纯离线解析 MyKad 出生日期/州属/性别与 12 位 SSM 注册号实体类型；<code class="inline-code">my_semak_mule</code> 仅在用户设置 <code class="inline-code">SEMAKMULE_API_KEY</code> 时查询官方接口，未配置则给出 <code class="inline-code">GATED_MANUAL</code> 人工入口；<code class="inline-code">my_sspi</code>、<code class="inline-code">my_sprm</code>、<code class="inline-code">my_wanted</code>、<code class="inline-code">my_ecourt</code>、<code class="inline-code">my_company</code>、<code class="inline-code">my_bnm</code> 只读取公开页面或公开接口，遇到登录墙、验证码、Cloudflare 挑战、403/429、404 改版或无法解析的结构时统一降级为 <code class="inline-code">GATED_MANUAL</code>，不内置任何密钥、不绕过访问控制。</p>
+            <p>新增 <code class="inline-code">malaysia</code> 分类与 <code class="inline-code">--ic</code> 种子：<code class="inline-code">my_mykad</code>、<code class="inline-code">my_ssm</code> 纯离线解析 MyKad 出生日期/州属/性别与 12 位 SSM 注册号实体类型；<code class="inline-code">my_semak_mule</code> 直接抓取 PDRM Semak Mule 官网公开查询接口（无需 API Key，自动匹配本地前导 0 与国际号码格式，并支持按公司名称查询）；<code class="inline-code">my_sspi</code>、<code class="inline-code">my_sprm</code>、<code class="inline-code">my_wanted</code>、<code class="inline-code">my_ecourt</code>、<code class="inline-code">my_company</code>、<code class="inline-code">my_bnm</code> 只读取公开页面或公开接口，遇到登录墙、验证码、Cloudflare 挑战、403/429、404 改版或无法解析的结构时统一降级为 <code class="inline-code">GATED_MANUAL</code>，不内置任何密钥、不绕过访问控制。</p>
             <div class="code-card">
               <div class="code-bar"><span>malaysia scan</span></div>
               <pre><span class="p">$</span> hongling scan --ic 900808011235 --categories malaysia --output json,md
 <span class="p">$</span> hongling scan --org 202001012345 --categories malaysia --output json,md
 <span class="c-green">FOUND</span>         my_mykad  900808011235 · 1990-08-08 · Johor
-<span class="c-amber">GATED_MANUAL</span>  my_semak_mule  api_key_required</pre>
+<span class="c-green">FOUND</span>         my_semak_mule  01161051865 · 14 reported case(s)</pre>
             </div>
             <div class="chip-row">
               <span class="chip"><b>MyKad</b> 离线</span>
               <span class="chip"><b>SSM</b> 离线</span>
-              <span class="chip"><b>SEMAKMULE_API_KEY</b></span>
+              <span class="chip"><b>Semak Mule</b> 公开接口 · 免 Key</span>
               <span class="chip"><b>GATED_MANUAL</b> 门禁降级</span>
             </div>
           </article>
@@ -408,14 +408,14 @@
               <span class="card-tag">COMPANY · EMPLOYEES · 9 KEYLESS COLLECTORS</span>
             </div>
             <h3>公司与员工公开线索调查</h3>
-            <p>新增 <code class="inline-code">company</code> 分类与 <code class="inline-code">--company</code>（<code class="inline-code">--org</code> 别名）：<code class="inline-code">company_linkedin</code> 读取 LinkedIn 访客态公开公司页与其 “Employees at …” 成员，自动访问成员公开档案并解析同公司推荐卡片扩充员工线索；<code class="inline-code">company_github</code> 搜索 GitHub 组织并列出最多 30 个公开组织成员；<code class="inline-code">company_wikidata</code> 整理官网、社交账号、员工数、总部、创始人/CEO/董事，并用 SPARQL 雇主声明补充知名员工/前员工；<code class="inline-code">company_gleif</code> 查询 GLEIF 全球 LEI 注册库；<code class="inline-code">company_website</code> 解析官网 Organization 元数据与团队页（JSON-LD / 微数据 / 嵌入 JSON / HTML 卡片，支持 sitemap 与常见路径探测）；<code class="inline-code">company_uk_companies_house</code> 解析英国 Companies House 登记公司的董事/秘书；<code class="inline-code">company_google</code> 执行免 API Key 的 Google 网页/News RSS 检查；<code class="inline-code">company_attack_surface</code> 使用 HackerTarget、crt.sh、urlscan.io 与 Shodan InternetDB 免令牌端点汇总子域名、开放端口、CPE、漏洞与公开扫描资产；<code class="inline-code">company_people_search</code> 保留零请求人工搜索兜底。全部免 API Token、不自动化登录、不抓取私有页面、不进行端口扫描或漏洞利用。</p>
+            <p>新增 <code class="inline-code">company</code> 分类与 <code class="inline-code">--company</code>（<code class="inline-code">--org</code> 别名）：<code class="inline-code">company_linkedin</code> 读取 LinkedIn 访客态公开公司页与其 “Employees at …” 成员，自动访问成员公开档案并解析同公司推荐卡片扩充员工线索；<code class="inline-code">company_github</code> 搜索 GitHub 组织并列出最多 30 个公开组织成员；<code class="inline-code">company_wikidata</code> 整理官网、社交账号、员工数、总部、创始人/CEO/董事，并用 SPARQL 雇主声明补充知名员工/前员工；<code class="inline-code">company_gleif</code> 查询 GLEIF 全球 LEI 注册库；<code class="inline-code">company_website</code> 解析官网 Organization 元数据与团队页（支持 Wikidata 官网声明或按公司名生成候选域名并抓取首页验证）；<code class="inline-code">company_uk_companies_house</code> 解析英国 Companies House 登记公司的董事/秘书；<code class="inline-code">company_google</code> 执行免 API Key 的 Google 网页/News RSS 检查；<code class="inline-code">company_attack_surface</code> 使用 HackerTarget、crt.sh、urlscan.io 与 Shodan InternetDB 免令牌端点汇总子域名、开放端口、CPE、漏洞与公开扫描资产；<code class="inline-code">company_relations</code> 从官网自动抽取产品/品牌/关联机构、官方社交账号与子域名，并对官网直链或按实体名称生成的外部候选域名抓取公开首页验证（公司名出现、回链官网、标题/缩写匹配），自动生成 <code class="inline-code">brand_entity</code>、<code class="inline-code">related_domain</code>、<code class="inline-code">social_profile</code> 并连入图谱，不硬编码任何公司、产品或域名。全部免 API Token、不自动化登录、不抓取私有页面、不进行端口扫描或漏洞利用。</p>
             <div class="code-card">
               <div class="code-bar"><span>company scan</span></div>
               <pre><span class="p">$</span> hongling scan --company Stripe --categories company --output json,md
 <span class="c-green">FOUND</span>          company_linkedin  Stripe · public company page + employee sample
 <span class="c-green">FOUND</span>          company_github    stripe · public organisation members
 <span class="c-green">FOUND</span>          company_wikidata  Stripe · founders / executives
-<span class="c-amber">GATED_MANUAL</span>   company_people_search  manual LinkedIn / team search links</pre>
+<span class="c-green">FOUND</span>          company_relations  products / brands / verified domains / social profiles</pre>
             </div>
             <div class="chip-row">
               <span class="chip"><b>LinkedIn</b> 公开档案 + 同公司推荐</span>
@@ -426,6 +426,7 @@
               <span class="chip"><b>Companies House</b> 董事/秘书</span>
               <span class="chip"><b>Google</b> 公开结果 + News RSS</span>
               <span class="chip"><b>FOFA/Shodan 替代</b> urlscan + InternetDB</span>
+              <span class="chip"><b>关系自动关联</b> 产品 / 域名 / 社交</span>
               <span class="chip"><b>无需 API Token</b></span>
             </div>
           </article>
@@ -497,12 +498,12 @@
           </div>
 
           <div class="tab-panel" id="tui-panel-2" role="tabpanel" aria-labelledby="tui-tab-2" data-panel="results" hidden>
-            <div class="shot-wrap" data-lightbox data-caption="TUI 结果页：默认筛选已确认结果，支持实时搜索、排序、导出，详情包含证据字段、最近 5 条动态与人工核验链接">
+            <div class="shot-wrap" data-lightbox data-caption="TUI 结果页：默认筛选已确认结果，支持实时搜索、排序、导出，详情包含证据字段与最近 5 条动态">
               <img src="assets/results-zh.png" alt="HongLing TUI 结果页（中文）" width="1224" height="760" loading="lazy">
               <span class="zoom-hint">点击放大</span>
             </div>
             <div class="shot-caption">
-              <div><strong>调查结果与人工核验</strong> · 默认仅展示 FOUND，按 <code>f</code> 切换筛选</div>
+              <div><strong>调查结果与实体关联</strong> · 默认仅展示 FOUND，按 <code>f</code> 切换筛选</div>
               <code>f · PgDn · y</code>
             </div>
           </div>
@@ -519,12 +520,12 @@
           </div>
 
           <div class="tab-panel" id="tui-panel-4" role="tabpanel" aria-labelledby="tui-tab-4" data-panel="catalog" hidden>
-            <div class="shot-wrap" data-lightbox data-caption="TUI OSINT Framework 工具目录：33 个一级分类与 1,168 个可搜索工具">
+            <div class="shot-wrap" data-lightbox data-caption="TUI OSINT Framework 工具目录：33 个一级分类与 1,167 个可搜索工具">
               <img src="assets/catalog-zh.png" alt="HongLing TUI 工具目录页（中文）" width="1224" height="760" loading="lazy">
               <span class="zoom-hint">点击放大</span>
             </div>
             <div class="shot-caption">
-              <div><strong>OSINT Framework 目录</strong> · 离线浏览 33 个分类与 1,168 个工具</div>
+              <div><strong>OSINT Framework 目录</strong> · 离线浏览 33 个分类与 1,167 个工具</div>
               <code>hongling catalog</code>
             </div>
           </div>

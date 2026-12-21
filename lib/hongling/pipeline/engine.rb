@@ -383,6 +383,7 @@ module HongLing
           "error" => error.respond_to?(:message) ? error.message : error.to_s
         }
         evidence["scope_code"] = scope_code if scope_code
+        evidence["offline_cache_miss"] = true if error.is_a?(OfflineCacheMissError)
         result = Models::Result.new(
           status: "ERROR", kind: "other",
           source: job.collector.source, category: job.collector.category, subcategory: job.collector.subcategory,

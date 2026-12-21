@@ -177,7 +177,7 @@ class McpServerTest < Minitest::Test
       ])
       catalog = tool_payload(responses[0])
       assert_equal 33, catalog["categories"].length
-      assert_equal 1168, catalog.dig("stats", "tools")
+      assert_equal 1167, catalog.dig("stats", "tools")
 
       show = tool_payload(responses[1])
       assert_equal "Domain Name", show["category"]
@@ -374,10 +374,11 @@ class McpServerTest < Minitest::Test
       assert_equal true, scan["ok"]
       assert_equal({ "org" => "blaalballb" }, scan["seeds"])
       assert_equal ["company"], scan["categories"]
-      assert_equal 2, scan.dig("summary", "GATED_MANUAL")
-      assert_equal 7, scan.dig("summary", "ERROR")
-      gated = scan["findings"].find { |finding| finding["gate_reason"] == "manual_public_source_search" }
-      assert_equal 8, gated["dorks_total"]
+      assert_equal 1, scan.dig("summary", "GATED_MANUAL")
+      assert_equal 8, scan.dig("summary", "ERROR")
+      gated = scan["findings"].find { |finding| finding["gate_reason"] == "google_news_unavailable" }
+      refute_nil gated
+      assert_equal 3, gated["dorks_total"]
       assert gated["dorks"].any? { |dork| dork["url"].include?("site%3Alinkedin.com%2Fin") }
     end
   end

@@ -15,6 +15,13 @@ module HongLing
         # 访客态公司页自身会包含 login-submit 等登录表单样式名，因此只保留明确的登录墙标题特征。
         LINKEDIN_GATE_MARKERS = ["Sign in to LinkedIn"].freeze
         COMPANY_DORK_ENGINES = %w[google bing duckduckgo].freeze
+        WEBSITE_TLDS = %w[.com .com.my .my .io .co .net .org].freeze
+        GENERIC_DOMAIN_WORDS = %w[
+          the and of capital group holdings holding ventures venture partners partner solutions solution
+          services service consulting management technologies technology digital global international
+          education training academy labs lab studio studios works
+        ].freeze
+        MAX_WEBSITE_CANDIDATES = 6
 
         module_function
 
@@ -49,6 +56,136 @@ module HongLing
             Dorks.web("google", %("#{org}" official website), label: "Google · official website"),
             Dorks.web("bing", %("#{org}" official website), label: "Bing · official website"),
             Dorks.web("google", %("#{org}" team OR leadership OR management), label: "Google · team pages")
+          ]
+        end
+
+        # 解析公司官网：优先使用 `--domain` / URL 型输入与 Wikidata 官方站点声明；
+        # 若 Wikidata 没有该公司或没有官网声明，则按公司名词元生成候选域名并逐个抓取公开首页验证
+        # （标题 / Organization 名称 / 正文必须包含公司名称词元，且不能是停放页），不硬编码任何公司域名。
+        # 返回哈希：status 为 FOUND / GATED / UNKNOWN / ERROR，包含 website、domain、method、metas 与验证信息。
+        def resolve_website(env, target)
+          value = target[:value].to_s.strip
+          if target[:type].to_s == "domain" && !value.empty?
+            domain = Services::Canonicalizer.domain(value)
+            return { "status" => "FOUND", "website" => "https://#{domain}/", "domain" => domain, "method" => "domain_seed", "metas" => [] } if domain
+          end
+          if (direct = direct_website(value))
+            domain = Services::Canonicalizer.domain(direct)
+            return { "status" => "FOUND", "website" => direct, "domain" => domain, "method" => "direct_url", "metas" => [] }
+          end
+
+          lookup = wikidata_lookup(env, value, include_labels: false)
+          metas = Array(lookup["metas"])
+          if lookup["status"] == "FOUND"
+            website = lookup.dig("facts", "official_website").to_s.strip
+            if website.match?(%r{\Ahttps?://}i)
+              return {
+                "status" => "FOUND", "website" => website, "domain" => Services::Canonicalizer.domain(website),
+                "method" => "wikidata", "metas" => metas
+              }
+            end
+          end
+
+          guessed = guess_company_website(env, value, metas)
+          return guessed if guessed
+
+          case lookup["status"]
+          when "GATED"
+            { "status" => "GATED", "reason" => lookup["reason"], "metas" => metas }
+          when "ERROR"
+            { "status" => "ERROR", "error" => lookup["error"], "metas" => metas }
+          else
+            { "status" => "UNKNOWN", "reason" => "official_website_unknown", "metas" => metas }
+          end
+        end
+
+        def direct_website(value)
+          text = value.to_s.strip
+          return text if text.match?(%r{\Ahttps?://}i)
+          return "https://#{text}/" if text.match?(/\A[a-z0-9][a-z0-9.-]*\.[a-z]{2,}(?::\d+)?(?:\/.*)?\z/i)
+
+          nil
+        end
+
+        # 按公司名生成候选根域名：优先去掉 capital/group 等泛化词后的组合，其次保留完整名称组合。
+        def website_candidates(org)
+          tokens = Services::Company.company_tokens(org)
+          return [] if tokens.empty?
+
+          meaningful = tokens.reject { |token| GENERIC_DOMAIN_WORDS.include?(token) }
+          meaningful = tokens if meaningful.empty?
+          slugs = [meaningful.join, tokens.join].uniq
+          slugs << meaningful.first if meaningful.length > 1
+          slugs = slugs.map { |slug| slug.gsub(/[^a-z0-9-]/, "") }.reject { |slug| slug.length < 3 || slug.length > 50 }.uniq
+          candidates = []
+          # 先覆盖所有 slug 的 .com，再依次尝试其它 TLD，避免缩短名占满候选预算而漏掉完整公司名域名。
+          WEBSITE_TLDS.each do |tld|
+            slugs.each do |slug|
+              host = "#{slug}#{tld}"
+              candidates << host unless candidates.include?(host)
+            end
+          end
+          candidates.first(MAX_WEBSITE_CANDIDATES)
+        end
+
+        def guess_company_website(env, org, wikidata_metas)
+          tried = []
+          metas = Array(wikidata_metas).dup
+          website_candidates(org).each do |host|
+            tried << host
+            url = "https://#{host}/"
+            response = begin
+              env.http.get(url, headers: HTML_HEADERS, follow_redirects: true)
+            rescue OfflineCacheMissError
+              raise
+            rescue ScopeError, HttpError
+              next
+            end
+            meta = response.meta("probe_url" => url)
+            metas << meta
+            next unless response.status.to_i.between?(200, 299)
+
+            verified, verification = verify_website_response(response.body, org, host)
+            next unless verified
+
+            final_url = response.final_url.to_s.empty? ? url : response.final_url.to_s
+            return {
+              "status" => "FOUND", "website" => final_url, "domain" => Services::Canonicalizer.domain(final_url) || host,
+              "method" => "domain_guess_verified", "verification" => verification, "candidates_tried" => tried, "metas" => metas
+            }
+          end
+          nil
+        end
+
+        # 验证候选域名首页是否确属目标公司：标题 / og:site_name / Organization 名称需覆盖公司有效词元，
+        # 且正文包含公司名或合法实体标识；停放页与出售页一律拒绝。
+        def verify_website_response(body, org, host)
+          source = body.to_s
+          nodes = Services::Company.json_ld_nodes(source)
+          org_names = nodes.filter_map do |node|
+            next unless node.is_a?(Hash) && Services::Company.node_types(node).any? { |type| type.match?(/Organization|Corporation|LocalBusiness|Business|Company/i) }
+
+            node["name"].to_s.strip
+          end.reject(&:empty?)
+          title = Services::Company.html_title(source)
+          site_name = Services::Company.meta_content(source, "og:site_name").to_s
+          strong_text = [title, site_name, *org_names].join(" ").downcase
+          body_text = Services::Company.strip_html(source.gsub(%r{<script\b[^>]*>.*?</script>}im, " ")).downcase
+          return [false, {}] if body_text.match?(/domain (?:is )?for sale|buy this domain|this domain (?:is )?parked|domain parking/i)
+
+          tokens = Services::Company.company_tokens(org)
+          meaningful = tokens.reject { |token| GENERIC_DOMAIN_WORDS.include?(token) }
+          match_tokens = meaningful.empty? ? tokens : meaningful
+          return [false, {}] if match_tokens.empty?
+          return [false, {}] unless match_tokens.all? { |token| strong_text.include?(token) }
+          return [false, {}] unless tokens.all? { |token| body_text.include?(token) }
+
+          [
+            true,
+            {
+              "matched" => "title_or_organization_name", "matched_tokens" => match_tokens,
+              "title" => title, "organization_names" => org_names.first(3), "candidate_host" => host
+            }
           ]
         end
 
