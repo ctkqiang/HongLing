@@ -14,7 +14,7 @@ module HongLing
     # name/category/inputs/url/method/headers/response.format/items_path/mappings/
     # title_template/profile_url_template/found_if/must_contain_any/dorks。
     class DeclarativeCollector < Base
-      ALLOWED_INPUTS = %i[username domain email phone org asn].freeze
+      ALLOWED_INPUTS = %i[username domain email phone ic org asn].freeze
       METHODS = %w[GET HEAD].freeze
       FORMATS = %w[json text].freeze
 

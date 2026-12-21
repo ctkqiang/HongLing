@@ -18,7 +18,7 @@ def demo_outcome(lang)
   seed = HongLing::Models::Seed.new(username: "blue", domain: "example.com")
   results = [
     HongLing::Models::Result.new(
-      status: "FOUND", kind: "profile", source: "sherlock", category: "username", platform: "GitHub",
+      status: "FOUND", kind: "profile", source: "platform", category: "username", platform: "GitHub",
       target_type: "username", target_value: "blue", title: "blue", profile_url: "https://github.com/blue",
       confidence: 0.9, raw_meta: { "http_status" => 200, "method" => "HEAD", "attempts" => 1, "cache_hit" => false, "request_url" => "https://www.github.com/blue" },
       evidence: { "login" => "blue", "name" => "Blue Investigator", "company" => "@Acme Corp", "blog" => "https://example.com/blog", "location" => "Shanghai", "followers" => 128, "public_repos" => 12 },
@@ -56,7 +56,7 @@ def demo_outcome(lang)
       raw_meta: { "http_status" => 200 }, first_seen: Time.utc(2026, 12, 20, 1, 0, 10), last_seen: Time.utc(2026, 12, 20, 1, 0, 12)
     ),
     HongLing::Models::Result.new(
-      status: "NOT_FOUND", kind: "profile", source: "sherlock", category: "username", platform: "GitLab",
+      status: "NOT_FOUND", kind: "profile", source: "platform", category: "username", platform: "GitLab",
       target_type: "username", target_value: "blue", title: "GitLab", confidence: 0.0, evidence: { "http_status" => 404 },
       raw_meta: { "http_status" => 200 }, first_seen: Time.utc(2026, 12, 20, 1, 0, 10), last_seen: Time.utc(2026, 12, 20, 1, 0, 12)
     ),
@@ -72,8 +72,8 @@ def demo_outcome(lang)
     summary: { "total" => 7, "found" => 3, "gated_manual" => 2, "not_found" => 1, "error" => 1, "skipped" => 0, "new_findings" => 5 }
   )
   previous = [
-    HongLing::Models::Result.new(status: "GATED_MANUAL", kind: "profile", source: "sherlock", category: "username", platform: "GitHub", target_type: "username", target_value: "blue", title: "GitHub", profile_url: "https://github.com/blue", confidence: 0.3),
-    HongLing::Models::Result.new(status: "FOUND", kind: "profile", source: "sherlock", category: "username", platform: "Vanished", target_type: "username", target_value: "blue", title: "Vanished", profile_url: "https://vanished.test/blue", confidence: 0.9)
+    HongLing::Models::Result.new(status: "GATED_MANUAL", kind: "profile", source: "platform", category: "username", platform: "GitHub", target_type: "username", target_value: "blue", title: "GitHub", profile_url: "https://github.com/blue", confidence: 0.3),
+    HongLing::Models::Result.new(status: "FOUND", kind: "profile", source: "platform", category: "username", platform: "Vanished", target_type: "username", target_value: "blue", title: "Vanished", profile_url: "https://vanished.test/blue", confidence: 0.9)
   ]
   diff = HongLing::Pipeline::Diff.between(previous, results, previous_run_id: "run_prev")
   graph = HongLing::Correlation::GraphBuilder.new(seed: seed, results: results).build

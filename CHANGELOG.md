@@ -6,14 +6,15 @@
 
 ### 新增
 
-- 完整的 Ruby 3.2+ 被动式 OSINT 调查流水线：七大一级分类（username、domain_dns、ip_infra、archives、public_code、email_metadata、phone_metadata）、并发工作线程池、协作取消与阶段式扩展。
+- 马来西亚公开记录查询（`malaysia` 分类）：新增 `--ic` 种子与 9 个收集器——`my_mykad` 与 `my_ssm` 纯离线解析 MyKad 出生日期/州属/性别与 12 位 SSM 注册号实体类型；`my_semak_mule` 仅在用户配置 `SEMAKMULE_API_KEY` 时查询 PDRM Semak Mule，否则输出 `GATED_MANUAL`；`my_sspi`、`my_sprm`、`my_wanted`、`my_ecourt`、`my_company`、`my_bnm` 查询公开页面或公开接口，遇到验证码、Cloudflare 挑战、403/429、404 改版或无法解析的页面时统一降级为 `GATED_MANUAL`，不内置任何密钥、不绕过访问控制。CLI `--ic`、TUI 表单 IC 字段、MCP `ic` 参数、声明式收集器输入类型、配置与中英文界面同步支持；新增 `test/malaysia_test.rb` 覆盖离线解析、API Key 开关、HTML/JSON 解析与门禁降级。同步清理项目内全部旧站点枚举工具名称措辞，统一改为通用“公开档案站点规则/声明式平台规则”表述，并从 OSINT Framework 快照中移除相关条目（1,170 → 1,168 个工具）。
+- 完整的 Ruby 3.2+ 被动式 OSINT 调查流水线：八大一级分类（username、domain_dns、ip_infra、archives、public_code、email_metadata、phone_metadata、malaysia）、并发工作线程池、协作取消与阶段式扩展。
 - 电话号码离线元数据（中国大陆 + 国际）：新增 `--phone` 种子、`Services::PhoneNumber`、`data/phone_countries.yaml`（205 个国际主区号、55 个中国大陆手机号段与 40 个主要城市座机区号）与 `phone_metadata` / `phone_intel` 收集器；支持手机号多种写法归一化为 `+86` E.164 并识别移动/联通/电信/广电/虚拟运营商，支持城市区号座机与国际 E.164 号码解析国家/地区、ISO2、号码类型、区号/城市，生成百度/Bing/搜狗/Google、WhatsApp、Truecaller 被动人工搜索链接。全程不发网络请求，不查询机主身份；OSINT Framework `Telephone Numbers` 分类自动映射为下一步线索；图谱新增 `Phone` 节点并在 TUI/JSON/DOT/CLI 中展示。
 - 社交媒体最近 5 条公开动态：新增 `Services::RecentPosts`，对已确认的 GitHub（公开事件）、微博（公开时间线卡片）、哔哩哔哩（公开投稿列表）、Hacker News（Algolia 公开搜索）与 Reddit（公开 submitted JSON）档案补充最多 5 条动态到 `evidence.recent_posts`（标题、摘要、发布时间、链接与公开计数）。TUI 结果详情、Markdown/终端报告、MCP 压缩发现同步展示；接口失败、限流、风控或离线缓存缺失时静默跳过，不影响主结果。`--categories`、TUI 分类芯片、扫描表单、行式向导、声明式收集器（`phone` 输入与 `{{phone}}` 占位符）与 MCP 参数/分类枚举均同步支持电话号码与 `phone_metadata`。
-- 兼容 Sherlock 的全球平台规则加载器与并发检查引擎：读取 `data/platforms.yaml` 中的 482 个全球规则（481 个 Sherlock 兼容站点 + `manual_gated` 的 Facebook）、三种判定方式、POST/JSON 请求体、HEAD 回退 GET、`{?}` 分隔符与 `{username}` 占位符展开、WAF/登录墙降级为 `GATED_MANUAL`。
+- 兼容通用站点清单字段的全球平台规则加载器与并发检查引擎：读取 `data/platforms.yaml` 中的 482 个全球规则（481 个公开档案站点规则 + `manual_gated` 的 Facebook）、三种判定方式、POST/JSON 请求体、HEAD 回退 GET、`{?}` 分隔符与 `{username}` 占位符展开、WAF/登录墙降级为 `GATED_MANUAL`。
 - 统一平台清单 `data/platforms.yaml`：全球平台、中国平台与自定义平台的 URL 模板、`search_url`、dorks、判定类型、门禁/不存在/资料标记、显示名与说明全部声明化（492 个条目 = 482 个全球规则 + 10 个中国平台处理器）。用户可在配置目录放置 `platforms.yaml`（或设置 `platforms_file` / `--platforms-file`）按 `id` 深度合并覆盖、用 `enabled: false` 停用、追加 `group: global` 站点或 `cn_social`/`custom` 平台；无专用 handler 的新平台由 `GenericPlatform` 按 `link_only` / `web_probe` / `api_json` 策略执行。Facebook 声明为 `manual_gated`，扫描时不发起任何 HTTP 请求，直接返回带站内搜索链接（`https://www.facebook.com/search/people/?q=...`）与 dorks 的 `GATED_MANUAL`。`data/sites.json` 保留为维护者脚本 `tools/build_platforms_yaml.rb` 使用的上游快照，运行时不再读取。
 - 中国平台模块：微博（UID 归一化与访客墙识别）、微信（仅生成搜狗微信链接，不抓取私域账号）、小红书（24 位 ID 映射与登录墙识别）、抖音（sec_uid/UID 映射与网页门禁）、哔哩哔哩（公开 card/搜索 API）、知乎、百度贴吧、掘金、CSDN、Gitee；所有平台元数据、URL、搜索链接、标记与 dork 模板均来自 `platforms.yaml`。
 - 声明式 YAML/JSON 收集器加载器，无需重新编译即可新增公开 API 查询。
-- 内置 OSINT Framework 快照（33 个分类、1,170 个工具）与离线目录浏览、报告下一步线索推荐。
+- 内置 OSINT Framework 快照（33 个分类、1,168 个工具）与离线目录浏览、报告下一步线索推荐。
 - SQLite 溯源工作区：运行、结果、跨运行观测（first_seen/last_seen）、实体关系图、原始 HTTP 响应缓存。
 - 实体-关系关联引擎：9 种节点（含 `Phone`）、5 种关系边、身份聚类与高置信度跨实体线索（个人网站、公司、Twitter、公开邮箱、Gravatar 关联账号、仓库首页与描述等）。
 - 运行差异对比：全新发现、`GATED_MANUAL → FOUND` 升级、降级或消失。
@@ -56,12 +57,12 @@
 
 - TUI 结果页只把已确认结果当结果：默认筛选改为「已确认」（仅 `FOUND`），不再把 `GATED_MANUAL`（登录墙/反爬阻断、未确认，不算发现）与 271 条 `NOT_FOUND`（404/410 正常否定结果）混入主列表；中文状态标签改称「受阻未判定」，`f` 依次切换 已确认 → 受阻未判定 → 未找到 → 错误 → 已跳过 → 全部，并修复空筛选（如 SKIPPED）时无法按 `f` 继续切换的问题；查看 `GATED_MANUAL` 时明确说明“未确认，工具不绕过访问控制”，查看 `NOT_FOUND` 时说明是 404 否定结果而非请求失败。重新生成结果页截图并更新文档。
 
-- 全球站点 HTTP 状态分级升级（不再照搬 Sherlock）：只有 404/410 判为 `NOT_FOUND`；401/403/406/407/409/418/421/423/425/428/429/451 等状态降级为 `GATED_MANUAL`；其他未预期 4xx 也保守进入人工核验而不是误报不存在；5xx 仍为 `ERROR`。`status_code` 站点 HEAD 返回 400/403/405/406/418/501 时自动回退 GET 并在 `raw_meta.head_fallback_from` 记录原因，修复 chaos.social（HEAD 418 / GET 200）以及对 HEAD 返回 403 但 GET 返回 200 的站点被误判为 NOT_FOUND/受阻的问题。新增对应单元测试并更新中英文文档。
+- 全球站点 HTTP 状态分级升级（不再照搬传统规则）：只有 404/410 判为 `NOT_FOUND`；401/403/406/407/409/418/421/423/425/428/429/451 等状态降级为 `GATED_MANUAL`；其他未预期 4xx 也保守进入人工核验而不是误报不存在；5xx 仍为 `ERROR`。`status_code` 站点 HEAD 返回 400/403/405/406/418/501 时自动回退 GET 并在 `raw_meta.head_fallback_from` 记录原因，修复 chaos.social（HEAD 418 / GET 200）以及对 HEAD 返回 403 但 GET 返回 200 的站点被误判为 NOT_FOUND/受阻的问题。新增对应单元测试并更新中英文文档。
 
-- 报告与界面清理内部来源名：`SiteCollector` 与平台处理器统一输出 `source/subcategory = platform`，`Result` 在加载旧记录时自动把 `sherlock` / `cn_social` / `chinese_social` 归一化为 `platform` 并重算旧指纹；Markdown、终端、CSV、JSON 报告与 TUI 不再显示 `(sherlock)` 或 `(cn_social)` 后缀，运行 options 导出改为 `platform_handlers` / `global_platforms`；OSINT Framework 的下一步推荐过滤掉 Sherlock 条目；CLI/MCP 输出字段改为 `platform_handlers` / `platform_handlers_count` / `global_platforms`（MCP 旧参数 `cn_social` / `global_social` 仍兼容），帮助与收集器描述去掉上游名称。
+- 报告与界面清理内部来源名：`SiteCollector` 与平台处理器统一输出 `source/subcategory = platform`，`Result` 在加载旧记录时自动把旧版平台来源名（`cn_social` / `chinese_social` 等）归一化为 `platform` 并重算旧指纹；Markdown、终端、CSV、JSON 报告与 TUI 不再显示内部旧来源后缀，运行 options 导出改为 `platform_handlers` / `global_platforms`；CLI/MCP 输出字段改为 `platform_handlers` / `platform_handlers_count` / `global_platforms`（MCP 旧参数 `cn_social` / `global_social` 仍兼容），帮助与收集器描述去掉上游名称。
 
 - TUI 自适应布局与主题系统：完整双栏布局要求调整为 ≥ 72×28（72–95 列使用精简页头，隐藏长副标题与冗长统计但保留全部 1–6 号页签）；窄屏或小窗口自动切换单栏紧凑布局（紧凑标题栏、可滚动表单、列表/详情上下排列、六边形图谱自适应缩放，最低 36×10 仍可用），极小窗口输出极简信息帧而不是“终端窗口过小”报错。新增 5 套配色主题 `crimson` / `matrix` / `amber` / `ice` / `mono`，在设置页用 `←/→` 即时切换并持久化到 `ui.theme`（`hongling config set ui.theme matrix` 同样生效）；新增自适应尺寸与主题切换测试。
-- Termux / 窄终端适配改进：完整双栏下探到 72 列，右侧范围/工作区面板按内容动态计算高度与标签宽度（窄双栏完整显示“中国平台处理器 10”“OSINT Framework 工具 1170”等），状态摘要使用短标签并省略为 0 的 SKIPPED；窄双栏列表缩短平台/目标列以保留标题、右侧详情标题完整显示；竖屏紧凑布局在表单下方增加“范围与工作区”摘要卡，提示按中英文混排折行（修复 “Enter” 单独一行及单行省略号截断）；分类芯片按当前语言最长标签自动选择两列或单列，40 列窄屏也不截断分类名；补充 76×57、50×40、40×34 Termux 典型窗口测试。
+- Termux / 窄终端适配改进：完整双栏下探到 72 列，右侧范围/工作区面板按内容动态计算高度与标签宽度（窄双栏完整显示“中国平台处理器 10”“OSINT Framework 工具 1168”等），状态摘要使用短标签并省略为 0 的 SKIPPED；窄双栏列表缩短平台/目标列以保留标题、右侧详情标题完整显示；竖屏紧凑布局在表单下方增加“范围与工作区”摘要卡，提示按中英文混排折行（修复 “Enter” 单独一行及单行省略号截断）；分类芯片按当前语言最长标签自动选择两列或单列，40 列窄屏也不截断分类名；补充 76×57、50×40、40×34 Termux 典型窗口测试。
 - TUI 动态布局引擎：新增 `Renderer#layout_mode` 按窗口尺寸与当前页签实时选择 `:wide`（≥ 96×28 完整双栏）、`:stacked`（72–95 列且高度充足：精简页头，扫描/历史/目录保持双栏，结果与关系图改为全宽上下堆叠）、`:compact`（< 72 列或 < 28 行：两行紧凑页头与单栏布局，含范围/工作区摘要卡）与 `:minimal`（< 36×10 极简信息帧）；宽屏关系图按高度动态放大外环椭圆（高窗口最多 10 行半径）避免上下大片空白，宽屏下结果页脚/底栏按 96 列阈值切换紧凑按键提示，紧凑结果页默认显示搜索/排序/导出工具栏。新增按尺寸与页签验证四种布局模式的测试。
 - 修复紧凑布局结果页/关系图详情面板的严重显示问题：此前在单栏紧凑布局中把 `box(...)` 返回的行数组直接推入行列表，导致手机竖屏上详情框变成 `["\e[...` 字面量乱码且下方大片空白；现改为 `concat` 正确拼接，结果详情与图谱选中节点详情均可正常显示。紧凑结果页状态摘要按终端宽度自动拆成多行（不再截断错误/跳过计数），列表较短时按实际行数收缩列表卡片并把剩余高度让给详情面板，详情标题栏在 50 列下保留完整“结果详情”；图谱卡片在竖屏下限制为最多 22 行，把更多高度留给节点关系详情；底部栏在 <72 列切换为窄屏精简按键提示；新增紧凑结果/关系图详情、摘要换行和窄屏底栏测试。
 
@@ -70,4 +71,4 @@
 - 受登录墙、验证码或反爬机制保护的平台（微博访客墙、小红书、抖音、知乎、贴吧、CSDN、掘金昵称等）只能给出 `GATED_MANUAL` 与人工核验链接，这是有意的被动设计，不是缺陷。
 - 微信个人账号没有公开检索入口，模块只生成搜狗微信的公众号/文章搜索链接。
 - GitHub、Gitee、HackerTarget、HIBP 等公开接口存在匿名配额；可选环境变量密钥只从环境读取，不写入配置或报告。
-- OSINT Framework 与 Sherlock 站点数据为 2026-12-20 快照，平台页面结构变化可能导致个别站点需要人工核验。
+- OSINT Framework 与全球站点规则数据为 2026-12-20 快照，平台页面结构变化可能导致个别站点需要人工核验。

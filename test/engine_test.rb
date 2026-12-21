@@ -10,7 +10,7 @@ class EngineTest < Minitest::Test
     }.merge(extra)
   end
 
-  # 用户名全链路：Sherlock 全球站点 + 中国平台模块并发执行，第二次运行验证升级与降级差异。
+  # 用户名全链路：全球站点 + 中国平台模块并发执行，第二次运行验证升级与降级差异。
   def test_username_scan_with_cn_social_global_social_graph_and_diff
     with_tmpdir do |dir|
       config = build_config(dir, data: {

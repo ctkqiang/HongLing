@@ -8,11 +8,11 @@ module HongLing
     # 目录浏览、设置持久化与帮助/提示状态。模型不直接读写终端，所有按键处理与渲染输入都可由测试驱动。
     class Model
       TABS = %i[scan results graph runs catalog settings].freeze
-      FORM_FIELDS = %i[username domain email phone org asn].freeze
-      FORM_CATEGORIES_INDEX = 6
-      FORM_TOGGLES = { 7 => :cn_social, 8 => :global_social, 9 => :include_nsfw, 10 => :offline }.freeze
-      FORM_RUN_INDEX = 11
-      FORM_ITEM_COUNT = 12
+      FORM_FIELDS = %i[username domain email phone ic org asn].freeze
+      FORM_CATEGORIES_INDEX = 7
+      FORM_TOGGLES = { 8 => :cn_social, 9 => :global_social, 10 => :include_nsfw, 11 => :offline }.freeze
+      FORM_RUN_INDEX = 12
+      FORM_ITEM_COUNT = 13
       # 结果页默认只展示已确认的 FOUND；GATED_MANUAL 只是被登录墙/反爬拦截的未判定状态，
       # 不是发现结果，必须按 f 单独查看，更不与 FOUND 混在一起计数。
       STATUS_FILTERS = ["FOUND", "GATED_MANUAL", "NOT_FOUND", "ERROR", "SKIPPED", nil].freeze
@@ -88,7 +88,7 @@ module HongLing
       def init_scan_form
         @tab = :scan
         @help_open = false
-        @form_inputs = { username: "", domain: "", email: "", phone: "", org: "", asn: "" }
+        @form_inputs = { username: "", domain: "", email: "", phone: "", ic: "", org: "", asn: "" }
         @categories = CATEGORIES.dup
         @category_cursor = 0
         @toggles = {

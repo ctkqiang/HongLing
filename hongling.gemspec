@@ -10,7 +10,7 @@ Gem::Specification.new do |spec|
 
   spec.summary = "Passive OSINT investigation pipeline with bilingual CLI and TUI"
   spec.description = "HongLing (红绫) is a strictly passive OSINT investigation pipeline. " \
-                     "It combines an OSINT Framework catalog, a Sherlock-compatible username checker, " \
+                     "It combines an OSINT Framework catalog, a declarative global username checker, " \
                      "dedicated Chinese social platform handlers, SQLite provenance, correlation graphs, " \
                      "run-to-run diffing, and a bilingual English/Chinese terminal interface."
   spec.homepage = "https://github.com/ctkqiang/HongLing"

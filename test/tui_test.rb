@@ -7,7 +7,7 @@ module TuiDemoHelpers
     seed = HongLing::Models::Seed.new(username: "blue", domain: "example.com")
     results = [
       HongLing::Models::Result.new(
-        status: "FOUND", kind: "profile", source: "sherlock", category: "username", platform: "GitHub",
+        status: "FOUND", kind: "profile", source: "platform", category: "username", platform: "GitHub",
         target_type: "username", target_value: "blue", title: "blue", profile_url: "https://github.com/blue",
         confidence: 0.9, raw_meta: { "http_status" => 200, "method" => "HEAD", "cache_hit" => false },
         evidence: { "login" => "blue", "name" => "Blue Investigator", "company" => "@Acme Corp", "blog" => "https://example.com/blog", "followers" => 128 },
@@ -44,7 +44,7 @@ module TuiDemoHelpers
         raw_meta: { "http_status" => 200 }, first_seen: Time.utc(2026, 12, 20, 1, 0, 10), last_seen: Time.utc(2026, 12, 20, 1, 0, 12)
       ),
       HongLing::Models::Result.new(
-        status: "NOT_FOUND", kind: "profile", source: "sherlock", category: "username", platform: "GitLab",
+        status: "NOT_FOUND", kind: "profile", source: "platform", category: "username", platform: "GitLab",
         target_type: "username", target_value: "blue", title: "GitLab", confidence: 0.0, evidence: { "http_status" => 404 },
         raw_meta: { "http_status" => 200 }, first_seen: Time.utc(2026, 12, 20, 1, 0, 10), last_seen: Time.utc(2026, 12, 20, 1, 0, 12)
       ),
@@ -60,8 +60,8 @@ module TuiDemoHelpers
       summary: { "total" => 7, "found" => 3, "gated_manual" => 2, "not_found" => 1, "error" => 1, "skipped" => 0, "new_findings" => 2 }
     )
     previous = [
-      HongLing::Models::Result.new(status: "GATED_MANUAL", kind: "profile", source: "sherlock", category: "username", platform: "GitHub", target_type: "username", target_value: "blue", title: "GitHub", profile_url: "https://github.com/blue", confidence: 0.3),
-      HongLing::Models::Result.new(status: "FOUND", kind: "profile", source: "sherlock", category: "username", platform: "Vanished", target_type: "username", target_value: "blue", title: "Vanished", profile_url: "https://vanished.test/blue", confidence: 0.9)
+      HongLing::Models::Result.new(status: "GATED_MANUAL", kind: "profile", source: "platform", category: "username", platform: "GitHub", target_type: "username", target_value: "blue", title: "GitHub", profile_url: "https://github.com/blue", confidence: 0.3),
+      HongLing::Models::Result.new(status: "FOUND", kind: "profile", source: "platform", category: "username", platform: "Vanished", target_type: "username", target_value: "blue", title: "Vanished", profile_url: "https://vanished.test/blue", confidence: 0.9)
     ]
     diff = HongLing::Pipeline::Diff.between(previous, results, previous_run_id: "run_prev")
     run.summary["new_findings"] = diff.new_count
@@ -107,12 +107,14 @@ class TuiRendererTest < Minitest::Test
       %w[HONGLING Scan Results Graph Runs Catalog Settings PASSIVE\ ONLY].each { |text| assert_includes plain, text }
       assert_includes plain, "New passive investigation"
       assert_includes plain, "Username / handle"
+      assert_includes plain, "IC (optional)"
+      assert_includes plain, "Malaysia records"
       assert_includes plain, "China & custom platforms"
       assert_includes plain, "Run passive scan"
       assert_includes plain, "Scope & OPSEC"
       assert_includes plain, "Workspace"
       assert_includes plain, "OSINT Framework tools"
-      assert_includes plain, "1170"
+      assert_includes plain, "1168"
       assert_includes plain, "482"
       assert_includes plain, "红绫"
 
@@ -121,7 +123,10 @@ class TuiRendererTest < Minitest::Test
       assert_includes zh_plain, "新建被动调查"
       assert_includes zh_plain, "仅被动查询"
       assert_includes zh_plain, "用户名 / 账号"
+      assert_includes zh_plain, "IC（可选）"
+      assert_includes zh_plain, "马来西亚记录"
       assert_includes zh_plain, "中国/自定义平台"
+      assert_includes model.form_inputs.keys, :ic
       zh_ws.close
       ws.close
     end
@@ -423,8 +428,8 @@ class TuiRendererTest < Minitest::Test
   def test_offline_toggle_warns_and_results_explain_offline_cache_misses
     with_tmpdir do |dir|
       model, ws, = new_model(dir)
-      10.times { model.handle_key("\e[B") }
-      assert_equal 10, model.form_cursor
+      11.times { model.handle_key("\e[B") }
+      assert_equal 11, model.form_cursor
       model.handle_key(" ")
       assert_equal true, model.toggles[:offline]
       assert_includes model.flash[:text], "Offline cache only"
@@ -648,13 +653,13 @@ class TuiRendererTest < Minitest::Test
       compact_plain = strip_ansi(compact_frame)
       assert_includes compact_plain, "范围与工作区"
       assert_includes compact_plain, "中国平台处理器: 10"
-      assert_includes compact_plain, "OSINT Framework 工具: 1170"
+      assert_includes compact_plain, "OSINT Framework 工具: 1168"
       assert_includes compact_plain, "仅查询公开来源"
       hint_lines = compact_plain.split(/\r?\n/).select { |line| line.include?("编辑文本或切换选项") }
       refute_empty hint_lines
       hint_lines.each { |line| refute_includes line, "…" }
 
-      # 40 列窄屏上七个分类芯片自动改为单列，长标签不再被截断。
+      # 40 列窄屏上八个分类芯片自动改为单列，长标签不再被截断。
       narrow, narrow_ws, = new_model(File.join(dir, "narrow"), cols: 40, rows: 34, lang: "en")
       narrow_plain = strip_ansi(render_frame(narrow))
       assert_includes narrow_plain, "✓ Email metadata"

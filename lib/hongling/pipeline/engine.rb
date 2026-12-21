@@ -213,6 +213,8 @@ module HongLing
           seed.email ? { type: :email, value: seed.email } : nil
         when :phone
           seed.phone ? { type: :phone, value: seed.phone } : nil
+        when :ic
+          seed.ic ? { type: :ic, value: seed.ic } : nil
         when :org
           seed.org ? { type: :org, value: seed.org } : nil
         when :asn

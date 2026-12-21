@@ -10,11 +10,11 @@
     <requireLicenseAcceptance>false</requireLicenseAcceptance>
     <projectSourceUrl>https://github.com/ctkqiang/HongLing</projectSourceUrl>
     <docsUrl>https://github.com/ctkqiang/HongLing/blob/main/README.md</docsUrl>
-    <tags>osint security passive-recon ruby tui cli chinese-social sherlock</tags>
+    <tags>osint security passive-recon ruby tui cli chinese-social osint</tags>
     <summary>Passive OSINT investigation pipeline with bilingual CLI and full-screen TUI</summary>
     <description>
       HongLing (红绫) is a strictly passive OSINT investigation pipeline written in Ruby.
-      It combines an OSINT Framework catalog, a Sherlock-compatible global username checker,
+      It combines an OSINT Framework catalog, a declarative global username checker,
       dedicated Chinese social platform handlers, SQLite provenance and response caching,
       entity-edge correlation, run diffing, JSON/CSV/Markdown reports and a bilingual
       English/Chinese CLI and full-screen TUI.

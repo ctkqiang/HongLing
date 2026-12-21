@@ -43,7 +43,8 @@ module HongLing
           "archives" => ["Archives"],
           "public_code" => ["Username", "Domain Name"],
           "email_metadata" => ["Email Address"],
-          "phone_metadata" => ["Telephone Numbers"]
+          "phone_metadata" => ["Telephone Numbers"],
+          "malaysia" => ["Public Records", "Business Records", "People Search Engines"]
         }.freeze
 
         attr_reader :source, :upstream, :license, :retrieved_at, :root_name, :categories, :tools
@@ -137,7 +138,7 @@ module HongLing
               next unless category
 
               all = tools_in(category, include_deprecated: false)
-              recommended = all.reject { |tool| tool.name.match?(/sherlock/i) }
+              recommended = all
               {
                 "stage" => stage.to_s,
                 "category" => category.name,

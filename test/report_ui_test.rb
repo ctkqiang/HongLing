@@ -78,7 +78,7 @@ class ReportTest < Minitest::Test
   def build_outcome(lang = "en")
     seed = HongLing::Models::Seed.new(username: "blue", domain: "example.com")
     results = [
-      result(status: "FOUND", source: "sherlock", platform: "GitHub", title: "blue", profile_url: "https://github.com/blue/beta", confidence: 0.9, evidence: { "blog" => "https://example.com/blog" }),
+      result(status: "FOUND", source: "platform", platform: "GitHub", title: "blue", profile_url: "https://github.com/blue/beta", confidence: 0.9, evidence: { "blog" => "https://example.com/blog" }),
       result(status: "FOUND", source: "cn_social", category: "username", subcategory: "cn_social", platform: "gitee", title: "Gitee 码云", profile_url: "https://gitee.com/blue", confidence: 0.95),
       result(status: "GATED_MANUAL", kind: "manual", source: "cn_social", subcategory: "cn_social", platform: "weibo", title: "Weibo 微博", profile_url: "https://weibo.com/n/blue", confidence: 0.3,
              evidence: { "gate_reason" => "weibo_visitor_wall" },
@@ -86,8 +86,8 @@ class ReportTest < Minitest::Test
                { "engine" => "weibo_search", "label" => "微博用户搜索", "url" => "https://s.weibo.com/user?q=blue" },
                { "engine" => "google", "label" => "Google", "url" => "https://www.google.com/search?q=site%3Aweibo.com+blue" }
              ]),
-      result(status: "NOT_FOUND", source: "sherlock", platform: "GitLab", title: "GitLab", confidence: 0.0, evidence: { "http_status" => 404 }),
-      result(status: "SKIPPED", source: "sherlock", platform: "TikTok", title: "TikTok", confidence: 0.0, evidence: { "reason" => "regex_mismatch" }),
+      result(status: "NOT_FOUND", source: "platform", platform: "GitLab", title: "GitLab", confidence: 0.0, evidence: { "http_status" => 404 }),
+      result(status: "SKIPPED", source: "platform", platform: "TikTok", title: "TikTok", confidence: 0.0, evidence: { "reason" => "regex_mismatch" }),
       result(status: "ERROR", source: "github_api", category: "public_code", platform: "github", title: "GitHub error", confidence: 0.0, evidence: { "error" => "upstream boom" })
     ]
     run = HongLing::Models::Run.new(
@@ -96,8 +96,8 @@ class ReportTest < Minitest::Test
       options: { "scope" => { "allow_domains" => [], "deny_domains" => [], "excluded_saas_domains" => ["github.io"] } }
     )
     previous = [
-      result(status: "GATED_MANUAL", source: "sherlock", platform: "GitHub", title: "GitHub", profile_url: "https://github.com/blue/beta", confidence: 0.3),
-      result(status: "FOUND", source: "sherlock", platform: "Vanished", title: "Vanished", profile_url: "https://vanished.test/blue", confidence: 0.9)
+      result(status: "GATED_MANUAL", source: "platform", platform: "GitHub", title: "GitHub", profile_url: "https://github.com/blue/beta", confidence: 0.3),
+      result(status: "FOUND", source: "platform", platform: "Vanished", title: "Vanished", profile_url: "https://vanished.test/blue", confidence: 0.9)
     ]
     diff = HongLing::Pipeline::Diff.between(previous, results, previous_run_id: "run_prev")
     run.summary = {
@@ -153,14 +153,14 @@ class ReportTest < Minitest::Test
       "terminal" => HongLing::Report::TerminalReport.new(theme: HongLing::UI::Theme.new(io: StringIO.new, color: false), lang: "en").render(outcome)
     }
     outputs.each do |name, text|
-      refute_match(/sherlock|cn_social|chinese_social/i, text, "#{name} report must not expose internal legacy source names")
+      refute_match(/cn_social|chinese_social/i, text, "#{name} report must not expose internal legacy source names")
     end
     assert_equal "platform", outcome.results.first.source
     assert_equal "platform", outcome.results[1].subcategory
     legacy_result = HongLing::Models::Result.new(
-      status: "FOUND", kind: "profile", source: "sherlock", subcategory: "cn_social",
+      status: "FOUND", kind: "profile", source: "platform", subcategory: "cn_social",
       category: "username", platform: "GitHub", target_type: "username", target_value: "blue",
-      title: "blue", tags: ["social", "cn_social", "sherlock"]
+      title: "blue", tags: ["social", "cn_social"]
     )
     assert_equal "platform", legacy_result.source
     assert_equal "platform", legacy_result.subcategory

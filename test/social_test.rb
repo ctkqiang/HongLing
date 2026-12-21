@@ -211,7 +211,7 @@ class SocialSiteCollectorTest < Minitest::Test
     assert_equal "waf_or_login_challenge", result.evidence["gate_reason"]
   end
 
-  def test_status_triage_goes_beyond_sherlock_404_only_and_head_fallback
+  def test_status_triage_goes_beyond_404_only_and_head_fallback
     c = collector("url" => "https://triage.test/{}", "errorType" => "status_code")
 
     # HEAD 418 / 405 等可能只是站点拒绝 HEAD；用 GET 重试后 200 应判为 FOUND。
@@ -245,7 +245,7 @@ class SocialSiteCollectorTest < Minitest::Test
       assert_equal code.to_i, missing.evidence["http_status"]
     end
 
-    # GET 后仍为 418：表示反爬/HEAD 限制，降级为 GATED_MANUAL 而不是 Sherlock 式的 NOT_FOUND。
+    # GET 后仍为 418：表示反爬/HEAD 限制，降级为 GATED_MANUAL 而不是传统规则式的 NOT_FOUND。
     always_418 = FakeHttp.new { |method, url, _body| http_response(status: 418, url: url, method: method) }
     gated = result_from(c, target("blue"), http: always_418).first
     assert_equal "GATED_MANUAL", gated.status

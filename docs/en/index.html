@@ -115,14 +115,14 @@
       <div class="container">
         <div class="stats-grid">
           <div class="stat-card reveal">
-            <div class="stat-value"><span data-count="7">0</span></div>
+            <div class="stat-value"><span data-count="8">0</span></div>
             <div class="stat-label">Intelligence categories</div>
-            <div class="stat-meta">username · domain · phone …</div>
+            <div class="stat-meta">username · domain · phone · IC …</div>
           </div>
           <div class="stat-card reveal" style="--delay:70ms">
-            <div class="stat-value"><span data-count="28">0</span></div>
+            <div class="stat-value"><span data-count="37">0</span></div>
             <div class="stat-label">Built-in collectors</div>
-            <div class="stat-meta">29 with optional OTX</div>
+            <div class="stat-meta">38 with optional OTX · 9 Malaysia collectors</div>
           </div>
           <div class="stat-card reveal" style="--delay:140ms">
             <div class="stat-value"><span data-count="492">0</span></div>
@@ -130,7 +130,7 @@
             <div class="stat-meta">482 global + 10 China handlers</div>
           </div>
           <div class="stat-card reveal" style="--delay:210ms">
-            <div class="stat-value"><span data-count="1170">0</span></div>
+            <div class="stat-value"><span data-count="1168">0</span></div>
             <div class="stat-label">OSINT Framework tools</div>
             <div class="stat-meta">33 categories · offline snapshot</div>
           </div>
@@ -376,6 +376,30 @@
             </div>
           </article>
 
+          <article class="card span-12 reveal">
+            <div class="card-head-row">
+              <div class="card-icon green">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s6.5-5.2 6.5-10.3A6.5 6.5 0 0 0 5.5 10.7C5.5 15.8 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.3"/></svg>
+              </div>
+              <span class="card-tag">MALAYSIA · PUBLIC RECORDS · 9 COLLECTORS</span>
+            </div>
+            <h3>Malaysian public records and offline identity parsing</h3>
+            <p>Adds the <code class="inline-code">malaysia</code> category and an <code class="inline-code">--ic</code> seed: <code class="inline-code">my_mykad</code> and <code class="inline-code">my_ssm</code> parse MyKad birth date/state/gender and 12-digit SSM entity types fully offline; <code class="inline-code">my_semak_mule</code> queries the Semak Mule API only when the user sets <code class="inline-code">SEMAKMULE_API_KEY</code>, otherwise emitting <code class="inline-code">GATED_MANUAL</code> with a manual entry point; <code class="inline-code">my_sspi</code>, <code class="inline-code">my_sprm</code>, <code class="inline-code">my_wanted</code>, <code class="inline-code">my_ecourt</code>, <code class="inline-code">my_company</code> and <code class="inline-code">my_bnm</code> only read public pages or public endpoints. Login walls, CAPTCHAs, Cloudflare challenges, 403/429, moved 404 pages and unparseable layouts all degrade to <code class="inline-code">GATED_MANUAL</code>; no bundled keys and no access-control bypass.</p>
+            <div class="code-card">
+              <div class="code-bar"><span>malaysia scan</span></div>
+              <pre><span class="p">$</span> hongling scan --ic 900808011235 --categories malaysia --output json,md
+<span class="p">$</span> hongling scan --org 202001012345 --categories malaysia --output json,md
+<span class="c-green">FOUND</span>         my_mykad  900808011235 · 1990-08-08 · Johor
+<span class="c-amber">GATED_MANUAL</span>  my_semak_mule  api_key_required</pre>
+            </div>
+            <div class="chip-row">
+              <span class="chip"><b>MyKad</b> offline</span>
+              <span class="chip"><b>SSM</b> offline</span>
+              <span class="chip"><b>SEMAKMULE_API_KEY</b></span>
+              <span class="chip"><b>GATED_MANUAL</b> gates</span>
+            </div>
+          </article>
+
           <article class="card mcp-card span-12 reveal" id="mcp">
             <div>
               <div class="card-icon green">
@@ -431,12 +455,12 @@
           </div>
 
           <div class="tab-panel is-active" id="tui-panel-1" role="tabpanel" aria-labelledby="tui-tab-1" data-panel="scan">
-            <div class="shot-wrap" data-lightbox data-caption="TUI new passive investigation: username, domain, email, phone, org, ASN fields and seven category chips">
+            <div class="shot-wrap" data-lightbox data-caption="TUI new passive investigation: username, domain, email, phone, Malaysian IC, org/name, ASN fields and eight category chips">
               <img src="../assets/scan-en.png" alt="HongLing TUI scan view (English)" width="1224" height="760" loading="lazy">
               <span class="zoom-hint">Click to zoom</span>
             </div>
             <div class="shot-caption">
-              <div><strong>New passive investigation</strong> · seven category chips, offline warning and workspace stats</div>
+              <div><strong>New passive investigation</strong> · eight category chips, offline warning and workspace stats</div>
               <code>hongling tui</code>
             </div>
           </div>
@@ -464,12 +488,12 @@
           </div>
 
           <div class="tab-panel" id="tui-panel-4" role="tabpanel" aria-labelledby="tui-tab-4" data-panel="catalog" hidden>
-            <div class="shot-wrap" data-lightbox data-caption="TUI OSINT Framework catalog: 33 top-level categories and 1,170 searchable tools">
+            <div class="shot-wrap" data-lightbox data-caption="TUI OSINT Framework catalog: 33 top-level categories and 1,168 searchable tools">
               <img src="../assets/catalog-en.png" alt="HongLing TUI catalog view (English)" width="1224" height="760" loading="lazy">
               <span class="zoom-hint">Click to zoom</span>
             </div>
             <div class="shot-caption">
-              <div><strong>OSINT Framework catalog</strong> · browse 33 categories and 1,170 tools offline</div>
+              <div><strong>OSINT Framework catalog</strong> · browse 33 categories and 1,168 tools offline</div>
               <code>hongling catalog</code>
             </div>
           </div>

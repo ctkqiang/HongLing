@@ -53,7 +53,7 @@ end
 class ResultAndGraphTest < Minitest::Test
   def build_result(overrides = {})
     HongLing::Models::Result.new({
-      status: "FOUND", kind: "profile", source: "sherlock", category: "username", platform: "github",
+      status: "FOUND", kind: "profile", source: "platform", category: "username", platform: "github",
       target_type: "username", target_value: "blue", title: "GitHub", profile_url: "https://github.com/blue",
       confidence: 0.9, raw_meta: { "http_status" => 200 }
     }.merge(overrides))
@@ -82,7 +82,7 @@ class ResultAndGraphTest < Minitest::Test
     graph.add_node(id: "profile:github:blue", type: "Profile", label: "GitHub: blue", attributes: { "url" => "https://github.com/blue" })
     graph.add_node(id: "profile:github:blue", type: "Profile", attributes: { "platform" => "github" })
     graph.add_edge(src: "username:blue", dst: "profile:github:blue", type: "HAS_PROFILE", label: "github", confidence: 0.8)
-    graph.add_edge(src: "username:blue", dst: "profile:github:blue", type: "HAS_PROFILE", label: "github", confidence: 0.95, evidence: { "source" => "sherlock" })
+    graph.add_edge(src: "username:blue", dst: "profile:github:blue", type: "HAS_PROFILE", label: "github", confidence: 0.95, evidence: { "source" => "platform" })
     graph.add_edge(src: "username:blue", dst: "username:blue", type: "RELATED_TO", label: "self")
 
     assert_equal 2, graph.nodes.size
@@ -115,7 +115,7 @@ class StoreTest < Minitest::Test
         assert_equal "running", ws.runs.find(first.id).status
 
         result = HongLing::Models::Result.new(
-          status: "FOUND", kind: "profile", source: "sherlock", category: "username", platform: "github",
+          status: "FOUND", kind: "profile", source: "platform", category: "username", platform: "github",
           target_type: "username", target_value: "blue", title: "GitHub", profile_url: "https://github.com/blue"
         )
         graph = HongLing::Models::Graph.new
@@ -139,7 +139,7 @@ class StoreTest < Minitest::Test
         second.status = "completed"
         second.finished_at = Time.utc(2026, 12, 20, 2, 0, 9)
         result2 = HongLing::Models::Result.new(
-          status: "FOUND", kind: "profile", source: "sherlock", category: "username", platform: "github",
+          status: "FOUND", kind: "profile", source: "platform", category: "username", platform: "github",
           target_type: "username", target_value: "blue", title: "GitHub", profile_url: "https://github.com/blue"
         )
         ws.finalize_run(run: second, results: [result2], graph: graph)
@@ -214,7 +214,7 @@ class StoreTest < Minitest::Test
 
   def build_result_for_store
     HongLing::Models::Result.new(
-      status: "FOUND", kind: "profile", source: "sherlock", category: "username", platform: "github",
+      status: "FOUND", kind: "profile", source: "platform", category: "username", platform: "github",
       target_type: "username", target_value: "blue", title: "GitHub", profile_url: "https://github.com/blue"
     )
   end

@@ -13,13 +13,13 @@ module HongLing
       STATUS_ORDER = STATUSES.each_with_index.to_h.freeze
       # 兼容旧版本落库/导出的内部来源名；对用户呈现统一使用 platform，不再出现上游清单或内部模块名。
       LEGACY_SOURCE_ALIASES = {
-        "sherlock" => "platform", "cn_social" => "platform", "chinese_social" => "platform"
+        "cn_social" => "platform", "chinese_social" => "platform"
       }.freeze
       LEGACY_SUBCATEGORY_ALIASES = {
         "cn_social" => "platform", "chinese_social" => "platform"
       }.freeze
       LEGACY_TAG_ALIASES = {
-        "sherlock" => "platform", "cn_social" => "platform", "chinese_social" => "platform"
+        "cn_social" => "platform", "chinese_social" => "platform"
       }.freeze
       ASSIGNED_ATTRIBUTES = %i[
         run_id status kind source category subcategory platform target_type target_value

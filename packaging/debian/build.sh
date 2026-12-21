@@ -48,7 +48,7 @@ Maintainer: 哪吒网络安全的钟智强 <johnmelodymel@qq.com>
 Homepage: https://github.com/ctkqiang/HongLing
 Description: Passive OSINT investigation pipeline with bilingual CLI and TUI
  HongLing (红绫) is a strictly passive OSINT investigation pipeline:
- OSINT Framework catalog, Sherlock-compatible global username checks,
+ OSINT Framework catalog, unified global username checks,
  dedicated Chinese social platform handlers, SQLite provenance and cache,
  entity-edge correlation, run diffing, reports and a bilingual TUI.
 EOF

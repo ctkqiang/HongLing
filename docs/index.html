@@ -115,14 +115,14 @@
       <div class="container">
         <div class="stats-grid">
           <div class="stat-card reveal">
-            <div class="stat-value"><span data-count="7">0</span></div>
+            <div class="stat-value"><span data-count="8">0</span></div>
             <div class="stat-label">一级情报分类</div>
-            <div class="stat-meta">username · domain · phone …</div>
+            <div class="stat-meta">username · domain · phone · IC …</div>
           </div>
           <div class="stat-card reveal" style="--delay:70ms">
-            <div class="stat-value"><span data-count="28">0</span></div>
+            <div class="stat-value"><span data-count="37">0</span></div>
             <div class="stat-label">内置收集器</div>
-            <div class="stat-meta">启用 OTX 时 29 个</div>
+            <div class="stat-meta">启用 OTX 时 38 个 · 含 9 个马来西亚收集器</div>
           </div>
           <div class="stat-card reveal" style="--delay:140ms">
             <div class="stat-value"><span data-count="492">0</span></div>
@@ -130,7 +130,7 @@
             <div class="stat-meta">482 全球 + 10 中国处理器</div>
           </div>
           <div class="stat-card reveal" style="--delay:210ms">
-            <div class="stat-value"><span data-count="1170">0</span></div>
+            <div class="stat-value"><span data-count="1168">0</span></div>
             <div class="stat-label">OSINT Framework 工具</div>
             <div class="stat-meta">33 个分类 · 离线快照</div>
           </div>
@@ -376,6 +376,30 @@
             </div>
           </article>
 
+          <article class="card span-12 reveal">
+            <div class="card-head-row">
+              <div class="card-icon green">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s6.5-5.2 6.5-10.3A6.5 6.5 0 0 0 5.5 10.7C5.5 15.8 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.3"/></svg>
+              </div>
+              <span class="card-tag">MALAYSIA · PUBLIC RECORDS · 9 COLLECTORS</span>
+            </div>
+            <h3>马来西亚公开记录与离线身份解析</h3>
+            <p>新增 <code class="inline-code">malaysia</code> 分类与 <code class="inline-code">--ic</code> 种子：<code class="inline-code">my_mykad</code>、<code class="inline-code">my_ssm</code> 纯离线解析 MyKad 出生日期/州属/性别与 12 位 SSM 注册号实体类型；<code class="inline-code">my_semak_mule</code> 仅在用户设置 <code class="inline-code">SEMAKMULE_API_KEY</code> 时查询官方接口，未配置则给出 <code class="inline-code">GATED_MANUAL</code> 人工入口；<code class="inline-code">my_sspi</code>、<code class="inline-code">my_sprm</code>、<code class="inline-code">my_wanted</code>、<code class="inline-code">my_ecourt</code>、<code class="inline-code">my_company</code>、<code class="inline-code">my_bnm</code> 只读取公开页面或公开接口，遇到登录墙、验证码、Cloudflare 挑战、403/429、404 改版或无法解析的结构时统一降级为 <code class="inline-code">GATED_MANUAL</code>，不内置任何密钥、不绕过访问控制。</p>
+            <div class="code-card">
+              <div class="code-bar"><span>malaysia scan</span></div>
+              <pre><span class="p">$</span> hongling scan --ic 900808011235 --categories malaysia --output json,md
+<span class="p">$</span> hongling scan --org 202001012345 --categories malaysia --output json,md
+<span class="c-green">FOUND</span>         my_mykad  900808011235 · 1990-08-08 · Johor
+<span class="c-amber">GATED_MANUAL</span>  my_semak_mule  api_key_required</pre>
+            </div>
+            <div class="chip-row">
+              <span class="chip"><b>MyKad</b> 离线</span>
+              <span class="chip"><b>SSM</b> 离线</span>
+              <span class="chip"><b>SEMAKMULE_API_KEY</b></span>
+              <span class="chip"><b>GATED_MANUAL</b> 门禁降级</span>
+            </div>
+          </article>
+
           <article class="card mcp-card span-12 reveal" id="mcp">
             <div>
               <div class="card-icon green">
@@ -431,12 +455,12 @@
           </div>
 
           <div class="tab-panel is-active" id="tui-panel-1" role="tabpanel" aria-labelledby="tui-tab-1" data-panel="scan">
-            <div class="shot-wrap" data-lightbox data-caption="TUI 新建被动调查：用户名、域名、邮箱、电话号码、机构、ASN 字段与七个分类芯片">
+            <div class="shot-wrap" data-lightbox data-caption="TUI 新建被动调查：用户名、域名、邮箱、电话号码、马来西亚 IC、机构/姓名、ASN 字段与八个分类芯片">
               <img src="assets/scan-zh.png" alt="HongLing TUI 扫描页（中文）" width="1224" height="760" loading="lazy">
               <span class="zoom-hint">点击放大</span>
             </div>
             <div class="shot-caption">
-              <div><strong>新建被动调查</strong> · 七个分类芯片、离线缓存警告与工作区统计</div>
+              <div><strong>新建被动调查</strong> · 八个分类芯片、离线缓存警告与工作区统计</div>
               <code>hongling tui</code>
             </div>
           </div>
@@ -464,12 +488,12 @@
           </div>
 
           <div class="tab-panel" id="tui-panel-4" role="tabpanel" aria-labelledby="tui-tab-4" data-panel="catalog" hidden>
-            <div class="shot-wrap" data-lightbox data-caption="TUI OSINT Framework 工具目录：33 个一级分类与 1,170 个可搜索工具">
+            <div class="shot-wrap" data-lightbox data-caption="TUI OSINT Framework 工具目录：33 个一级分类与 1,168 个可搜索工具">
               <img src="assets/catalog-zh.png" alt="HongLing TUI 工具目录页（中文）" width="1224" height="760" loading="lazy">
               <span class="zoom-hint">点击放大</span>
             </div>
             <div class="shot-caption">
-              <div><strong>OSINT Framework 目录</strong> · 离线浏览 33 个分类与 1,170 个工具</div>
+              <div><strong>OSINT Framework 目录</strong> · 离线浏览 33 个分类与 1,168 个工具</div>
               <code>hongling catalog</code>
             </div>
           </div>

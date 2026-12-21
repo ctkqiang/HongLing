@@ -5,7 +5,7 @@ require "optparse"
 
 module HongLing
   module Commands
-    # `hongling sites`：检查 Sherlock 兼容的全球站点清单与 10 个中国平台处理器。
+    # `hongling sites`：检查统一平台清单中的全球站点规则与 10 个中国平台处理器。
     class Sites < Base
       def run(argv)
         opts = { search: nil, global: false, cn: false, json: false, limit: 60 }

@@ -9,9 +9,9 @@
 
 **中文** | [English](README_EN.md)
 
-> **红绫（HongLing）** 是一个严格被动、纯 Ruby 实现的 OSINT 调查与关联侦察流水线：它把 **OSINT Framework** 的分类化情报来源、由 **`data/platforms.yaml`** 声明的全球平台规则（481 个 Sherlock 兼容站点 + `manual_gated` 的 Facebook，共 482 个）、**10 个中国平台专用处理器**、SQLite 原始证据与响应缓存、实体-关系图谱、运行差异对比，以及一个中英双语的全屏终端控制台，收束成私家侦探式的一条调查链路。
+> **红绫（HongLing）** 是一个严格被动、纯 Ruby 实现的 OSINT 调查与关联侦察流水线：它把 **OSINT Framework** 的分类化情报来源、由 **`data/platforms.yaml`** 声明的全球平台规则（481 个公开档案站点规则 + `manual_gated` 的 Facebook，共 482 个）、**10 个中国平台专用处理器**、**9 个马来西亚公开记录收集器**、SQLite 原始证据与响应缓存、实体-关系图谱、运行差异对比，以及一个中英双语的全屏终端控制台，收束成私家侦探式的一条调查链路。
 
-不同于只回答“这个用户名在哪些站点存在”的扫描器，红绫会把每个发现背后的**网站、公司、邮箱、Twitter 账号、Gravatar 关联账号、代码仓库、域名、DNS、IP、ASN、邮件服务商与归档快照**连接成同一张图，并在下一次运行时告诉你**新增了什么、什么从人工核验升级为已确认、什么消失了**。它同时支持**中国大陆与国际电话号码的离线元数据解析**，并为已确认的社交档案展示**最近 5 条公开动态**。
+不同于只回答“这个用户名在哪些站点存在”的扫描器，红绫会把每个发现背后的**网站、公司、邮箱、Twitter 账号、Gravatar 关联账号、代码仓库、域名、DNS、IP、ASN、邮件服务商与归档快照**连接成同一张图，并在下一次运行时告诉你**新增了什么、什么从人工核验升级为已确认、什么消失了**。它同时支持**中国大陆与国际电话号码的离线元数据解析**、**马来西亚 MyKad/SSM 离线解析与公开记录查询**，并为已确认的社交档案展示**最近 5 条公开动态**。
 
 ![HongLing TUI 结果页（中文）](docs/assets/results-zh.png)
 
@@ -19,7 +19,7 @@
 
 ## 目录
 
-- [为什么不是另一个 Sherlock](#为什么不是另一个-sherlock)
+- [设计定位与通用用户名枚举工具的差异](#设计定位与通用用户名枚举工具的差异)
 - [功能特性](#功能特性)
 - [TUI 全屏控制台](#tui-全屏控制台)
 - [CLI 命令行](#cli-命令行)
@@ -44,12 +44,13 @@
 
 ---
 
-## 为什么不是另一个 Sherlock
+## 设计定位与通用用户名枚举工具的差异
 
-| 能力 | Sherlock | HongLing 红绫 |
+| 能力 | 通用用户名枚举工具 | HongLing 红绫 |
 | --- | --- | --- |
-| 用户名站点枚举 | 全球站点规则（硬编码在 JSON） | 482 个全球平台规则（含 481 个 Sherlock 站点与 Facebook）+ 中国 10 平台处理器，全部由 `data/platforms.yaml` 声明，可被用户覆盖或扩展 |
-| 情报分类 | 仅用户名 | OSINT Framework 七大阶段：username / domain_dns / ip_infra / archives / public_code / email_metadata / phone_metadata |
+| 用户名站点枚举 | 全球站点规则（硬编码在 JSON） | 482 个全球平台规则（含 481 个公开档案站点规则与 Facebook）+ 中国 10 平台处理器，全部由 `data/platforms.yaml` 声明，可被用户覆盖或扩展 |
+| 情报分类 | 仅用户名 | OSINT Framework 八大阶段：username / domain_dns / ip_infra / archives / public_code / email_metadata / phone_metadata / malaysia |
+| 马来西亚公开记录 | 无 | MyKad/SSM 离线解析、PDRM Semak Mule、移民局 SSPI、SPRM、通缉名单、E-Judgment、BNM 警示名单与商业目录；门禁或改版时降级为 `GATED_MANUAL` |
 | 中国平台 | 仅少量通用规则 | 微博 UID 归一化、微信搜狗链接、小红书 ID 映射、抖音 sec_uid、哔哩哔哩公开 API、知乎、贴吧、掘金、CSDN、Gitee |
 | 电话号码 | 无 | 中国大陆手机号/座机与国际 E.164 号码离线规范化，识别国家/地区、运营商、归属城市与号码类型，并生成被动人工搜索链接 |
 | 社交媒体动态 | 无 | 已确认的 GitHub、微博、哔哩哔哩、Hacker News、Reddit 档案附带最近 5 条公开动态（标题、摘要、时间与链接），在 TUI 详情、报告与 MCP 中展示 |
@@ -66,15 +67,16 @@
 
 ## 功能特性
 
-- **六阶段解耦流水线**：输入与范围守卫 → 并发收集器引擎 → 全局社交任务 → 中国平台任务 → 规范化/去重/图谱关联 → 报告与差异。
+- **六阶段解耦流水线**：输入与范围守卫 → 并发收集器引擎 → 全局社交任务 → 中国平台任务 → 规范化/去重/图谱关联 → 报告与差异；支持用户名、域名、邮箱、电话、IC、机构与 ASN 种子。
 - **电话号码离线元数据（中国 + 国际）**：新增 `--phone` 种子与 `phone_metadata` 分类；支持中国大陆手机号（`13800138000`、`8613800138000`、`+86 138-0013-8000`、`0086 …` 等，自动归一化为 `+86` E.164 并识别移动/联通/电信/广电/虚拟运营商）、主要城市区号座机（如 `010-12345678`、`0755-12345678`）以及国际 E.164 号码（`+1`、`+44`、`+81`、`+852` 等，覆盖 205 个主区号）。解析国家/地区、号码类型、区号/运营商与归属城市，并生成百度/Bing/搜狗/Google、WhatsApp、Truecaller 等被动人工搜索链接；全程离线，不调用任何号码查询接口，也不查询机主身份。
 - **社交媒体最近 5 条公开动态**：对已确认的 GitHub、微博、哔哩哔哩、Hacker News 与 Reddit 公开档案，追加访问各平台无需登录的公开 JSON 端点，在 `evidence.recent_posts` 中保存最新 5 条动态（标题、摘要、发布时间、链接与公开计数）。TUI 结果详情、Markdown/终端报告与 MCP 压缩发现同步展示；接口限流、风控、离线缺失或解析失败时静默跳过，不影响主档案结果，也绝不尝试登录或绕过访问控制。
 - **并发与可靠性**：固定大小工作线程池、`Thread::Queue` 任务队列、每主机令牌桶限速、指数退避与 `Retry-After`、HTTP/HTTPS/SOCKS5 代理、`Ctrl+C` 协作取消并保存部分结果。
 - **响应缓存与离线模式**：`http_cache` 保存完整正文与响应头；`--offline` 完全不打开套接字，只读缓存（可将过期条目标记为 `stale_cache`）；`--refresh` 忽略未过期缓存重新获取。
 - **范围守卫**：域名/用户名/ASN 的允许与拒绝列表、默认排除的第三方 SaaS 根域（`github.io`、`amazonaws.com` 等）、URL 协议与内嵌凭据检查，全部在发出请求前执行。
-- **OSINT Framework 内置目录**：33 个一级分类、1,170 个工具（2026-12-20 快照），`hongling catalog` 可离线浏览/搜索，Markdown 报告会按已启用分类推荐下一步工具。
-- **统一平台清单 `data/platforms.yaml`**：全部 492 个平台条目都在同一个 YAML 中 —— 482 个全球规则（481 个 Sherlock 兼容站点 + 声明为 `manual_gated` 的 Facebook）、10 个中国平台处理器，以及任意用户自定义平台。每个条目的 `url` / `url_main` / `probe_url` / `search_url`、`dorks`、`error_type`、门禁/不存在/资料标记、显示名与说明都可直接在 YAML 调整；在 `~/.config/hongling/platforms.yaml` 写同 `id` 条目即按字段深度合并覆盖，写新 `id` 即追加，`enabled: false` 可停用，无需改 Ruby 代码。`--platforms-file` / `config.yaml` 的 `platforms_file` 可指定其他清单。
-- **Sherlock 兼容**：全球规则保持上游字段与判定语义，支持 `status_code`、`message`、`response_url`、POST JSON 请求体、`regexCheck`、`isNSFW`、`{?}` 分隔符与 `{username}` 占位符；`manual_gated: true` 的站点（如 Facebook）不发起探测，直接生成带站内搜索链接与 dorks 的 `GATED_MANUAL`。
+- **OSINT Framework 内置目录**：33 个一级分类、1,168 个工具（2026-12-20 快照），`hongling catalog` 可离线浏览/搜索，Markdown 报告会按已启用分类推荐下一步工具。
+- **统一平台清单 `data/platforms.yaml`**：全部 492 个平台条目都在同一个 YAML 中 —— 482 个全球规则（481 个公开档案站点规则 + 声明为 `manual_gated` 的 Facebook）、10 个中国平台处理器，以及任意用户自定义平台。每个条目的 `url` / `url_main` / `probe_url` / `search_url`、`dorks`、`error_type`、门禁/不存在/资料标记、显示名与说明都可直接在 YAML 调整；在 `~/.config/hongling/platforms.yaml` 写同 `id` 条目即按字段深度合并覆盖，写新 `id` 即追加，`enabled: false` 可停用，无需改 Ruby 代码。`--platforms-file` / `config.yaml` 的 `platforms_file` 可指定其他清单。
+- **平台规则字段兼容**：全球规则保留通用声明式字段与判定语义，支持 `status_code`、`message`、`response_url`、POST JSON 请求体、`regexCheck`、`isNSFW`、`{?}` 分隔符与 `{username}` 占位符；`manual_gated: true` 的站点（如 Facebook）不发起探测，直接生成带站内搜索链接与 dorks 的 `GATED_MANUAL`。
+- **马来西亚公开记录（`malaysia` 分类）**：新增 `--ic` 种子与 9 个收集器——`my_mykad` 与 `my_ssm` 纯离线解析 MyKad 出生日期/州属/性别与 12 位 SSM 注册号实体类型；`my_semak_mule` 通过用户自备的 `SEMAKMULE_API_KEY` 查询 PDRM Semak Mule（未配置时 `GATED_MANUAL`）；`my_sspi`、`my_sprm`、`my_wanted`、`my_ecourt`、`my_company`、`my_bnm` 查询公开页面或公开接口。遇到登录墙、验证码、Cloudflare 挑战、404 改版或无法解析页面时统一降级为 `GATED_MANUAL`；不内置任何密钥、不绕过访问控制。
 - **声明式扩展**：把 YAML/JSON 放进收集器目录即可新增公开 API 收集器，无需改 Ruby 代码或重新安装。
 - **双语且记住选择**：首次交互运行询问中文或 English 并写入 `config.yaml`，之后 CLI、TUI、终端报告与 Markdown 简报都沿用该语言；TUI 设置页可即时切换。
 - **全尺寸自适应 TUI**：完整双栏 → 单栏紧凑 → 极简信息帧三级自适应布局；5 套可即时切换并持久化的配色主题；六边形关联图谱、最近动态详情、实时进度、已确认结果筛选、`/` 实时搜索、`s` 排序、`e` 导出、离线/受阻提示、随内容自适应的快捷键帮助与全键盘操作。
@@ -91,7 +93,7 @@
 
 ![TUI 扫描页（中文）](docs/assets/scan-zh.png)
 
-左侧是调查表单：用户名/账号（必填）与带“（可选）”标记和“例如 …”占位提示的域名、邮箱、电话号码、机构、ASN；七个分类芯片可单独勾选；可切换中国/自定义平台、全球社交平台、NSFW 站点与仅离线缓存；底部是运行按钮。编辑输入框时实时显示输入内容与金色光标，长输入自动向左滚动。右侧显示范围与行动安全提示、工作区统计（缓存、历史运行、482 个全球站点、10 个中国/自定义平台、1,170 个工具、代理状态）与最近一次运行。
+左侧是调查表单：用户名/账号（必填）与带“（可选）”标记和“例如 …”占位提示的域名、邮箱、电话号码、马来西亚 IC、机构/姓名、ASN；八个分类芯片可单独勾选；可切换中国/自定义平台、全球社交平台、NSFW 站点与仅离线缓存；底部是运行按钮。编辑输入框时实时显示输入内容与金色光标，长输入自动向左滚动。右侧显示范围与行动安全提示、工作区统计（缓存、历史运行、482 个全球站点、10 个中国/自定义平台、1,168 个工具、代理状态）与最近一次运行。
 
 扫描开始后左侧自动切换为**本次调查摘要**（只列出真实填写的目标、已选分类、平台范围与实时/离线模式，不再显示容易误认成输入值的占位符）；右侧切换为实时进度卡片：猩红色 `▰/▱` 分段进度条与百分比、按界面语言显示的状态计数（已找到 / 受阻 / 未找到 / 错误）以及精简的实时发现流（站点名 + 状态，不再重复用户名）。
 
@@ -325,7 +327,7 @@ hongling init
 # 2. 启动全屏 TUI（推荐）
 hongling tui
 
-# 3. 或直接运行一次用户名 + 域名调查，同时启用中国平台与全球 Sherlock 站点
+# 3. 或直接运行一次用户名 + 域名调查，同时启用中国平台与全球站点规则
 hongling scan --username blue --domain example.com --categories all --cn-social --output json,md
 
 # 4. 仅快速排查用户名（只检查 GitHub 与 GitLab，关闭中国模块）
@@ -335,7 +337,11 @@ hongling scan --username blue --categories username --no-cn-social --sites GitHu
 hongling scan --phone 13800138000 --categories phone_metadata --output json,md
 hongling scan --phone "+44 20 7946 0958" --categories phone_metadata --output json,md
 
-# 6. 查看最近一次运行的终端简报、差异与关系图
+# 6. 马来西亚公开记录（离线 MyKad/SSM 与公开页面查询；受门禁时输出 GATED_MANUAL）
+hongling scan --ic 900808011235 --categories malaysia --output json,md
+hongling scan --org 202001012345 --categories malaysia --output json,md
+
+# 7. 查看最近一次运行的终端简报、差异与关系图
 hongling history show "$(hongling history --json | ruby -rjson -e 'puts JSON.parse(STDIN.read).first["id"]')"
 hongling history diff <run_id>
 hongling graph <run_id> --format dot | dot -Tsvg > graph.svg
@@ -389,8 +395,8 @@ hongling graph <run_id> --format dot | dot -Tsvg > graph.svg
 
 | 选项 | 说明 |
 | --- | --- |
-| `--username` / `--domain` / `--email` / `--phone` / `--org` / `--asn` | 调查种子，可组合提供；提供邮箱时会自动推导域名（免费邮箱域名不会继续做域名/DNS 扩展）；`--phone` 接受中国大陆手机号/座机或国际 E.164 并规范化为 `+86…` / `+…` |
-| `--categories LIST` | `all` 或 `username, domain_dns, ip_infra, archives, public_code, email_metadata, phone_metadata` 的组合 |
+| `--username` / `--domain` / `--email` / `--phone` / `--ic` / `--org` / `--asn` | 调查种子，可组合提供；提供邮箱时会自动推导域名（免费邮箱域名不会继续做域名/DNS 扩展）；`--phone` 接受中国大陆手机号/座机或国际 E.164 并规范化为 `+86…` / `+…`；`--ic` 接受 12 位马来西亚 MyKad 号码（可含连字符）；`--org` 可用于机构名、姓名、SSM 注册号或公司名称 |
+| `--categories LIST` | `all` 或 `username, domain_dns, ip_infra, archives, public_code, email_metadata, phone_metadata, malaysia` 的组合 |
 | `--cn-social` / `--no-cn-social` | 启用/关闭中国与自定义平台处理器（默认读取配置，默认开启） |
 | `--global-social` / `--no-global-social` | 启用/关闭统一平台清单 `platforms.yaml` 的全球站点检查 |
 | `--include-nsfw` | 包含清单中 `isNSFW: true` 的站点（默认排除） |
@@ -414,12 +420,12 @@ hongling graph <run_id> --format dot | dot -Tsvg > graph.svg
 
 ## 数据源与收集器
 
-### 一级分类与内置收集器（28 个，OTX 可选时 29 个）
+### 一级分类与内置收集器（37 个，OTX 可选时 38 个）
 
 | 分类 | 收集器 | 来源与说明 |
 | --- | --- | --- |
 | `username` | `cn_weibo`、`cn_wechat`、`cn_xiaohongshu`、`cn_douyin`、`cn_bilibili`、`cn_zhihu`、`cn_tieba`、`cn_juejin`、`cn_csdn`、`cn_gitee` | 10 个中国平台处理器，详见下一节 |
-| `username` | `social:<站点名>` × 482 | 由 `Social::Checker` 根据 `platforms.yaml` 展开的并发任务（481 个 Sherlock 兼容站点 + `manual_gated` 的 Facebook；排除 NSFW，可在启用中国模块时跳过 Sherlock 的 Gitee 重复项） |
+| `username` | `social:<站点名>` × 482 | 由 `Social::Checker` 根据 `platforms.yaml` 展开的并发任务（481 个公开档案站点规则 + `manual_gated` 的 Facebook；排除 NSFW，可在启用中国模块时跳过与 `cn_gitee` 重复的 Gitee 站点） |
 | `domain_dns` | `rdap` | `rdap.org/domain/{domain}`：注册商、状态、事件、NS、DNSSEC |
 | `domain_dns` | `dns_records` | 公共 DNS：A、AAAA、NS、CNAME、SOA、CAA（逐条结果、稳定 slug） |
 | `domain_dns` | `crt_sh` | `crt.sh` 证书透明日志：唯一子域名、证书数量、签发者、有效期范围 |
@@ -437,18 +443,29 @@ hongling graph <run_id> --format dot | dot -Tsvg > graph.svg
 | `email_metadata` | `breach_check` | Have I Been Pwned v3 钩子；未配置 `HIBP_API_KEY` 时 `GATED_MANUAL` 并提示人工入口 |
 | `email_metadata` | `gravatar` | 通过邮箱 MD5 查询公开 Gravatar 档案，提取关联账号与平台 |
 | `phone_metadata` | `phone_intel` | 纯离线 E.164 规范化与元数据：国家/地区、国际区号、中国大陆运营商/号段、座机区号与城市、号码类型；生成被动人工搜索链接（OSINT Framework 的 `Telephone Numbers` 分类会自动映射为下一步线索），不发起任何网络请求 |
+| `malaysia` | `my_mykad` | 纯离线解析马来西亚 MyKad（12 位 IC）：出生日期、州属/联邦直辖区、性别与序号；不查询任何政府数据库 |
+| `malaysia` | `my_ssm` | 纯离线解析 12 位 SSM 注册号并推导本地/外国公司、商业实体、LLP 等实体类型；非 12 位输入自动跳过 |
+| `malaysia` | `my_semak_mule` | PDRM Semak Mule 电话号码涉诈记录查询；仅在配置环境变量 `SEMAKMULE_API_KEY` 时调用官方接口，否则输出 `GATED_MANUAL` 人工入口 |
+| `malaysia` | `my_sspi` | 马来西亚移民局 SSPI 公开页面 IC 状态查询；解析 `lblStatuscode`，遇到挑战/改版降级为 `GATED_MANUAL` |
+| `malaysia` | `my_sprm` | SPRM 公开腐败罪犯数据库页面查询（按 IC 或脱敏前缀匹配）；页面不可用时 `GATED_MANUAL` |
+| `malaysia` | `my_wanted` | PDRM/RMP 公开通缉名单页面查询；页面 404 或改版时 `GATED_MANUAL`，不伪造命中 |
+| `malaysia` | `my_ecourt` | 马来西亚 E-Judgment 公开法庭案件检索（按 `--org` 姓名或机构名）；响应结构不匹配时 `GATED_MANUAL` |
+| `malaysia` | `my_company` | 马来西亚公开商业目录按机构名检索；页面未服务端渲染或改版时 `GATED_MANUAL` |
+| `malaysia` | `my_bnm` | 马来西亚国家银行金融消费者警示名单查询；Cloudflare 挑战或表格缺失时 `GATED_MANUAL` |
+
+**马来西亚公开记录规则**：`--ic` / MCP `ic` / TUI 的“IC”字段必须为 12 位数字（可含连字符）；`my_mykad` 与 `my_ssm` 全程离线，其余收集器只访问公开页面或公开接口。Semak Mule 官方接口需要密钥，未设置 `SEMAKMULE_API_KEY` 时不发起请求并给出人工入口；所有公开页面遇到验证码、Cloudflare、403/429、404 改版或无法解析的结构时统一返回 `GATED_MANUAL`，绝不尝试绕过。行业目录、BNM 名单与法庭检索的命中结果仍需人工在官方来源复核。
 
 **电话号码规则**：`--phone` / MCP `phone` / TUI/行式向导的“电话号码”字段都会先经 `Services::PhoneNumber.normalize` 校验并写入 E.164。中国大陆手机号识别中国移动、中国联通、中国电信、中国广电与虚拟运营商号段；座机识别北京（010）、上海（021）、广州（020）、深圳（0755）等 40 个主要城市区号；国际号码按 205 个主区号识别国家/地区与 ISO2。未知区号、长度不符或含多余字符的输入会直接作为种子校验错误拒绝（CLI 退出码 2）；离线元数据不包含机主姓名或实名信息。
 
 **社交媒体最近 5 条公开动态**：已确认档案会尝试补充 `evidence.recent_posts`（最多 5 条），来源均为公开 JSON 端点：GitHub `/users/{login}/events/public`（Push/Star/Fork/Issue/PR/Release 等事件）、微博 `m.weibo.cn` 公开时间线卡片、哔哩哔哩公开投稿列表（按发布时间倒序）、Hacker News Algolia `search_by_date?tags=author_{username}`、Reddit `user/{username}/submitted.json`。每条包含 `platform`、`type`、`title`、`summary`、`url`、`published_at` 与可选 `stats`；仅作用于 `FOUND` 的社交档案，`GATED_MANUAL`/`NOT_FOUND`/`ERROR` 不会触发额外抓取。
 
-### 统一平台清单 `data/platforms.yaml`（含 Sherlock 兼容规则）
+### 统一平台清单 `data/platforms.yaml`（声明式规则）
 
-- `data/platforms.yaml` 是运行时唯一的平台声明文件（2026-12-20 快照）：共 **492** 个条目，其中 **482** 个全球规则（Sherlock 快照的 **481** 个站点 + `manual_gated: true` 的 Facebook）、**10** 个中国平台处理器。Sherlock 部分保持 **19** 个 NSFW、**327** 个 `status_code`、**127** 个 `message`、**27** 个 `response_url`、**52** 个 `urlProbe`、**3** 个 POST JSON 请求体的统计；内置 `regexCheck` 在当前 Ruby 下全部可编译（0 个异常）。
+- `data/platforms.yaml` 是运行时唯一的平台声明文件（2026-12-20 快照）：共 **492** 个条目，其中 **482** 个全球规则（**481** 个公开档案站点规则 + `manual_gated: true` 的 Facebook）、**10** 个中国平台处理器。全球规则保持 **19** 个 NSFW、**327** 个 `status_code`、**127** 个 `message`、**27** 个 `response_url`、**52** 个 `urlProbe`、**3** 个 POST JSON 请求体的统计；内置 `regexCheck` 在当前 Ruby 下全部可编译（0 个异常）。
 - 每个平台条目可声明：`id`、`name`、`group`（`global` / `cn_social` / `custom`）、`enabled`、`url`（全球站点用 `{}` 或 `{username}`）、`url_main`、`probe_url`、`search_url`（如 Facebook 的 `https://www.facebook.com/search/people/?q={query}`）、`dorks`（`engine` + `label` + `url` 或 `query`）、`error_type`、`error_msg` / `error_code`、`regex`、`nsfw`、`manual_gated` 等。中国平台另有 `handler`、`strategy`、`urls`、`markers`、`http`、`api` 与 `dorks` 模板（占位符 `{handle}`、`{handle_enc}` / `{query}`、`{handle_path}`、`{uid}`、`{user_id}` 等，见文件顶部注释）。
 - **用户覆盖与扩展**：把只含改动条目的 YAML 放到配置目录的 `platforms.yaml`（通常为 `~/.config/hongling/platforms.yaml`），或在 `config.yaml` 设置 `platforms_file` / 命令行传 `--platforms-file PATH`。相同 `id` 按字段深度合并（数组整体替换，只改 `search_url` 不会丢掉其它字段），新 `id` 追加，`enabled: false` 停用；解析失败会给出明确的 `ManifestError`（重复 `id`、缺少 `id`、YAML 语法错误等），`hongling doctor` 与 `hongling sites` 可立即验证。配置目录下的文件会被自动发现，显式 `platforms_file` 存在时只使用显式文件。
 - **无需改代码新增平台**：`group: global` 的新条目作为全球站点进入并发检查；`group: cn_social` / `custom` 且没有专用 `handler` 的新条目由 `GenericPlatform` 按 `strategy` 执行：`link_only`（零请求，生成带 URL/search_url 与 dorks 的 `GATED_MANUAL`）、`web_probe`（公开页面探测，按 HTTP 状态与 `markers` 判定 FOUND / GATED_MANUAL / NOT_FOUND）或 `api_json`（公开 JSON 接口，按 `code`、`api.not_found_codes`、`api.gated_codes`、`api.require_field` 判定）。`group: custom` 的平台在 username 分类下常规运行；`cn_social` 平台受 `--cn-social` / `--no-cn-social` 开关控制。
-- `data/sites.json` 保留为 2026-12-20 的原始 Sherlock 上游快照与许可凭证，仅由维护者脚本 `ruby tools/build_platforms_yaml.rb` 用于重建 `platforms.yaml` 的全球站点部分；运行时不再读取它。
+- `data/sites.json` 保留为 2026-12-20 的全球站点规则原始快照与许可凭证，仅由维护者脚本 `ruby tools/build_platforms_yaml.rb` 用于重建 `platforms.yaml` 的全球站点部分；运行时不再读取它。
 
 示例 `~/.config/hongling/platforms.yaml`：
 
@@ -496,7 +513,7 @@ platforms:
 - 支持的判定：`status_code`（含 `errorCode` 列表）、`message`（`errorMsg` 字符串或数组）、`response_url`（禁止跟随重定向）；可同时声明多种 `errorType`。
 - 方法选择：仅 `status_code` 时使用 HEAD，遇到 405/501 自动回退 GET；其余使用 GET；清单声明 `request_method` 时优先使用。
 - `{?}` 展开：用户名或 URL 模板里的 `{?}` 会展开为 `_`、`-`、`.` 三个候选；命中时 `target_value` 为实际变体并记录 `variant_of`，全部未命中时只输出一条聚合结果。
-- **比 Sherlock 更严格的 HTTP 状态分级**：只有 **404 / 410** 才判定为 `NOT_FOUND`；401/403/406/407/409/418/421/423/425/428/429/451 等风控、限流或 HEAD 限制状态降级为 `GATED_MANUAL`；5xx 为 `ERROR`；其他未预期 4xx（如 400/408/412）也保守进入人工核验，而不是像 Sherlock 那样一律当作“账号不存在”。
+- **更严格的 HTTP 状态分级**：只有 **404 / 410** 才判定为 `NOT_FOUND`；401/403/406/407/409/418/421/423/425/428/429/451 等风控、限流或 HEAD 限制状态降级为 `GATED_MANUAL`；5xx 为 `ERROR`；其他未预期 4xx（如 400/408/412）也保守进入人工核验，而不是一律当作“账号不存在”。
 - **HEAD 受限自动回退 GET**：`status_code` 站点优先使用 HEAD；当返回 400/405/406/418/501 时自动改用 GET 重试一次，并在 `raw_meta.head_fallback_from` 记录原始状态。例如对 HEAD 返回 `418 I'm a teapot`、但 GET 正常返回 200 的站点（如 chaos.social）现在会正确判为 `FOUND`，不再被误报成 404。
 - 命中 Cloudflare/PerimeterX/AWS WAF 页面、Sina Visitor System、百度安全验证或登录跳转路径时，同样降级为 `GATED_MANUAL` 并附搜索 dork，而不是误报 `NOT_FOUND`。
 
@@ -557,7 +574,8 @@ HongLing/
 │   ├── collectors/
 │   │   ├── base.rb dorks.rb declarative.rb registry.rb
 │   │   ├── platforms/                  # manifest.rb（platforms.yaml 加载、深度合并与校验）
-│   │   ├── social/                     # manifest.rb checker.rb（Sherlock 兼容，读取 platforms.yaml）
+│   │   ├── social/                     # manifest.rb checker.rb（声明式站点规则，读取 platforms.yaml）
+│   │   ├── malaysia/                   # 9 个马来西亚公开记录收集器（离线 MyKad/SSM 与公开页面查询）
 │   │   ├── cn_social/                  # platform.rb generic_platform.rb + 10 个平台处理器 + registry.rb
 │   │   ├── osint_framework/catalog.rb  # 内置目录加载、搜索、下一步线索
 │   │   ├── phone_metadata/             # intel.rb（电话号码离线元数据）
@@ -656,7 +674,7 @@ HongLing/
 | `data_dir` | `<配置目录>/data` | SQLite、报告与缓存的根目录 |
 | `collectors_dir` | `<配置目录>/collectors` | 声明式收集器目录 |
 | `platforms_file` | 自动探测 `<配置目录>/platforms.yaml` | 显式指定统一平台清单；同 `id` 深度合并，新 `id` 追加 |
-| `sites_file` | `null` | 兼容旧版 Sherlock 兼容 JSON/YAML 清单；设置后替代平台清单的全球部分 |
+| `sites_file` | `null` | 兼容旧版 JSON/YAML 站点清单；设置后替代平台清单的全球部分 |
 | `network.concurrency` | `12` | 工作线程数（1–64） |
 | `network.per_host_rps` | `1.0` | 单主机令牌桶速率（次/秒） |
 | `network.timeout` / `open_timeout` | `10` / `5` | 读取 / 连接超时（秒） |
@@ -768,7 +786,7 @@ Claude Desktop / Cursor 配置示例（完整文件见 [`mcp/config/`](mcp/confi
 
 ```bash
 bundle install
-bundle exec rake test          # 全部离线 Minitest：195 个用例、4,147 个断言
+bundle exec rake test          # 全部离线 Minitest：215 个用例、4,318 个断言
 make hooks                     # 启用仓库内置 Git hooks（pre-commit 语法/YAML/空白检查、pre-push 离线测试）
 make test-file FILE=test/tui_test.rb
 make lint                      # 对 lib/exe/tools/test 全部 Ruby 文件执行 ruby -c
@@ -779,7 +797,7 @@ bundle exec ruby -Ilib exe/hongling --lang en --no-color doctor
 
 仓库内置 `.githooks/`：`make hooks`（`make setup` 会自动调用）通过 `core.hooksPath=.githooks` 启用两个本地钩子——`pre-commit` 检查暂存区空白/冲突标记、暂存 Ruby 文件语法与暂存 YAML 解析；`pre-push` 运行完整离线测试套件并检查全部已跟踪 Ruby 文件语法。紧急情况下可用 `HONGLING_SKIP_HOOKS=1 git commit/push` 临时跳过；CI 默认不依赖本地 hooks。
 
-测试覆盖：规范化/种子（含中国大陆与国际电话号码）/配置/语言键一致性、电话号码离线解析与收集器、最近 5 条公开动态抓取与展示、TUI 多尺寸自适应布局与配色主题切换、SQLite 存储与生命周期、HTTP 客户端（本地 WEBrick 服务器验证重定向、重试、Retry-After、超时、截断、缓存、离线/过期、取消）、统一平台清单 `platforms.yaml` 的加载/深度合并/校验与用户覆盖、Facebook `manual_gated`、`GenericPlatform` 三种策略、Sherlock 加载与三种判定、WAF 门禁、`{?}` 展开、声明式收集器、10 个中国平台状态机、OSINT Framework 目录、RDAP/DNS/CT/HostSearch/OTX/Wayback/GitHub/GitLab/Gitee/包注册表/邮件 DNS/邮箱格式/HIBP/Gravatar、IP/ASN 情报与托管分类、图谱关联、差异对比、真实流水线（含两轮升级/降级差异与子域名解析到 IP 的链路）、JSON/CSV/Markdown/终端报告、全部 CLI 子命令（包括从预填 SQLite 缓存离线完成端到端扫描并导出报告）、TUI 帧几何与全部页面交互（含结果实时搜索、排序、导出与完整快捷键帮助）；MCP 服务器另有独立测试文件 `test/mcp_test.rb`，覆盖协议握手、工具/资源/提示词、预填缓存的离线端到端扫描与独立 `mcp/server.rb` 子进程。TUI 另外在伪终端中做过真实按键冒烟测试。
+测试覆盖：规范化/种子（含中国大陆与国际电话号码、马来西亚 MyKad IC）/配置/语言键一致性、电话号码离线解析与收集器、最近 5 条公开动态抓取与展示、TUI 多尺寸自适应布局与配色主题切换、SQLite 存储与生命周期、HTTP 客户端（本地 WEBrick 服务器验证重定向、重试、Retry-After、超时、截断、缓存、离线/过期、取消）、统一平台清单 `platforms.yaml` 的加载/深度合并/校验与用户覆盖、Facebook `manual_gated`、`GenericPlatform` 三种策略、声明式平台规则加载与三种判定、WAF 门禁、`{?}` 展开、声明式收集器、10 个中国平台状态机、OSINT Framework 目录、Malaysia 离线 MyKad/SSM 与公开记录收集器（含 `--ic` CLI 端到端）、MCP `ic` 离线扫描、RDAP/DNS/CT/HostSearch/OTX/Wayback/GitHub/GitLab/Gitee/包注册表/邮件 DNS/邮箱格式/HIBP/Gravatar、IP/ASN 情报与托管分类、图谱关联、差异对比、真实流水线（含两轮升级/降级差异与子域名解析到 IP 的链路）、JSON/CSV/Markdown/终端报告、全部 CLI 子命令（包括从预填 SQLite 缓存离线完成端到端扫描并导出报告）、TUI 帧几何与全部页面交互（含结果实时搜索、排序、导出与完整快捷键帮助）；MCP 服务器另有独立测试文件 `test/mcp_test.rb`，覆盖协议握手、工具/资源/提示词、预填缓存的离线端到端扫描与独立 `mcp/server.rb` 子进程。TUI 另外在伪终端中做过真实按键冒烟测试。
 
 ---
 
@@ -799,7 +817,7 @@ bundle exec ruby -Ilib exe/hongling --lang en --no-color doctor
 - 微信个人账号没有公开检索入口；模块只生成搜狗微信的公众号/文章搜索链接。
 - 电话号码元数据完全离线，仅覆盖公开区号/号段与主要城市座机区号，不查询机主身份、不保证携号转网后的当前运营商归属；未知国家/地区区号会被判为格式非法。最近动态仅覆盖 GitHub、微博、哔哩哔哩、Hacker News 与 Reddit 的公开 JSON 端点，受平台配额、访客墙或接口变更影响时会静默跳过该平台的动态，不影响主档案发现。
 - 公共接口存在配额与稳定性差异：GitHub 匿名 60 次/小时（可用 `GITHUB_TOKEN` 提高）、Gitee、HackerTarget、crt.sh、Wayback 可能限流或返回维护页，此时会得到 `GATED_MANUAL` 或 `ERROR`。
-- `data/platforms.yaml`（482 个全球规则 + 10 个中国平台）与 `data/osint_framework.json` 为 2026-12-20 快照，平台页面结构与站点清单会随时间变化；可通过用户配置目录的 `platforms.yaml` 或 `platforms_file` 调整/新增平台。`data/sites.json` 仅为上游 Sherlock 原始快照，供维护者重建清单使用。
+- `data/platforms.yaml`（482 个全球规则 + 10 个中国平台）与 `data/osint_framework.json` 为 2026-12-20 快照，平台页面结构与站点清单会随时间变化；可通过用户配置目录的 `platforms.yaml` 或 `platforms_file` 调整/新增平台。`data/sites.json` 仅为全球站点规则原始快照，供维护者重建清单使用。
 - PyPI 用户页对所有匿名请求统一返回 JavaScript 挑战，无法可靠区分存在/不存在，因此未内置 PyPI 收集器；包注册表覆盖 npm、crates.io 与 Docker Hub。
 - 首次发布到 RubyGems / Homebrew tap / Chocolatey 社区 / 发行版仓库需要仓库维护者完成账号配置；仓库已包含全部打包配置与自动化流程。
 

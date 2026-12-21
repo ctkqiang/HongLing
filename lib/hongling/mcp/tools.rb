@@ -24,9 +24,9 @@ module HongLing
         {
           "name" => "hongling_scan",
           "title" => "HongLing passive OSINT scan",
-          "description" => "Run a strictly passive HongLing (红绫) OSINT investigation for username, domain, email, phone, organisation or ASN seeds. " \
-                           "Combines OSINT Framework categories (domain/DNS, IP/ASN, archives, public code, email metadata, phone metadata), the unified platforms.yaml manifest (482 global platform rules including manual-gated Facebook, plus 10 China platform handlers and any user-added platforms). " \
-                           "Phone seeds are parsed offline into E.164, country, Chinese carrier/city and manual lookup links. Confirmed social profiles may include recent_posts (latest 5 public posts with title, date, url and summary). " \
+          "description" => "Run a strictly passive HongLing (红绫) OSINT investigation for username, domain, email, phone, IC, organisation or ASN seeds. " \
+                           "Combines OSINT Framework categories (domain/DNS, IP/ASN, archives, public code, email metadata, phone metadata, malaysia public-record checks), the unified platforms.yaml manifest (482 global platform rules including manual-gated Facebook, plus 10 China platform handlers and any user-added platforms). " \
+                           "Phone seeds are parsed offline into E.164, country, Chinese carrier/city and manual lookup links; IC seeds can run offline MyKad parsing and Malaysian public-record lookups; org seeds can run Malaysian company/SSM/BNM/E-Judgment checks. Confirmed social profiles may include recent_posts (latest 5 public posts with title, date, url and summary). " \
                            "Returns a compact summary, FOUND/GATED_MANUAL findings, errors, identity clusters, graph statistics and optional report paths. " \
                            "GATED_MANUAL means a login wall, anti-bot gate or link-only platform: never present it as a confirmed finding; give the user the manual links. " \
                            "This tool only queries public sources, DNS, CT logs and archives; it never logs in, solves CAPTCHAs, uses credentials or bypasses access controls.",
@@ -37,11 +37,12 @@ module HongLing
               "domain" => { "type" => "string", "description" => "Domain seed, e.g. example.com." },
               "email" => { "type" => "string", "description" => "Email seed; a corporate domain is derived for domain/email stages (free-mail domains are not expanded)." },
               "phone" => { "type" => "string", "description" => "Phone seed in E.164 or local Chinese format (e.g. +8613800138000, 13800138000, 010-12345678); parsed offline into country, carrier/city and lookup links." },
-              "org" => { "type" => "string", "description" => "Organisation seed, e.g. for the GitHub organisation profile." },
+              "ic" => { "type" => "string", "description" => "Malaysian MyKad / IC number (12 digits, hyphens allowed); used for offline MyKad metadata and Malaysian public-record checks." },
+              "org" => { "type" => "string", "description" => "Organisation or person-name seed, e.g. GitHub organisation profile, Malaysian SSM number, company directory, BNM alert list or E-Judgment search." },
               "asn" => { "type" => "string", "description" => "ASN seed, e.g. AS15169 or 15169." },
               "categories" => {
                 "type" => "array", "items" => { "type" => "string", "enum" => CATEGORY_ENUM },
-                "description" => "Subset of stages to run. Omit to run all seven categories. Smaller subsets finish faster."
+                "description" => "Subset of stages to run. Omit to run all eight categories. Smaller subsets finish faster."
               },
               "platform_handlers" => { "type" => "boolean", "description" => "Enable platform handlers (weibo, wechat, xiaohongshu, douyin, bilibili, zhihu, tieba, juejin, csdn, gitee, plus custom platforms). Defaults to config." },
               "global_platforms" => { "type" => "boolean", "description" => "Enable global platform checks from platforms.yaml (hundreds of HTTP requests). Defaults to config." },
@@ -134,7 +135,7 @@ module HongLing
         {
           "name" => "hongling_catalog",
           "title" => "OSINT Framework catalog",
-          "description" => "Browse the offline OSINT Framework snapshot bundled with HongLing (33 top-level categories, 1,170 tools). action=list lists categories; action=show returns tools in a category (query = category name); action=search finds tools by keyword across names, URLs, descriptions and paths. Read-only.",
+          "description" => "Browse the offline OSINT Framework snapshot bundled with HongLing (33 top-level categories, 1,168 tools). action=list lists categories; action=show returns tools in a category (query = category name); action=search finds tools by keyword across names, URLs, descriptions and paths. Read-only.",
           "inputSchema" => {
             "type" => "object",
             "properties" => {
@@ -311,9 +312,9 @@ module HongLing
         seed = Models::Seed.new(
           username: string_arg(args, "username"), domain: string_arg(args, "domain"),
           email: string_arg(args, "email"), phone: string_arg(args, "phone"),
-          org: string_arg(args, "org"), asn: string_arg(args, "asn")
+          ic: string_arg(args, "ic"), org: string_arg(args, "org"), asn: string_arg(args, "asn")
         )
-        raise ArgumentError, "Provide at least one seed: username, domain, email, phone, org or asn." if seed.empty?
+        raise ArgumentError, "Provide at least one seed: username, domain, email, phone, ic, org or asn." if seed.empty?
 
         categories_input = list_arg(args, "categories")
         categories = categories_input.nil? || categories_input.empty? ? ["all"] : categories_input

@@ -45,7 +45,7 @@ module HongLing
         end
       end
 
-      # 单个站点的并发检查单元，完整实现 Sherlock 的三种判定方式：
+      # 单个站点的并发检查单元，完整实现通用站点规则的三种判定方式：
       # status_code（支持 errorCode）、message（支持 errorMsg 列表）与 response_url（禁止跟随重定向）。
       #
       # 额外增强：
@@ -343,7 +343,7 @@ module HongLing
               return :error if status >= 500
 
               # 清单显式给出了 errorCode 时，未列出的 4xx 仍可能是临时拦截/接口变化；
-              # 不再像 Sherlock 那样直接判为不存在。
+              # 不再像传统站点规则那样直接判为不存在。
               :gated
             else
               return :found if status.between?(200, 299)
@@ -352,7 +352,7 @@ module HongLing
               return :error if status >= 500
 
               # 只有 404/410 是明确的“不存在”；其他未预期状态（如 400/408/412 等）保守降级为
-              # GATED_MANUAL，避免把站点风控或接口变化误报成 NOT_FOUND（这是比 Sherlock 更严格的地方）。
+              # GATED_MANUAL，避免把站点风控或接口变化误报成 NOT_FOUND（这是比传统站点规则更严格的地方）。
               :gated
             end
           when "response_url"

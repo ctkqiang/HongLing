@@ -12,7 +12,7 @@ module HongLing
     class Scan < Base
       def run(argv)
         opts = {
-          username: nil, domain: nil, email: nil, phone: nil, org: nil, asn: nil, categories: nil,
+          username: nil, domain: nil, email: nil, phone: nil, ic: nil, org: nil, asn: nil, categories: nil,
           cn_social: nil, global_social: nil, include_nsfw: nil, proxy: nil, output: nil, out_dir: nil,
           offline: nil, refresh: nil, sites_file: nil, platforms_file: nil, sites: nil, collectors_dir: nil,
           workers: nil, timeout: nil, rps: nil, quiet: false, scope: {}
@@ -24,7 +24,7 @@ module HongLing
         formats = normalize_formats(opts[:output])
         seed = Models::Seed.new(
           username: opts[:username], domain: opts[:domain], email: opts[:email], phone: opts[:phone],
-          org: opts[:org], asn: opts[:asn]
+          ic: opts[:ic], org: opts[:org], asn: opts[:asn]
         )
         raise UsageError, t("scan.validation.no_seed") if seed.empty?
 
@@ -64,6 +64,7 @@ module HongLing
           o.on("--domain DOMAIN", t("scan.opt.domain")) { |value| opts[:domain] = value }
           o.on("--email EMAIL", t("scan.opt.email")) { |value| opts[:email] = value }
           o.on("--phone NUMBER", t("scan.opt.phone")) { |value| opts[:phone] = value }
+          o.on("--ic NUMBER", t("scan.opt.ic")) { |value| opts[:ic] = value }
           o.on("--org ORG", t("scan.opt.org")) { |value| opts[:org] = value }
           o.on("--asn ASN", t("scan.opt.asn")) { |value| opts[:asn] = value }
           o.on("--categories LIST", t("scan.opt.categories")) { |value| opts[:categories] = value }

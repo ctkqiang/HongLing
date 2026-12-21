@@ -3,7 +3,7 @@
 require "test_helper"
 
 class DiffTest < Minitest::Test
-  def result(platform:, status: "FOUND", target: "blue", profile_url: nil, slug: nil, title: nil, source: "sherlock")
+  def result(platform:, status: "FOUND", target: "blue", profile_url: nil, slug: nil, title: nil, source: "platform")
     url = profile_url.nil? && (status == "FOUND" || status == "GATED_MANUAL") ? "https://#{platform}.test/#{target}" : profile_url
     HongLing::Models::Result.new(
       status: status, kind: "profile", source: source, category: "username", platform: platform, target_type: "username",

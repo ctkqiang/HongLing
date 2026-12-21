@@ -161,7 +161,7 @@ module HongLing
         return attributes unless attributes.is_a?(Hash)
 
         source = attributes["source"].to_s
-        mapped = { "sherlock" => "platform", "cn_social" => "platform", "chinese_social" => "platform" }.fetch(source, source)
+        mapped = { "cn_social" => "platform", "chinese_social" => "platform" }.fetch(source, source)
         mapped == source ? attributes : attributes.merge("source" => mapped)
       end
 

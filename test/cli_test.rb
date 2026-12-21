@@ -165,7 +165,7 @@ class CliCommandsTest < Minitest::Test
       assert_equal 0, status
       payload = JSON.parse(out)
       assert_equal 33, payload["stats"]["categories"]
-      assert_equal 1170, payload["stats"]["tools"]
+      assert_equal 1168, payload["stats"]["tools"]
 
       status, out, = capture_cli(["--lang", "en", "catalog", "show", "Domain Name", "--limit", "3", "--no-color"], env: env)
       assert_equal 0, status
@@ -181,7 +181,7 @@ class CliCommandsTest < Minitest::Test
       status, out, = capture_cli(["--lang", "en", "collectors", "--json"], env: env)
       assert_equal 0, status
       payload = JSON.parse(out)
-      assert_equal 28, payload["count"]
+      assert_equal 37, payload["count"]
       assert_equal 10, payload["platform_handlers_count"]
       assert_equal 482, payload["social_sites"]
 

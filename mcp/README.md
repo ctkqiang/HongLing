@@ -81,11 +81,11 @@ printf '%s\n' \
 
 | 工具 | 作用 | 关键参数 | 只读 |
 | --- | --- | --- | --- |
-| `hongling_scan` | 运行一次严格被动的完整流水线，返回压缩后的摘要、FOUND / GATED_MANUAL /（可选 NOT_FOUND）发现（含 `recent_posts` 最近 5 条公开动态）、错误、身份聚类、图谱统计与可选报告文件；`phone` 种子离线解析为 E.164、国家/地区、运营商/城市与人工搜索链接 | `username` / `domain` / `email` / `phone` / `org` / `asn`、`categories`（含 `phone_metadata`）、`platform_handlers`、`global_platforms`、`sites`、`offline`、`refresh`、`write_reports`、`formats`、`max_findings`、`offset`、`include_not_found`、范围覆盖 `allow_*/deny_*` | 否（会访问公开来源并写缓存） |
+| `hongling_scan` | 运行一次严格被动的完整流水线，返回压缩后的摘要、FOUND / GATED_MANUAL /（可选 NOT_FOUND）发现（含 `recent_posts` 最近 5 条公开动态）、错误、身份聚类、图谱统计与可选报告文件；`phone` 种子离线解析为 E.164、国家/地区、运营商/城市与人工搜索链接；`ic` 种子支持离线 MyKad 与马来西亚公开记录查询 | `username` / `domain` / `email` / `phone` / `ic` / `org` / `asn`、`categories`（含 `phone_metadata`、`malaysia`）、`platform_handlers`、`global_platforms`、`sites`、`offline`、`refresh`、`write_reports`、`formats`、`max_findings`、`offset`、`include_not_found`、范围覆盖 `allow_*/deny_*` | 否（会访问公开来源并写缓存） |
 | `hongling_history` | 读取 SQLite 历史运行：`action=list` 列表、`show`（默认最新）返回摘要/发现/关联/图谱统计、`diff` 对比上一运行或指定 `base_run_id` | `action`、`run_id`、`base_run_id`、`limit`、`max_findings`、`offset`、`include_not_found` | 是 |
 | `hongling_graph` | 查看某次运行的实体-关系图（节点含 Username / Profile / Domain / Subdomain / IP / ASN / Repo / Org / Phone）：`summary` 统计与高置信度关联、`json` 受限节点/边列表、`dot` Graphviz 源码 | `run_id`、`format`、`max_nodes`、`max_edges` | 是 |
 | `hongling_sites` | 查看 `platforms.yaml` 平台清单：482 个全球平台规则（481 个公开档案站点 + 人工核验的 Facebook）与已启用的中国/自定义平台处理器（默认 10 个内置 + 用户新增条目） | `scope`（`all/global/cn`）、`search`、`limit`、`include_nsfw` | 是 |
-| `hongling_catalog` | 离线浏览 OSINT Framework 快照（33 个分类、1,170 个工具） | `action`（`list/show/search`）、`query`、`limit`、`include_deprecated` | 是 |
+| `hongling_catalog` | 离线浏览 OSINT Framework 快照（33 个分类、1,168 个工具） | `action`（`list/show/search`）、`query`、`limit`、`include_deprecated` | 是 |
 | `hongling_collectors` | 列出全部已注册收集器（内置、中国平台、声明式） | `category`（可选） | 是 |
 | `hongling_doctor` | 离线环境自检（配置、数据目录、SQLite 完整性、缓存、清单、目录、收集器、代理） | 无 | 是 |
 | `hongling_config` | 读取或修改 `config.yaml` 中的类型化配置（仅在用户明确要求时修改） | `action`（`get/set/keys/path`）、`key`、`value` | `get/keys/path` 只读，`set` 写配置 |

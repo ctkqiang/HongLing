@@ -2,8 +2,8 @@
 
 module HongLing
   module Collectors
-    # 流水线支持的七个一级分类，名称与 OSINT Framework 的调查阶段一一对应。
-    CATEGORIES = %w[username domain_dns ip_infra archives public_code email_metadata phone_metadata].freeze
+    # 流水线支持的八个一级分类，包含 OSINT Framework 的七个调查阶段与马来西亚公开记录分类。
+    CATEGORIES = %w[username domain_dns ip_infra archives public_code email_metadata phone_metadata malaysia].freeze
 
     # 收集器执行时共享的只读环境。Env 不持有运行状态，所有运行期累积都在流水线引擎里完成。
     Env = Struct.new(:config, :http, :dns, :scope_guard, :social_manifest, :catalog, :locale, :env, :options,

@@ -182,8 +182,8 @@ module HongLing
           @entries.find { |entry| entry["id"] == id.to_s }
         end
 
-        # 把 YAML 平台条目转换为 Sherlock 兼容的字段哈希，再交给 Social::Manifest.build_site。
-        def self.entry_to_sherlock(entry)
+        # 把 YAML 平台条目转换为通用站点规则字段哈希，再交给 Social::Manifest.build_site。
+        def self.entry_to_site(entry)
           {
             "name" => entry["name"] || entry["id"],
             "url" => entry["url"],

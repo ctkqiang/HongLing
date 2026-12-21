@@ -5,7 +5,7 @@ require "json"
 module HongLing
   module Collectors
     module Social
-      # 单个全球社交站点的声明式规则，字段与 Sherlock 的 sites.json/data.json 保持兼容：
+      # 单个全球社交站点的声明式规则，保留通用站点清单字段以保持兼容：
       # url、urlProbe、urlMain、errorType、errorMsg、errorCode、errorUrl、regexCheck、
       # request_method、request_payload、headers、isNSFW。
       Site = Struct.new(
@@ -23,7 +23,7 @@ module HongLing
         end
       end
 
-      # 加载并校验站点清单。支持直接以站点名为键的 Sherlock 格式，也支持外层包一层 sites 的格式；
+      # 加载并校验站点清单。支持直接以站点名为键的兼容格式，也支持外层包一层 sites 的格式；
       # 以 $ 开头的元数据键（例如 $schema）会被忽略。
       class Manifest
         attr_reader :sites, :source, :retrieved_at
@@ -41,7 +41,7 @@ module HongLing
         end
 
         # 统一加载入口：
-        # * path 非空：加载自定义 sites_file（JSON 或 YAML，保持 Sherlock 兼容）；
+        # * path 非空：加载自定义 sites_file（JSON 或 YAML，保持通用站点字段兼容）；
         # * config.sites_file 非空：同上；
         # * 否则从 data/platforms.yaml + 用户平台覆盖文件读取 group=global 的平台。
         def self.load_default(path: nil, config: nil, env: ENV)
@@ -52,7 +52,7 @@ module HongLing
           else
             platforms = Collectors::Platforms::Manifest.load(config: config, env: env)
             sites = platforms.global_entries.map do |entry|
-              build_site(Collectors::Platforms::Manifest.entry_name(entry), Collectors::Platforms::Manifest.entry_to_sherlock(entry))
+              build_site(Collectors::Platforms::Manifest.entry_name(entry), Collectors::Platforms::Manifest.entry_to_site(entry))
             end
             raise ManifestError, "platforms manifest has no enabled global sites" if sites.empty?
 
@@ -68,7 +68,7 @@ module HongLing
           load_default(path: nil, config: config, env: env)
         end
 
-        # 加载 Sherlock 兼容的 JSON（或 YAML）站点清单；YAML 既支持 {platforms: [...]} 也支持直接以站点名为键的映射。
+        # 加载兼容格式的 JSON（或 YAML）站点清单；YAML 既支持 {platforms: [...]} 也支持直接以站点名为键的映射。
         def self.load_file(path)
           parsed = if File.extname(path.to_s).downcase.match?(/\A\.ya?ml\z/)
                      Collectors::Platforms::Manifest.parse_file(path)
@@ -79,7 +79,7 @@ module HongLing
                     Collectors::Platforms::Manifest.load_file(path).entries.filter_map do |entry|
                       next unless entry["enabled"] != false && entry["group"] == "global"
 
-                      build_site(Collectors::Platforms::Manifest.entry_name(entry), Collectors::Platforms::Manifest.entry_to_sherlock(entry))
+                      build_site(Collectors::Platforms::Manifest.entry_name(entry), Collectors::Platforms::Manifest.entry_to_site(entry))
                     end
                   else
                     raw_sites = parsed.is_a?(Hash) && parsed["sites"].is_a?(Hash) ? parsed["sites"] : parsed

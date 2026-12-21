@@ -8,19 +8,19 @@
 #   3. enabled: false 可停用某个平台。
 #
 # 平台分组：
-#   group: global     —— 兼容 Sherlock 的声明式站点检查（status_code / message / response_url）；manual_gated: true 时仅人工核验。
+#   group: global     —— 声明式全球站点检查（status_code / message / response_url）；manual_gated: true 时仅人工核验。
 #   group: cn_social  —— 中国平台处理器（handler: weibo/wechat/... 使用内置专用逻辑，配置均来自本文件）。
 #   group: custom     —— 用户自定义平台（无需 handler，由 GenericPlatform 按 strategy: link_only / web_probe / api_json 执行）。
 #
 # 模板占位符：
-#   全球站点 url / urlMain / urlProbe 支持 Sherlock 的 {} 或 {username}；search_url 与 dorks 的 url 模板可用 {query} 或 {username}。
+#   全球站点 url / urlMain / urlProbe 支持 {} 或 {username}；search_url 与 dorks 的 url 模板可用 {query} 或 {username}。
 #   全球平台声明 manual_gated: true 时不发起探测，只输出带 search_url 与 dorks 的 GATED_MANUAL（例如 Facebook）。
 #   中国与自定义平台可用 {handle}（去掉 @ 的原始输入）、{handle_enc} / {query}（URL 编码）、{handle_path}（路径编码）、
 #   {uid}、{user_id} 以及各处理器补充的变量；dork 的 query 字段会按引擎自动编码成搜索链接。
 #   没有匹配内置 handler 的 cn_social/custom 新平台由 GenericPlatform 按 strategy（link_only / web_probe / api_json）执行。
 ---
 version: 1
-source: https://osintframework.com/ + https://github.com/sherlock-project/sherlock + HongLing built-in platform definitions
+source: https://osintframework.com/ + HongLing built-in platform definitions
 retrieved_at: '2026-12-20'
 platforms:
 - id: facebook
@@ -495,7 +495,7 @@ platforms:
   url_main: https://www.1337x.to/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - "<title>Error something went wrong.</title>"
   - "<head><title>404 Not Found</title></head>"
@@ -509,7 +509,7 @@ platforms:
   url_main: https://2Dimensions.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: 7cups
   name: 7Cups
@@ -519,7 +519,7 @@ platforms:
   url_main: https://www.7cups.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: 9gag
   name: 9GAG
@@ -529,7 +529,7 @@ platforms:
   url_main: https://www.9gag.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: apclips
   name: APClips
@@ -539,7 +539,7 @@ platforms:
   url_main: https://apclips.com/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - Amateur Porn Content Creators
   nsfw: true
@@ -552,7 +552,7 @@ platforms:
   url_main: https://about.me/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: academia_edu
   name: Academia.edu
@@ -562,7 +562,7 @@ platforms:
   url_main: https://www.academia.edu/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   regex: "^[^.]*$"
   username_claimed: blue
 - id: admireme_vip
@@ -573,7 +573,7 @@ platforms:
   url_main: https://admireme.vip/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - Page Not Found
   nsfw: true
@@ -586,7 +586,7 @@ platforms:
   url_main: https://airbit.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: airbit
 - id: airliners
   name: Airliners
@@ -596,7 +596,7 @@ platforms:
   url_main: https://www.airliners.net/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: yushinlin
 - id: all_things_worn
   name: All Things Worn
@@ -606,7 +606,7 @@ platforms:
   url_main: https://www.allthingsworn.com
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - Sell Used Panties
   nsfw: true
@@ -619,7 +619,7 @@ platforms:
   url_main: https://allmylinks.com/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - Page not found
   regex: "^[a-z0-9][a-z0-9-]{2,32}$"
@@ -632,7 +632,7 @@ platforms:
   url_main: https://aniworld.to/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - Dieses Profil ist nicht verfügbar
   username_claimed: blue
@@ -644,7 +644,7 @@ platforms:
   url_main: https://anilist.co/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   probe_url: https://graphql.anilist.co/
   regex: "^[A-Za-z0-9]{2,20}$"
   method: POST
@@ -661,7 +661,7 @@ platforms:
   url_main: https://developer.apple.com
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: lio24d
 - id: apple_discussions
   name: Apple Discussions
@@ -671,7 +671,7 @@ platforms:
   url_main: https://discussions.apple.com
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - Looking for something in Apple Support Communities?
   username_claimed: jason
@@ -683,7 +683,7 @@ platforms:
   url_main: https://www.aparat.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   probe_url: https://www.aparat.com/api/fa/v1/user/user/information/username/{}
   method: GET
   username_claimed: jadi
@@ -695,7 +695,7 @@ platforms:
   url_main: https://archiveofourown.org/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   regex: "^[^.]*?$"
   username_claimed: test
 - id: archive_org
@@ -706,7 +706,7 @@ platforms:
   url_main: https://archive.org
   error_type:
   - message
-  source: sherlock
+  source: builtin
   probe_url: https://archive.org/details/@{}?noscript=true
   error_msg:
   - could not fetch an account with user item identifier
@@ -721,7 +721,7 @@ platforms:
   url_main: https://forum.arduino.cc/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: system
 - id: artstation
   name: ArtStation
@@ -731,7 +731,7 @@ platforms:
   url_main: https://www.artstation.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   probe_url: https://www.artstation.com/users/{}.json
   username_claimed: Blue
 - id: asciinema
@@ -742,7 +742,7 @@ platforms:
   url_main: https://asciinema.org
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: red
 - id: ask_fedora
   name: Ask Fedora
@@ -752,7 +752,7 @@ platforms:
   url_main: https://ask.fedoraproject.org/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: red
 - id: atcoder
   name: Atcoder
@@ -762,7 +762,7 @@ platforms:
   url_main: https://atcoder.jp/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: ksun48
 - id: vjudge
   name: Vjudge
@@ -772,7 +772,7 @@ platforms:
   url_main: https://VJudge.net/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: tokitsukaze
 - id: audiojungle
   name: Audiojungle
@@ -782,7 +782,7 @@ platforms:
   url_main: https://audiojungle.net/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   regex: "^[a-zA-Z0-9_]+$"
   username_claimed: blue
 - id: autofrage
@@ -793,7 +793,7 @@ platforms:
   url_main: https://www.autofrage.net/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: autofrage
 - id: avizo
   name: Avizo
@@ -803,7 +803,7 @@ platforms:
   url_main: https://www.avizo.cz/
   error_type:
   - response_url
-  source: sherlock
+  source: builtin
   error_url: https://www.avizo.cz/
   username_claimed: blue
 - id: aws_skills_profile
@@ -814,7 +814,7 @@ platforms:
   url_main: https://skillsprofile.skillbuilder.aws
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - shareProfileAccepted":false
   username_claimed: mayank04pant
@@ -826,7 +826,7 @@ platforms:
   url_main: https://booth.pm/
   error_type:
   - response_url
-  source: sherlock
+  source: builtin
   error_url: https://booth.pm/
   regex: "^[\\w@-]+?$"
   username_claimed: blue
@@ -838,7 +838,7 @@ platforms:
   url_main: https://www.bandcamp.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: bazar_cz
   name: Bazar.cz
@@ -848,7 +848,7 @@ platforms:
   url_main: https://www.bazar.cz/
   error_type:
   - response_url
-  source: sherlock
+  source: builtin
   error_url: https://www.bazar.cz/error404.aspx
   username_claimed: pianina
 - id: behance
@@ -859,7 +859,7 @@ platforms:
   url_main: https://www.behance.net/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: bezuzyteczna
   name: Bezuzyteczna
@@ -869,7 +869,7 @@ platforms:
   url_main: https://bezuzyteczna.pl
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: Jackson
 - id: biggerpockets
   name: BiggerPockets
@@ -879,7 +879,7 @@ platforms:
   url_main: https://www.biggerpockets.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: biohacking
   name: BioHacking
@@ -889,7 +889,7 @@ platforms:
   url_main: https://forum.dangerousthings.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: bitbucket
   name: BitBucket
@@ -899,7 +899,7 @@ platforms:
   url_main: https://bitbucket.org/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   regex: "^[a-zA-Z0-9-_]{1,30}$"
   username_claimed: white
 - id: bitwarden_forum
@@ -910,7 +910,7 @@ platforms:
   url_main: https://bitwarden.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   regex: "^(?![.-])[a-zA-Z0-9_.-]{3,20}$"
   username_claimed: blue
 - id: blipfoto
@@ -921,7 +921,7 @@ platforms:
   url_main: https://www.blipfoto.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: blitz_tactics
   name: Blitz Tactics
@@ -931,7 +931,7 @@ platforms:
   url_main: https://blitztactics.com/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - That page doesn't exist
   username_claimed: Lance5500
@@ -943,7 +943,7 @@ platforms:
   url_main: https://www.blogger.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   regex: "^[a-zA-Z][a-zA-Z0-9_-]*$"
   username_claimed: blue
 - id: bluesky
@@ -954,7 +954,7 @@ platforms:
   url_main: https://bsky.app/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   probe_url: https://public.api.bsky.app/xrpc/app.bsky.actor.getProfile?actor={}.bsky.social
   username_claimed: mcuban
 - id: bongacams
@@ -965,7 +965,7 @@ platforms:
   url_main: https://pt.bongacams.com
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   nsfw: true
   username_claimed: asuna-black
 - id: bookcrossing
@@ -976,7 +976,7 @@ platforms:
   url_main: https://www.bookcrossing.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: boardgamegeek
   name: BoardGameGeek
@@ -986,7 +986,7 @@ platforms:
   url_main: https://boardgamegeek.com/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   probe_url: https://api.geekdo.com/api/accounts/validate/username?username={}
   error_msg:
   - '"isValid":true'
@@ -999,7 +999,7 @@ platforms:
   url_main: https://community.brave.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: breachsta_rs_forum
   name: BreachSta.rs Forum
@@ -1009,7 +1009,7 @@ platforms:
   url_main: https://breachsta.rs/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - "<title>Error - BreachStars</title>"
   username_claimed: Sleepybubble
@@ -1021,7 +1021,7 @@ platforms:
   url_main: https://bugcrowd.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: ppfeister
 - id: buymeacoffee
   name: BuyMeACoffee
@@ -1031,7 +1031,7 @@ platforms:
   url_main: https://www.buymeacoffee.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   probe_url: https://www.buymeacoffee.com/{}
   regex: "[a-zA-Z0-9]{3,15}"
   username_claimed: red
@@ -1043,7 +1043,7 @@ platforms:
   url_main: https://buzzfeed.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: cfx_re_forum
   name: Cfx.re Forum
@@ -1053,7 +1053,7 @@ platforms:
   url_main: https://forum.cfx.re
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: hightowerlssd
 - id: cgtrader
   name: CGTrader
@@ -1063,7 +1063,7 @@ platforms:
   url_main: https://www.cgtrader.com
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   regex: "^[^.]*?$"
   username_claimed: blue
 - id: cnet
@@ -1074,7 +1074,7 @@ platforms:
   url_main: https://www.cnet.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   regex: "^[a-z].*$"
   username_claimed: melliott
 - id: cssbattle
@@ -1085,7 +1085,7 @@ platforms:
   url_main: https://cssbattle.dev
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: beo
 - id: ctan
   name: CTAN
@@ -1095,7 +1095,7 @@ platforms:
   url_main: https://ctan.org/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: briggs
 - id: caddy_community
   name: Caddy Community
@@ -1105,7 +1105,7 @@ platforms:
   url_main: https://caddy.community/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: taako_magnusen
 - id: car_talk_community
   name: Car Talk Community
@@ -1115,7 +1115,7 @@ platforms:
   url_main: https://community.cartalk.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: always_fixing
 - id: carbonmade
   name: Carbonmade
@@ -1125,7 +1125,7 @@ platforms:
   url_main: https://carbonmade.com/
   error_type:
   - response_url
-  source: sherlock
+  source: builtin
   error_url: https://carbonmade.com/fourohfour?domain={}.carbonmade.com
   regex: "^[\\w@-]+?$"
   username_claimed: jenny
@@ -1137,7 +1137,7 @@ platforms:
   url_main: https://carrd.co/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   regex: "^[a-zA-Z0-9_-]{3,50}$"
   username_claimed: blue
 - id: career_habr
@@ -1148,7 +1148,7 @@ platforms:
   url_main: https://career.habr.com/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - "<h1>Ошибка 404</h1>"
   username_claimed: blue
@@ -1160,7 +1160,7 @@ platforms:
   url_main: https://cash.app
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: hotdiggitydog
 - id: championat
   name: Championat
@@ -1170,7 +1170,7 @@ platforms:
   url_main: https://www.championat.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: chaos
   name: Chaos
@@ -1180,7 +1180,7 @@ platforms:
   url_main: https://chaos.social/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: ordnung
 - id: chatujme_cz
   name: Chatujme.cz
@@ -1190,7 +1190,7 @@ platforms:
   url_main: https://chatujme.cz/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - Neexistujicí profil
   regex: "^[a-zA-Z][a-zA-Z1-9_-]*$"
@@ -1203,7 +1203,7 @@ platforms:
   url_main: https://chaturbate.com
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   nsfw: true
   username_claimed: cute18cute
 - id: chess
@@ -1214,7 +1214,7 @@ platforms:
   url_main: https://www.chess.com/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   probe_url: https://www.chess.com/callback/user/valid?username={}
   error_msg:
   - Username is valid
@@ -1228,7 +1228,7 @@ platforms:
   url_main: https://choice.community/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: gordon
 - id: clapper
   name: Clapper
@@ -1238,7 +1238,7 @@ platforms:
   url_main: https://clapperapp.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: cloudflarecommunity
   name: CloudflareCommunity
@@ -1248,7 +1248,7 @@ platforms:
   url_main: https://community.cloudflare.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: clozemaster
   name: Clozemaster
@@ -1258,7 +1258,7 @@ platforms:
   url_main: https://www.clozemaster.com
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - Oh no! Player not found.
   username_claimed: green
@@ -1270,7 +1270,7 @@ platforms:
   url_main: https://www.clubhouse.com
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: waniathar
 - id: code_snippet_wiki
   name: Code Snippet Wiki
@@ -1280,7 +1280,7 @@ platforms:
   url_main: https://codesnippets.fandom.com
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - This user has not filled out their profile page yet
   username_claimed: bob
@@ -1292,7 +1292,7 @@ platforms:
   url_main: https://codeberg.org/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: codecademy
   name: Codecademy
@@ -1302,7 +1302,7 @@ platforms:
   url_main: https://www.codecademy.com/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - This profile could not be found
   username_claimed: blue
@@ -1314,7 +1314,7 @@ platforms:
   url_main: https://www.codechef.com/
   error_type:
   - response_url
-  source: sherlock
+  source: builtin
   error_url: https://www.codechef.com/
   username_claimed: blue
 - id: codeforces
@@ -1325,7 +1325,7 @@ platforms:
   url_main: https://codeforces.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   probe_url: https://codeforces.com/api/user.info?handles={}
   username_claimed: tourist
 - id: codepen
@@ -1336,7 +1336,7 @@ platforms:
   url_main: https://codepen.io/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: coders_rank
   name: Coders Rank
@@ -1346,7 +1346,7 @@ platforms:
   url_main: https://codersrank.io/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - not a registered member
   regex: "^[a-zA-Z0-9](?:[a-zA-Z0-9]|-(?=[a-zA-Z0-9])){0,38}$"
@@ -1359,7 +1359,7 @@ platforms:
   url_main: https://coderwall.com
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: hacker
 - id: codesandbox
   name: CodeSandbox
@@ -1369,7 +1369,7 @@ platforms:
   url_main: https://codesandbox.io
   error_type:
   - message
-  source: sherlock
+  source: builtin
   probe_url: https://codesandbox.io/api/v1/users/{}
   error_msg:
   - Could not find user with username
@@ -1383,7 +1383,7 @@ platforms:
   url_main: https://www.codewars.com
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: example
 - id: codolio
   name: Codolio
@@ -1393,7 +1393,7 @@ platforms:
   url_main: https://codolio.com/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - "<title>Page Not Found | Codolio</title>"
   regex: "^[a-zA-Z0-9_-]{3,30}$"
@@ -1406,7 +1406,7 @@ platforms:
   url_main: https://coinvote.cc/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: colourlovers
   name: ColourLovers
@@ -1416,7 +1416,7 @@ platforms:
   url_main: https://www.colourlovers.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: contently
   name: Contently
@@ -1426,7 +1426,7 @@ platforms:
   url_main: https://contently.com/
   error_type:
   - response_url
-  source: sherlock
+  source: builtin
   error_url: https://contently.com
   regex: "^[a-zA-Z][a-zA-Z0-9_-]*$"
   username_claimed: jordanteicher
@@ -1438,7 +1438,7 @@ platforms:
   url_main: https://coroflot.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: cplusplus
   name: Cplusplus
@@ -1448,7 +1448,7 @@ platforms:
   url_main: https://cplusplus.com
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - "<title>404 Page Not Found</title>"
   username_claimed: mbozzi
@@ -1460,7 +1460,7 @@ platforms:
   url_main: https://www.cracked.com/
   error_type:
   - response_url
-  source: sherlock
+  source: builtin
   error_url: https://www.cracked.com/
   username_claimed: blue
 - id: cracked_forum
@@ -1471,7 +1471,7 @@ platforms:
   url_main: https://cracked.ax/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: Blue
 - id: credly
   name: Credly
@@ -1481,7 +1481,7 @@ platforms:
   url_main: https://www.credly.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: credly
 - id: crevado
   name: Crevado
@@ -1491,7 +1491,7 @@ platforms:
   url_main: https://crevado.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   regex: "^[\\w@-]+?$"
   username_claimed: blue
 - id: crowdin
@@ -1502,7 +1502,7 @@ platforms:
   url_main: https://crowdin.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   regex: "^[a-zA-Z0-9._-]{2,255}$"
   username_claimed: blue
 - id: cryptohack
@@ -1513,7 +1513,7 @@ platforms:
   url_main: https://cryptohack.org/
   error_type:
   - response_url
-  source: sherlock
+  source: builtin
   error_url: https://cryptohack.org/
   username_claimed: blue
 - id: cryptomator_forum
@@ -1524,7 +1524,7 @@ platforms:
   url_main: https://community.cryptomator.org/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: michael
 - id: cults3d
   name: Cults3D
@@ -1534,7 +1534,7 @@ platforms:
   url_main: https://cults3d.com/en
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - Oh dear, this page is not working!
   username_claimed: brown
@@ -1546,7 +1546,7 @@ platforms:
   url_main: https://cyberdefenders.org/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   regex: ^[^\/:*?"<>|@]{3,50}$
   method: GET
   username_claimed: mlohn
@@ -1558,7 +1558,7 @@ platforms:
   url_main: https://dev.to/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   regex: "^[a-zA-Z][a-zA-Z0-9_-]*$"
   username_claimed: blue
 - id: dmoj
@@ -1569,7 +1569,7 @@ platforms:
   url_main: https://dmoj.ca/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - No such user
   username_claimed: junferno
@@ -1581,7 +1581,7 @@ platforms:
   url_main: https://www.dailymotion.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: dcinside
   name: dcinside
@@ -1591,7 +1591,7 @@ platforms:
   url_main: https://www.dcinside.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: anrbrb
 - id: dealabs
   name: Dealabs
@@ -1601,7 +1601,7 @@ platforms:
   url_main: https://www.dealabs.com/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - La page que vous essayez
   regex: "[a-z0-9]{4,16}"
@@ -1614,7 +1614,7 @@ platforms:
   url_main: https://www.deviantart.com/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - Llama Not Found
   regex: "^[a-zA-Z][a-zA-Z0-9_-]*$"
@@ -1627,7 +1627,7 @@ platforms:
   url_main: https://forums.digitalspy.com/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - The page you were looking for could not be found.
   regex: "^\\w{3,20}$"
@@ -1640,7 +1640,7 @@ platforms:
   url_main: https://www.discogs.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: discord
   name: Discord
@@ -1650,7 +1650,7 @@ platforms:
   url_main: https://discord.com/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   probe_url: https://discord.com/api/v9/unique-username/username-attempt-unauthed
   error_msg:
   - '{"taken":false}'
@@ -1669,7 +1669,7 @@ platforms:
   url_main: https://discord.bio/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - "<title>Server Error (500)</title>"
   username_claimed: robert
@@ -1681,7 +1681,7 @@ platforms:
   url_main: https://discuss.elastic.co/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: diskusjon_no
   name: Diskusjon.no
@@ -1691,7 +1691,7 @@ platforms:
   url_main: https://www.diskusjon.no
   error_type:
   - message
-  source: sherlock
+  source: builtin
   probe_url: https://www.diskusjon.no/?app=core&module=system&controller=ajax&do=usernameExists&input={}
   error_msg:
   - '{"result":"ok"}'
@@ -1705,7 +1705,7 @@ platforms:
   url_main: https://disqus.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: docker_hub
   name: Docker Hub
@@ -1715,7 +1715,7 @@ platforms:
   url_main: https://hub.docker.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   probe_url: https://hub.docker.com/v2/users/{}/
   username_claimed: blue
 - id: dribbble
@@ -1726,7 +1726,7 @@ platforms:
   url_main: https://dribbble.com/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - Whoops, that page is gone.
   regex: "^[a-zA-Z][a-zA-Z0-9_-]*$"
@@ -1739,7 +1739,7 @@ platforms:
   url_main: https://duolingo.com/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   probe_url: https://www.duolingo.com/2017-06-30/users?username={}
   error_msg:
   - '{"users":[]}'
@@ -1752,7 +1752,7 @@ platforms:
   url_main: https://community.eintracht.de/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   regex: "^[^.]*?$"
   username_claimed: mmammu
 - id: empretienda_ar
@@ -1763,7 +1763,7 @@ platforms:
   url_main: https://empretienda.com
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: camalote
 - id: envato_forum
   name: Envato Forum
@@ -1773,7 +1773,7 @@ platforms:
   url_main: https://forums.envato.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: enabled
 - id: erome
   name: Erome
@@ -1783,7 +1783,7 @@ platforms:
   url_main: https://www.erome.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   nsfw: true
   username_claimed: bob
 - id: exposure
@@ -1794,7 +1794,7 @@ platforms:
   url_main: https://exposure.co/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   regex: "^[a-zA-Z0-9-]{1,63}$"
   username_claimed: jonasjacobsson
 - id: exophase
@@ -1805,7 +1805,7 @@ platforms:
   url_main: https://www.exophase.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: eyeem
   name: EyeEm
@@ -1815,7 +1815,7 @@ platforms:
   url_main: https://www.eyeem.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: f3_cool
   name: F3.cool
@@ -1825,7 +1825,7 @@ platforms:
   url_main: https://f3.cool/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: fameswap
   name: Fameswap
@@ -1835,7 +1835,7 @@ platforms:
   url_main: https://fameswap.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: fameswap
 - id: fandom
   name: Fandom
@@ -1845,7 +1845,7 @@ platforms:
   url_main: https://www.fandom.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: Jungypoo
 - id: fanpop
   name: Fanpop
@@ -1855,7 +1855,7 @@ platforms:
   url_main: https://www.fanpop.com/
   error_type:
   - response_url
-  source: sherlock
+  source: builtin
   error_url: https://www.fanpop.com/
   username_claimed: blue
 - id: finanzfrage
@@ -1866,7 +1866,7 @@ platforms:
   url_main: https://www.finanzfrage.net/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: finanzfrage
 - id: flickr
   name: Flickr
@@ -1876,7 +1876,7 @@ platforms:
   url_main: https://www.flickr.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: flightradar24
   name: Flightradar24
@@ -1886,7 +1886,7 @@ platforms:
   url_main: https://www.flightradar24.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   regex: "^[a-zA-Z0-9_]{3,20}$"
   username_claimed: jebbrooks
 - id: flipboard
@@ -1897,7 +1897,7 @@ platforms:
   url_main: https://flipboard.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   regex: "^([a-zA-Z0-9_]){1,15}$"
   username_claimed: blue
 - id: football
@@ -1908,7 +1908,7 @@ platforms:
   url_main: https://www.rusfootball.info/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - Пользователь с таким именем не найден
   username_claimed: solo87
@@ -1920,7 +1920,7 @@ platforms:
   url_main: https://fortnitetracker.com/challenges
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: forum_ophilia
   name: Forum Ophilia
@@ -1930,7 +1930,7 @@ platforms:
   url_main: https://www.forumophilia.com/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - that user does not exist
   nsfw: true
@@ -1943,7 +1943,7 @@ platforms:
   url_main: https://fosstodon.org/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   regex: "^[a-zA-Z0-9_]{1,30}$"
   username_claimed: blue
 - id: framapiaf
@@ -1954,7 +1954,7 @@ platforms:
   url_main: https://framapiaf.org
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   regex: "^[a-zA-Z0-9_]{1,30}$"
   username_claimed: pylapp
 - id: freelancer
@@ -1965,7 +1965,7 @@ platforms:
   url_main: https://www.freelancer.com/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   probe_url: https://www.freelancer.com/api/users/0.1/users?usernames%5B%5D={}&compact=true
   error_msg:
   - '"users":{}'
@@ -1978,7 +1978,7 @@ platforms:
   url_main: https://freesound.org/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: gnome_vcs
   name: GNOME VCS
@@ -1988,7 +1988,7 @@ platforms:
   url_main: https://gitlab.gnome.org/
   error_type:
   - response_url
-  source: sherlock
+  source: builtin
   error_url: https://gitlab.gnome.org/{}
   regex: "^(?!-)[a-zA-Z0-9_.-]{2,255}(?<!\\.)$"
   username_claimed: adam
@@ -2000,7 +2000,7 @@ platforms:
   url_main: https://www.gaiaonline.com/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - No user ID specified or user does not exist
   username_claimed: adam
@@ -2012,7 +2012,7 @@ platforms:
   url_main: https://www.gamespot.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: gamefaqs
   name: GameFAQs
@@ -2022,7 +2022,7 @@ platforms:
   url_main: https://gamefaqs.gamespot.com
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: geeksforgeeks
   name: GeeksforGeeks
@@ -2032,7 +2032,7 @@ platforms:
   url_main: https://www.geeksforgeeks.org/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - false   | GeeksforGeeks Profile
   username_claimed: adam
@@ -2044,7 +2044,7 @@ platforms:
   url_main: https://genius.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   regex: "^[a-zA-Z0-9]{5,50}$"
   username_claimed: genius
 - id: genius_users
@@ -2055,7 +2055,7 @@ platforms:
   url_main: https://genius.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   regex: "^[a-zA-Z0-9]*?$"
   username_claimed: genius
 - id: gesundheitsfrage
@@ -2066,7 +2066,7 @@ platforms:
   url_main: https://www.gesundheitsfrage.net/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: gutefrage
 - id: getmyuni
   name: GetMyUni
@@ -2076,7 +2076,7 @@ platforms:
   url_main: https://getmyuni.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: Upneet.Grover17
 - id: giant_bomb
   name: Giant Bomb
@@ -2086,7 +2086,7 @@ platforms:
   url_main: https://www.giantbomb.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: bob
 - id: giphy
   name: Giphy
@@ -2096,7 +2096,7 @@ platforms:
   url_main: https://giphy.com/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - "<title> GIFs - Find &amp; Share on GIPHY</title>"
   username_claimed: red
@@ -2108,7 +2108,7 @@ platforms:
   url_main: https://gitbook.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   regex: "^[\\w@-]+?$"
   username_claimed: gitbook
 - id: github
@@ -2119,7 +2119,7 @@ platforms:
   url_main: https://www.github.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   regex: "^[a-zA-Z0-9](?:[a-zA-Z0-9]|-(?=[a-zA-Z0-9])){0,38}$"
   username_claimed: blue
 - id: warframe_market
@@ -2130,7 +2130,7 @@ platforms:
   url_main: https://warframe.market/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   probe_url: https://api.warframe.market/v2/user/{}
   method: GET
   username_claimed: kaiallalone
@@ -2142,7 +2142,7 @@ platforms:
   url_main: https://gitlab.com/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   probe_url: https://gitlab.com/api/v4/users?username={}
   error_msg:
   - "[]"
@@ -2155,7 +2155,7 @@ platforms:
   url_main: https://gitea.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: xorm
 - id: gitee_2
   name: Gitee
@@ -2165,7 +2165,7 @@ platforms:
   url_main: https://gitee.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: wizzer
 - id: goodreads
   name: GoodReads
@@ -2175,7 +2175,7 @@ platforms:
   url_main: https://www.goodreads.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: google_play
   name: Google Play
@@ -2185,7 +2185,7 @@ platforms:
   url_main: https://play.google.com
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - the requested URL was not found on this server
   username_claimed: GitHub
@@ -2197,7 +2197,7 @@ platforms:
   url_main: https://gradle.org/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   regex: "^(?!-)[a-zA-Z0-9-]{3,}(?<!-)$"
   username_claimed: jetbrains
 - id: grailed
@@ -2208,7 +2208,7 @@ platforms:
   url_main: https://www.grailed.com/
   error_type:
   - response_url
-  source: sherlock
+  source: builtin
   error_url: https://www.grailed.com/{}
   username_claimed: blue
 - id: gravatar
@@ -2219,7 +2219,7 @@ platforms:
   url_main: http://en.gravatar.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   regex: "^((?!\\.).)*$"
   username_claimed: blue
 - id: gumroad
@@ -2230,7 +2230,7 @@ platforms:
   url_main: https://www.gumroad.com/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - Page not found (404) - Gumroad
   regex: "^[^.]*?$"
@@ -2243,7 +2243,7 @@ platforms:
   url_main: https://www.gutefrage.net/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: gutefrage
 - id: hackthebox
   name: HackTheBox
@@ -2253,7 +2253,7 @@ platforms:
   url_main: https://forum.hackthebox.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: angar
 - id: hackaday
   name: Hackaday
@@ -2263,7 +2263,7 @@ platforms:
   url_main: https://hackaday.io/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: adam
 - id: hackenproof_hackers
   name: HackenProof (Hackers)
@@ -2273,7 +2273,7 @@ platforms:
   url_main: https://hackenproof.com/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - Page not found
   regex: "^[\\w-]{,34}$"
@@ -2286,7 +2286,7 @@ platforms:
   url_main: https://hackerearth.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: naveennamani877
 - id: hackernews
   name: HackerNews
@@ -2296,7 +2296,7 @@ platforms:
   url_main: https://news.ycombinator.com/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - No such user.
   - Sorry.
@@ -2309,7 +2309,7 @@ platforms:
   url_main: https://hackerone.com/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - Page not found
   username_claimed: stok
@@ -2321,7 +2321,7 @@ platforms:
   url_main: https://hackerrank.com/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - Something went wrong
   regex: "^[^.]*?$"
@@ -2334,7 +2334,7 @@ platforms:
   url_main: https://forum.hackersploit.org/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: hackersploit
 - id: hackmd
   name: HackMD
@@ -2344,7 +2344,7 @@ platforms:
   url_main: https://hackmd.io/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: harvard_scholar
   name: Harvard Scholar
@@ -2354,7 +2354,7 @@ platforms:
   url_main: https://scholar.harvard.edu/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: ousmanekane
 - id: hashnode
   name: Hashnode
@@ -2364,7 +2364,7 @@ platforms:
   url_main: https://hashnode.com
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: heavy_r
   name: Heavy-R
@@ -2374,7 +2374,7 @@ platforms:
   url_main: https://www.heavy-r.com/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - Channel not found
   nsfw: true
@@ -2387,7 +2387,7 @@ platforms:
   url_main: https://hive.blog/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - "<title>User Not Found - Hive</title>"
   username_claimed: mango-juice
@@ -2399,7 +2399,7 @@ platforms:
   url_main: https://holopin.io
   error_type:
   - message
-  source: sherlock
+  source: builtin
   probe_url: https://www.holopin.io/api/auth/username
   error_msg:
   - 'true'
@@ -2415,7 +2415,7 @@ platforms:
   url_main: https://houzz.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: hubpages
   name: HubPages
@@ -2425,7 +2425,7 @@ platforms:
   url_main: https://hubpages.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: hubski
   name: Hubski
@@ -2435,7 +2435,7 @@ platforms:
   url_main: https://hubski.com/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - No such user
   username_claimed: blue
@@ -2447,7 +2447,7 @@ platforms:
   url_main: https://hudsonrock.com
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - This username is not associated
   username_claimed: testadmin
@@ -2459,7 +2459,7 @@ platforms:
   url_main: https://huggingface.co/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: Pasanlaksitha
 - id: ifttt
   name: IFTTT
@@ -2469,7 +2469,7 @@ platforms:
   url_main: https://www.ifttt.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   regex: "^[A-Za-z0-9]{3,35}$"
   username_claimed: blue
 - id: ifunny
@@ -2480,7 +2480,7 @@ platforms:
   url_main: https://ifunny.co/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: agua
 - id: irc_galleria
   name: IRC-Galleria
@@ -2490,7 +2490,7 @@ platforms:
   url_main: https://irc-galleria.net/
   error_type:
   - response_url
-  source: sherlock
+  source: builtin
   error_url: https://irc-galleria.net/users/search?username={}
   username_claimed: appas
 - id: icons8_community
@@ -2501,7 +2501,7 @@ platforms:
   url_main: https://community.icons8.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: thefourCraft
 - id: image_fap
   name: Image Fap
@@ -2511,7 +2511,7 @@ platforms:
   url_main: https://www.imagefap.com/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - Not found
   nsfw: true
@@ -2524,7 +2524,7 @@ platforms:
   url_main: https://imgup.cz/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: adam
 - id: imgur
   name: Imgur
@@ -2534,7 +2534,7 @@ platforms:
   url_main: https://imgur.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   probe_url: https://api.imgur.com/account/v1/accounts/{}?client_id=546c25a59c58ad7
   username_claimed: blue
 - id: imood
@@ -2545,7 +2545,7 @@ platforms:
   url_main: https://www.imood.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: instagram
   name: Instagram
@@ -2555,7 +2555,7 @@ platforms:
   url_main: https://instagram.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   probe_url: https://imginn.com/{}
   username_claimed: instagram
 - id: instapaper
@@ -2566,7 +2566,7 @@ platforms:
   url_main: https://www.instapaper.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   method: GET
   username_claimed: john
 - id: instructables
@@ -2577,7 +2577,7 @@ platforms:
   url_main: https://www.instructables.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   probe_url: https://www.instructables.com/json-api/showAuthorExists?screenName={}
   username_claimed: blue
 - id: intigriti
@@ -2588,7 +2588,7 @@ platforms:
   url_main: https://app.intigriti.com
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   probe_url: https://api.intigriti.com/user/public/profile/{}
   regex: "[a-z0-9_]{1,25}"
   method: GET
@@ -2601,7 +2601,7 @@ platforms:
   url_main: https://forum.ionicframework.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: theblue222
 - id: issuu
   name: Issuu
@@ -2611,7 +2611,7 @@ platforms:
   url_main: https://issuu.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: jenny
 - id: itch_io
   name: Itch.io
@@ -2621,7 +2621,7 @@ platforms:
   url_main: https://itch.io/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   regex: "^[\\w@-]+?$"
   username_claimed: blue
 - id: itemfix
@@ -2632,7 +2632,7 @@ platforms:
   url_main: https://www.itemfix.com/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - "<title>ItemFix - Channel: </title>"
   username_claimed: blue
@@ -2644,7 +2644,7 @@ platforms:
   url_main: https://translate.jellyfin.org/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   regex: "^[a-zA-Z0-9@._-]{1,150}$"
   username_claimed: EraYaN
 - id: jimdo
@@ -2655,7 +2655,7 @@ platforms:
   url_main: https://jimdosite.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   regex: "^[\\w@-]+?$"
   username_claimed: jenny
 - id: joplin_forum
@@ -2666,7 +2666,7 @@ platforms:
   url_main: https://discourse.joplinapp.org/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: laurent
 - id: jupyter_community_forum
   name: Jupyter Community Forum
@@ -2676,7 +2676,7 @@ platforms:
   url_main: https://discourse.jupyter.org
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - Oops! That page doesn’t exist or is private.
   username_claimed: choldgraf
@@ -2688,7 +2688,7 @@ platforms:
   url_main: https://www.kaggle.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: dansbecker
 - id: kaskus
   name: kaskus
@@ -2698,7 +2698,7 @@ platforms:
   url_main: https://www.kaskus.co.id
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   probe_url: https://www.kaskus.co.id/api/users?username={}
   method: GET
   username_claimed: l0mbart
@@ -2710,7 +2710,7 @@ platforms:
   url_main: https://keybase.io/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: kick
   name: Kick
@@ -2720,7 +2720,7 @@ platforms:
   url_main: https://kick.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   probe_url: https://kick.com/api/v2/channels/{}
   username_claimed: blue
 - id: kik
@@ -2731,7 +2731,7 @@ platforms:
   url_main: http://kik.me/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   probe_url: https://ws2.kik.com/user/{}
   error_msg:
   - The page you requested was not found
@@ -2744,7 +2744,7 @@ platforms:
   url_main: https://www.kongregate.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   regex: "^[a-zA-Z][a-zA-Z0-9_-]*$"
   headers:
     Accept: text/html
@@ -2757,7 +2757,7 @@ platforms:
   url_main: https://forum.kvinneguiden.no
   error_type:
   - message
-  source: sherlock
+  source: builtin
   probe_url: https://forum.kvinneguiden.no/?app=core&module=system&controller=ajax&do=usernameExists&input={}
   error_msg:
   - '{"result":"ok"}'
@@ -2771,7 +2771,7 @@ platforms:
   url_main: https://linux.org.ru/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: red
 - id: laracast
   name: Laracast
@@ -2781,7 +2781,7 @@ platforms:
   url_main: https://laracasts.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   regex: "^[a-zA-Z0-9_-]{3,}$"
   username_claimed: user1
 - id: launchpad
@@ -2792,7 +2792,7 @@ platforms:
   url_main: https://launchpad.net/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: leetcode
   name: LeetCode
@@ -2802,7 +2802,7 @@ platforms:
   url_main: https://leetcode.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: lemmyworld
   name: LemmyWorld
@@ -2812,7 +2812,7 @@ platforms:
   url_main: https://lemmy.world
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - "<h1>Error!</h1>"
   username_claimed: blue
@@ -2824,7 +2824,7 @@ platforms:
   url_main: https://www.lesswrong.com/
   error_type:
   - response_url
-  source: sherlock
+  source: builtin
   error_url: https://www.lesswrong.com/
   username_claimed: habryka
 - id: letterboxd
@@ -2835,7 +2835,7 @@ platforms:
   url_main: https://letterboxd.com/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - Sorry, we can’t find the page you’ve requested.
   username_claimed: blue
@@ -2847,7 +2847,7 @@ platforms:
   url_main: https://www.librarything.com/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - "<p>Error: This user doesn't exist</p>"
   headers:
@@ -2861,7 +2861,7 @@ platforms:
   url_main: https://lichess.org
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: john
 - id: linkedin
   name: LinkedIn
@@ -2871,7 +2871,7 @@ platforms:
   url_main: https://linkedin.com
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   regex: "^[a-zA-Z0-9]{3,100}$"
   method: GET
   headers:
@@ -2887,7 +2887,7 @@ platforms:
   url_main: https://linktr.ee/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - '"statusCode":404'
   regex: "^[\\w\\.]{2,30}$"
@@ -2900,7 +2900,7 @@ platforms:
   url_main: https://linuxfr.org/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: pylapp
 - id: listed
   name: Listed
@@ -2910,7 +2910,7 @@ platforms:
   url_main: https://listed.to/
   error_type:
   - response_url
-  source: sherlock
+  source: builtin
   error_url: https://listed.to/@{}
   username_claimed: listed
 - id: livejournal
@@ -2921,7 +2921,7 @@ platforms:
   url_main: https://www.livejournal.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   regex: "^[a-zA-Z][a-zA-Z0-9_-]*$"
   username_claimed: blue
 - id: lobsters
@@ -2932,7 +2932,7 @@ platforms:
   url_main: https://lobste.rs/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   regex: "[A-Za-z0-9][A-Za-z0-9_-]{0,24}"
   username_claimed: jcs
 - id: lottiefiles
@@ -2943,7 +2943,7 @@ platforms:
   url_main: https://lottiefiles.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: lottiefiles
 - id: lushstories
   name: LushStories
@@ -2953,7 +2953,7 @@ platforms:
   url_main: https://www.lushstories.com/
   error_type:
   - response_url
-  source: sherlock
+  source: builtin
   error_url: https://www.lushstories.com/login
   nsfw: true
   username_claimed: chris_brown
@@ -2965,7 +2965,7 @@ platforms:
   url_main: https://forums.mmorpg.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: goku
 - id: mamot
   name: Mamot
@@ -2975,7 +2975,7 @@ platforms:
   url_main: https://mamot.fr/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   regex: "^[a-zA-Z0-9_]{1,30}$"
   username_claimed: anciensEnssat
 - id: medium
@@ -2986,7 +2986,7 @@ platforms:
   url_main: https://medium.com/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   probe_url: https://medium.com/feed/@{}
   error_msg:
   - "<body"
@@ -2999,7 +2999,7 @@ platforms:
   url_main: https://www.memrise.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: minecraft
   name: Minecraft
@@ -3009,7 +3009,7 @@ platforms:
   url_main: https://minecraft.net/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - Couldn't find any profile with name
   regex: "^.{1,25}$"
@@ -3022,7 +3022,7 @@ platforms:
   url_main: https://www.mixcloud.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   probe_url: https://api.mixcloud.com/{}/
   username_claimed: jenny
 - id: monkeytype
@@ -3033,7 +3033,7 @@ platforms:
   url_main: https://monkeytype.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   probe_url: https://api.monkeytype.com/users/{}/profile
   username_claimed: Lost_Arrow
 - id: motherless
@@ -3044,7 +3044,7 @@ platforms:
   url_main: https://motherless.com/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - no longer a member
   nsfw: true
@@ -3057,7 +3057,7 @@ platforms:
   url_main: https://www.motorradfrage.net/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: gutefrage
 - id: musescore
   name: MuseScore
@@ -3067,7 +3067,7 @@ platforms:
   url_main: https://musescore.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   method: GET
   username_claimed: arrangeme
 - id: myanimelist
@@ -3078,7 +3078,7 @@ platforms:
   url_main: https://myanimelist.net/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: myminifactory
   name: MyMiniFactory
@@ -3088,7 +3088,7 @@ platforms:
   url_main: https://www.myminifactory.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: mydramalist
   name: Mydramalist
@@ -3098,7 +3098,7 @@ platforms:
   url_main: https://mydramalist.com
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - The requested page was not found
   username_claimed: elhadidy12398
@@ -3110,7 +3110,7 @@ platforms:
   url_main: https://myspace.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: nicommunityforum
   name: NICommunityForum
@@ -3120,7 +3120,7 @@ platforms:
   url_main: https://www.native-instruments.com/forum/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - The page you were looking for could not be found.
   username_claimed: jambert
@@ -3132,7 +3132,7 @@ platforms:
   url_main: https://namu.wiki/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: namu
 - id: nationstates_nation
   name: NationStates Nation
@@ -3142,7 +3142,7 @@ platforms:
   url_main: https://nationstates.net
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - Was this your nation? It may have ceased to exist due to inactivity, but can rise again!
   username_claimed: the_holy_principality_of_saint_mark
@@ -3154,7 +3154,7 @@ platforms:
   url_main: https://nationstates.net
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - does not exist.
   username_claimed: the_west_pacific
@@ -3166,7 +3166,7 @@ platforms:
   url_main: https://naver.com
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: needrom
   name: Needrom
@@ -3176,7 +3176,7 @@ platforms:
   url_main: https://www.needrom.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: needrom
 - id: newgrounds
   name: Newgrounds
@@ -3186,7 +3186,7 @@ platforms:
   url_main: https://newgrounds.com
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   regex: "^[a-zA-Z][a-zA-Z0-9_-]*$"
   username_claimed: blue
 - id: nextcloud_forum
@@ -3197,7 +3197,7 @@ platforms:
   url_main: https://nextcloud.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   regex: "^(?![.-])[a-zA-Z0-9_.-]{3,20}$"
   username_claimed: blue
 - id: nightbot
@@ -3208,7 +3208,7 @@ platforms:
   url_main: https://nightbot.tv/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   probe_url: https://api.nightbot.tv/1/channels/t/{}
   username_claimed: green
 - id: ninja_kiwi
@@ -3219,7 +3219,7 @@ platforms:
   url_main: https://ninjakiwi.com/
   error_type:
   - response_url
-  source: sherlock
+  source: builtin
   error_url: https://ninjakiwi.com/profile/{}
   username_claimed: Kyruko
 - id: nintendolife
@@ -3230,7 +3230,7 @@ platforms:
   url_main: https://www.nintendolife.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: goku
 - id: nitrotype
   name: NitroType
@@ -3240,7 +3240,7 @@ platforms:
   url_main: https://www.nitrotype.com/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - "<title>Nitro Type | Competitive Typing Game | Race Your Friends</title>"
   username_claimed: jianclash
@@ -3252,7 +3252,7 @@ platforms:
   url_main: https://notabug.org/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   probe_url: https://notabug.org/{}/followers
   username_claimed: red
 - id: nothing_community
@@ -3263,7 +3263,7 @@ platforms:
   url_main: https://nothing.community/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: Carl
 - id: nyaa_si
   name: Nyaa.si
@@ -3273,7 +3273,7 @@ platforms:
   url_main: https://nyaa.si/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: observablehq
   name: ObservableHQ
@@ -3283,7 +3283,7 @@ platforms:
   url_main: https://observablehq.com/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - Page not found
   username_claimed: mbostock
@@ -3295,7 +3295,7 @@ platforms:
   url_main: https://opencollective.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: sindresorhus
 - id: opengameart
   name: OpenGameArt
@@ -3305,7 +3305,7 @@ platforms:
   url_main: https://opengameart.org
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: ski
 - id: openstreetmap
   name: OpenStreetMap
@@ -3315,7 +3315,7 @@ platforms:
   url_main: https://www.openstreetmap.org/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   regex: "^[^.]*?$"
   username_claimed: blue
 - id: odysee
@@ -3326,7 +3326,7 @@ platforms:
   url_main: https://odysee.com/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - <link rel="canonical" content="odysee.com"/>
   username_claimed: Odysee
@@ -3338,7 +3338,7 @@ platforms:
   url_main: https://opensource.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: red
 - id: ourdjtalk
   name: OurDJTalk
@@ -3348,7 +3348,7 @@ platforms:
   url_main: https://ourdjtalk.com/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - The specified member cannot be found
   username_claimed: steve
@@ -3360,7 +3360,7 @@ platforms:
   url_main: https://outgress.com/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - Outgress - Error
   username_claimed: pylapp
@@ -3372,7 +3372,7 @@ platforms:
   url_main: https://pcgamer.com
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - The specified member cannot be found. Please enter a member's entire name.
   username_claimed: admin
@@ -3384,7 +3384,7 @@ platforms:
   url_main: https://psnprofiles.com/
   error_type:
   - response_url
-  source: sherlock
+  source: builtin
   error_url: https://psnprofiles.com/?psnId={}
   username_claimed: blue
 - id: packagist
@@ -3395,7 +3395,7 @@ platforms:
   url_main: https://packagist.org/
   error_type:
   - response_url
-  source: sherlock
+  source: builtin
   error_url: https://packagist.org/search/?q={}&reason=vendor_not_found
   username_claimed: psr
 - id: pastebin
@@ -3406,7 +3406,7 @@ platforms:
   url_main: https://pastebin.com/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - Not Found (#404)
   username_claimed: blue
@@ -3418,7 +3418,7 @@ platforms:
   url_main: https://patched.sh/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - The member you specified is either invalid or doesn't exist.
   username_claimed: blue
@@ -3430,7 +3430,7 @@ platforms:
   url_main: https://www.patreon.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: pentesterlab
   name: PentesterLab
@@ -3440,7 +3440,7 @@ platforms:
   url_main: https://pentesterlab.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   regex: "^[\\w]{4,30}$"
   username_claimed: 0day
 - id: hotukdeals
@@ -3451,7 +3451,7 @@ platforms:
   url_main: https://www.hotukdeals.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   method: GET
   username_claimed: Blue
 - id: mydealz
@@ -3462,7 +3462,7 @@ platforms:
   url_main: https://www.mydealz.de/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   method: GET
   username_claimed: blue
 - id: chollometro
@@ -3473,7 +3473,7 @@ platforms:
   url_main: https://www.chollometro.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   method: GET
   username_claimed: blue
 - id: peppernl
@@ -3484,7 +3484,7 @@ platforms:
   url_main: https://nl.pepper.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   method: GET
   username_claimed: Dynaw
 - id: pepperpl
@@ -3495,7 +3495,7 @@ platforms:
   url_main: https://www.pepper.pl/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   method: GET
   username_claimed: FireChicken
 - id: preisjaeger
@@ -3506,7 +3506,7 @@ platforms:
   url_main: https://www.preisjaeger.at/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   method: GET
   username_claimed: Stefan
 - id: pepperdeals
@@ -3517,7 +3517,7 @@ platforms:
   url_main: https://www.pepperdeals.se/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   method: GET
   username_claimed: Mark
 - id: pepperealsus
@@ -3528,7 +3528,7 @@ platforms:
   url_main: https://www.pepperdeals.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   method: GET
   username_claimed: Stepan
 - id: promodescuentos
@@ -3539,7 +3539,7 @@ platforms:
   url_main: https://www.promodescuentos.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   method: GET
   username_claimed: blue
 - id: periscope
@@ -3550,7 +3550,7 @@ platforms:
   url_main: https://www.periscope.tv/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: pinkbike
   name: Pinkbike
@@ -3560,7 +3560,7 @@ platforms:
   url_main: https://www.pinkbike.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   regex: "^[^.]*?$"
   username_claimed: blue
 - id: pixelfed_social
@@ -3571,7 +3571,7 @@ platforms:
   url_main: https://pixelfed.social
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: pylapp
 - id: playstore
   name: PlayStore
@@ -3581,7 +3581,7 @@ platforms:
   url_main: https://play.google.com/store
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: Facebook
 - id: playstrategy
   name: Playstrategy
@@ -3591,7 +3591,7 @@ platforms:
   url_main: https://playstrategy.org
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: oruro
 - id: plurk
   name: Plurk
@@ -3601,7 +3601,7 @@ platforms:
   url_main: https://www.plurk.com/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - User Not Found!
   username_claimed: plurkoffice
@@ -3613,7 +3613,7 @@ platforms:
   url_main: https://pocketstars.com/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - Join Your Favorite Adult Stars
   nsfw: true
@@ -3626,7 +3626,7 @@ platforms:
   url_main: https://pokemonshowdown.com
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: polarsteps
   name: Polarsteps
@@ -3636,7 +3636,7 @@ platforms:
   url_main: https://polarsteps.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   probe_url: https://api.polarsteps.com/users/byusername/{}
   username_claimed: james
 - id: polygon
@@ -3647,7 +3647,7 @@ platforms:
   url_main: https://www.polygon.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: swiftstickler
 - id: polymart
   name: Polymart
@@ -3657,7 +3657,7 @@ platforms:
   url_main: https://polymart.org/
   error_type:
   - response_url
-  source: sherlock
+  source: builtin
   error_url: https://polymart.org/user/-1
   username_claimed: craciu25yt
 - id: pornhub
@@ -3668,7 +3668,7 @@ platforms:
   url_main: https://pornhub.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   nsfw: true
   username_claimed: blue
 - id: producthunt
@@ -3679,7 +3679,7 @@ platforms:
   url_main: https://www.producthunt.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: jenny
 - id: programming_dev
   name: programming.dev
@@ -3689,7 +3689,7 @@ platforms:
   url_main: https://programming.dev
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - Error!
   username_claimed: pylapp
@@ -3701,7 +3701,7 @@ platforms:
   url_main: https://www.pychess.org
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - '404'
   username_claimed: gbtami
@@ -3713,7 +3713,7 @@ platforms:
   url_main: http://promodj.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: pronouns_page
   name: Pronouns.page
@@ -3723,7 +3723,7 @@ platforms:
   url_main: https://pronouns.page/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: andrea
 - id: pypi
   name: PyPi
@@ -3733,7 +3733,7 @@ platforms:
   url_main: https://pypi.org
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   probe_url: https://pypi.org/_includes/administer-user-include/{}
   username_claimed: Blue
 - id: python_org_discussions
@@ -3744,7 +3744,7 @@ platforms:
   url_main: https://discuss.python.org
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - Oops! That page doesn’t exist or is private.
   username_claimed: pablogsal
@@ -3756,7 +3756,7 @@ platforms:
   url_main: https://www.rajce.idnes.cz/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   regex: "^[\\w@-]+?$"
   username_claimed: blue
 - id: rarible
@@ -3767,7 +3767,7 @@ platforms:
   url_main: https://rarible.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: rate_your_music
   name: Rate Your Music
@@ -3777,7 +3777,7 @@ platforms:
   url_main: https://rateyourmusic.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: rclone_forum
   name: Rclone Forum
@@ -3787,7 +3787,7 @@ platforms:
   url_main: https://forum.rclone.org/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: ncw
 - id: redtube
   name: RedTube
@@ -3797,7 +3797,7 @@ platforms:
   url_main: https://www.redtube.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   nsfw: true
   username_claimed: hacker
 - id: redbubble
@@ -3808,7 +3808,7 @@ platforms:
   url_main: https://www.redbubble.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: reddit
   name: Reddit
@@ -3818,7 +3818,7 @@ platforms:
   url_main: https://www.reddit.com/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - Sorry, nobody on Reddit goes by that name.
   headers:
@@ -3832,7 +3832,7 @@ platforms:
   url_main: https://www.realmeye.com/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - 'Sorry, but we either:'
   username_claimed: rotmg
@@ -3844,7 +3844,7 @@ platforms:
   url_main: https://www.reisefrage.net/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: reisefrage
 - id: replit_com
   name: Replit.com
@@ -3854,7 +3854,7 @@ platforms:
   url_main: https://replit.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: researchgate
   name: ResearchGate
@@ -3864,7 +3864,7 @@ platforms:
   url_main: https://www.researchgate.net/
   error_type:
   - response_url
-  source: sherlock
+  source: builtin
   error_url: https://www.researchgate.net/directory/profiles
   regex: "\\w+_\\w+"
   username_claimed: John_Smith
@@ -3876,7 +3876,7 @@ platforms:
   url_main: https://www.reverbnation.com/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - Sorry, we couldn't find that page
   username_claimed: blue
@@ -3888,7 +3888,7 @@ platforms:
   url_main: https://www.roblox.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: bluewolfekiller
 - id: rockettube
   name: RocketTube
@@ -3898,7 +3898,7 @@ platforms:
   url_main: https://www.rockettube.com/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - OOPS! Houston, we have a problem
   nsfw: true
@@ -3911,7 +3911,7 @@ platforms:
   url_main: https://royalcams.com
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: asuna-black
 - id: ruby_forums
   name: Ruby Forums
@@ -3921,7 +3921,7 @@ platforms:
   url_main: https://ruby-forums.com
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - Oops! That page doesn’t exist or is private.
   username_claimed: rishard
@@ -3933,7 +3933,7 @@ platforms:
   url_main: https://rubygems.org/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   regex: "^[a-zA-Z][a-zA-Z0-9_-]{1,40}"
   username_claimed: blue
 - id: rumble
@@ -3944,7 +3944,7 @@ platforms:
   url_main: https://rumble.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: John
 - id: runescape
   name: RuneScape
@@ -3954,7 +3954,7 @@ platforms:
   url_main: https://www.runescape.com/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   probe_url: https://apps.runescape.com/runemetrics/profile/profile?user={}
   error_msg:
   - '{"error":"NO_PROFILE","loggedIn":"false"}'
@@ -3968,7 +3968,7 @@ platforms:
   url_main: https://swapd.co/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: swapd
 - id: sbazar_cz
   name: Sbazar.cz
@@ -3978,7 +3978,7 @@ platforms:
   url_main: https://www.sbazar.cz/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: scratch
   name: Scratch
@@ -3988,7 +3988,7 @@ platforms:
   url_main: https://scratch.mit.edu/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: griffpatch
 - id: scribd
   name: Scribd
@@ -3998,7 +3998,7 @@ platforms:
   url_main: https://www.scribd.com/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - Page not found
   username_claimed: blue
@@ -4010,7 +4010,7 @@ platforms:
   url_main: https://www.seoforum.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: ko
 - id: shelf
   name: Shelf
@@ -4020,7 +4020,7 @@ platforms:
   url_main: https://www.shelf.im/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: shitpostbot5000
   name: ShitpostBot5000
@@ -4030,7 +4030,7 @@ platforms:
   url_main: https://www.shitpostbot.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: signal
   name: Signal
@@ -4040,7 +4040,7 @@ platforms:
   url_main: https://community.signalusers.org
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - Oops! That page doesn’t exist or is private.
   username_claimed: jlund
@@ -4052,7 +4052,7 @@ platforms:
   url_main: https://sketchfab.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: slack
   name: Slack
@@ -4062,7 +4062,7 @@ platforms:
   url_main: https://slack.com
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   regex: "^[a-zA-Z][a-zA-Z0-9_-]*$"
   username_claimed: blue
 - id: slant
@@ -4073,7 +4073,7 @@ platforms:
   url_main: https://www.slant.co/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   regex: "^.{2,32}$"
   username_claimed: blue
 - id: slashdot
@@ -4084,7 +4084,7 @@ platforms:
   url_main: https://slashdot.org
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - user you requested does not exist
   username_claimed: blue
@@ -4096,7 +4096,7 @@ platforms:
   url_main: https://slideshare.net/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - "<title>Page no longer exists</title>"
   username_claimed: blue
@@ -4108,7 +4108,7 @@ platforms:
   url_main: https://slides.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   error_code:
   - 204
   username_claimed: blue
@@ -4120,7 +4120,7 @@ platforms:
   url_main: https://smugmug.com
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   regex: "^[a-zA-Z]{1,35}$"
   username_claimed: winchester
 - id: smule
@@ -4131,7 +4131,7 @@ platforms:
   url_main: https://www.smule.com/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - Smule | Page Not Found (404)
   username_claimed: blue
@@ -4143,7 +4143,7 @@ platforms:
   url_main: https://www.snapchat.com
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   regex: "^[a-z][a-z-_.]{3,15}"
   method: GET
   username_claimed: teamsnapchat
@@ -4155,7 +4155,7 @@ platforms:
   url_main: https://www.sooplive.co.kr/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   probe_url: https://api-channel.sooplive.co.kr/v1.1/channel/{}/station
   username_claimed: udkn
 - id: soundcloud
@@ -4166,7 +4166,7 @@ platforms:
   url_main: https://soundcloud.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: sourceforge
   name: SourceForge
@@ -4176,7 +4176,7 @@ platforms:
   url_main: https://sourceforge.net/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: spacehey
   name: SpaceHey
@@ -4186,7 +4186,7 @@ platforms:
   url_main: https://spacehey.com/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - Not Found (Error 404) | SpaceHey
   username_claimed: blue
@@ -4198,7 +4198,7 @@ platforms:
   url_main: https://soylentnews.org
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - The user you requested does not exist, no matter how much you wish this might be the case.
   username_claimed: adam
@@ -4210,7 +4210,7 @@ platforms:
   url_main: https://speakerdeck.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: pylapp
 - id: speedrun_com
   name: Speedrun.com
@@ -4220,7 +4220,7 @@ platforms:
   url_main: https://speedrun.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: example
 - id: spells8
   name: Spells8
@@ -4230,7 +4230,7 @@ platforms:
   url_main: https://spells8.com
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: susurrus
 - id: splice
   name: Splice
@@ -4240,7 +4240,7 @@ platforms:
   url_main: https://splice.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: splice
 - id: splits_io
   name: Splits.io
@@ -4250,7 +4250,7 @@ platforms:
   url_main: https://splits.io
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   regex: "^[^.]*?$"
   username_claimed: cambosteve
 - id: sporcle
@@ -4261,7 +4261,7 @@ platforms:
   url_main: https://www.sporcle.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: sportlerfrage
   name: Sportlerfrage
@@ -4271,7 +4271,7 @@ platforms:
   url_main: https://www.sportlerfrage.net/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: sportlerfrage
 - id: sportsru
   name: SportsRU
@@ -4281,7 +4281,7 @@ platforms:
   url_main: https://www.sports.ru/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: spotify
   name: Spotify
@@ -4291,7 +4291,7 @@ platforms:
   url_main: https://open.spotify.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: star_citizen
   name: Star Citizen
@@ -4301,7 +4301,7 @@ platforms:
   url_main: https://robertsspaceindustries.com/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - '404'
   username_claimed: blue
@@ -4313,7 +4313,7 @@ platforms:
   url_main: https://status.cafe/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - Page Not Found
   username_claimed: blue
@@ -4325,7 +4325,7 @@ platforms:
   url_main: https://steamcommunity.com/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - No group could be retrieved for the given URL
   username_claimed: blue
@@ -4337,7 +4337,7 @@ platforms:
   url_main: https://steamcommunity.com/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - The specified profile could not be found
   username_claimed: blue
@@ -4349,7 +4349,7 @@ platforms:
   url_main: https://www.strava.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   regex: "^[^.]*?$"
   username_claimed: blue
 - id: substack
@@ -4360,7 +4360,7 @@ platforms:
   url_main: https://substack.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   regex: "^[a-zA-Z0-9][a-zA-Z0-9_-]{1,60}$"
   username_claimed: green
 - id: sublimeforum
@@ -4371,7 +4371,7 @@ platforms:
   url_main: https://forum.sublimetext.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: tetr_io
   name: TETR.IO
@@ -4381,7 +4381,7 @@ platforms:
   url_main: https://tetr.io
   error_type:
   - message
-  source: sherlock
+  source: builtin
   probe_url: https://ch.tetr.io/api/users/{}
   error_msg:
   - No such user!
@@ -4394,7 +4394,7 @@ platforms:
   url_main: https://www.themoviedb.org/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: tiktok
   name: TikTok
@@ -4404,7 +4404,7 @@ platforms:
   url_main: https://www.tiktok.com
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - '"statusCode":10221'
   - Govt. of India decided to block 59 apps
@@ -4417,7 +4417,7 @@ platforms:
   url_main: https://www.tiendanube.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: topcoder
   name: Topcoder
@@ -4427,7 +4427,7 @@ platforms:
   url_main: https://topcoder.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   probe_url: https://api.topcoder.com/v5/members/{}
   regex: "^[a-zA-Z0-9_.]+$"
   username_claimed: USER
@@ -4439,7 +4439,7 @@ platforms:
   url_main: https://topmate.io/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: traktrain
   name: TRAKTRAIN
@@ -4449,7 +4449,7 @@ platforms:
   url_main: https://traktrain.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: traktrain
 - id: telegram
   name: Telegram
@@ -4459,7 +4459,7 @@ platforms:
   url_main: https://t.me/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - "<title>Telegram Messenger</title>"
   - If you have <strong>Telegram</strong>, you can contact <a class="tgme_username_link" href="tg://resolve?domain=
@@ -4473,7 +4473,7 @@ platforms:
   url_main: https://tellonym.me/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: tenor
   name: Tenor
@@ -4483,7 +4483,7 @@ platforms:
   url_main: https://tenor.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   regex: "^[A-Za-z0-9_]{2,32}$"
   username_claimed: red
 - id: terraria_forums
@@ -4494,7 +4494,7 @@ platforms:
   url_main: https://forums.terraria.org/index.php
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - The following members could not be found
   username_claimed: blue
@@ -4506,7 +4506,7 @@ platforms:
   url_main: https://themeforest.net/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: user
 - id: tistory
   name: tistory
@@ -4516,7 +4516,7 @@ platforms:
   url_main: https://www.tistory.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: notice
 - id: tnaflix
   name: TnAFlix
@@ -4526,7 +4526,7 @@ platforms:
   url_main: https://www.tnaflix.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   nsfw: true
   username_claimed: hacker
 - id: tradingview
@@ -4537,7 +4537,7 @@ platforms:
   url_main: https://www.tradingview.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   method: GET
   username_claimed: blue
 - id: trakt
@@ -4548,7 +4548,7 @@ platforms:
   url_main: https://www.trakt.tv/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   regex: "^[^.]*$"
   username_claimed: blue
 - id: trashboxru
@@ -4559,7 +4559,7 @@ platforms:
   url_main: https://trashbox.ru/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   regex: "^[A-Za-z0-9_-]{3,16}$"
   username_claimed: blue
 - id: trawelling
@@ -4570,7 +4570,7 @@ platforms:
   url_main: https://traewelling.de/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: lassestolley
 - id: trello
   name: Trello
@@ -4580,7 +4580,7 @@ platforms:
   url_main: https://trello.com/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   probe_url: https://trello.com/1/Members/{}
   error_msg:
   - model not found
@@ -4593,7 +4593,7 @@ platforms:
   url_main: https://tryhackme.com/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   probe_url: https://tryhackme.com/api/user/exist/{}
   error_msg:
   - '{"success":false}'
@@ -4607,7 +4607,7 @@ platforms:
   url_main: https://tuna.voicemod.net/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   regex: "^[a-z0-9]{4,40}$"
   username_claimed: bob
 - id: tweakers
@@ -4618,7 +4618,7 @@ platforms:
   url_main: https://tweakers.net
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: femme
 - id: twitch
   name: Twitch
@@ -4628,7 +4628,7 @@ platforms:
   url_main: https://www.twitch.tv
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - content='Twitch is the world&#39;s leading video platform and community for gamers.'
   username_claimed: xqc
@@ -4640,7 +4640,7 @@ platforms:
   url_main: https://trovo.live
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - Uh Ohhh...
   username_claimed: Aimilios
@@ -4652,7 +4652,7 @@ platforms:
   url_main: https://x.com/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   probe_url: https://nitter.privacydev.net/{}
   error_msg:
   - '<div class="error-panel"><span>User '
@@ -4667,7 +4667,7 @@ platforms:
   url_main: https://typeracer.com
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - Profile Not Found
   username_claimed: blue
@@ -4679,7 +4679,7 @@ platforms:
   url_main: https://ultimate-guitar.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: unsplash
   name: Unsplash
@@ -4689,7 +4689,7 @@ platforms:
   url_main: https://unsplash.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   regex: "^[a-z0-9_]{1,60}$"
   username_claimed: jenny
 - id: untappd
@@ -4700,7 +4700,7 @@ platforms:
   url_main: https://untappd.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: untappd
 - id: valorant_forums
   name: Valorant Forums
@@ -4710,7 +4710,7 @@ platforms:
   url_main: https://valorantforums.com
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - The page you requested could not be found.
   username_claimed: Wolves
@@ -4722,7 +4722,7 @@ platforms:
   url_main: https://vk.com/
   error_type:
   - response_url
-  source: sherlock
+  source: builtin
   error_url: https://www.quora.com/profile/{}
   username_claimed: brown
 - id: vsco
@@ -4733,7 +4733,7 @@ platforms:
   url_main: https://vsco.co/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: velog
   name: Velog
@@ -4743,7 +4743,7 @@ platforms:
   url_main: https://velog.io/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: qlgks1
 - id: velomania
   name: Velomania
@@ -4753,7 +4753,7 @@ platforms:
   url_main: https://forum.velomania.ru/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - Пользователь не зарегистрирован и не имеет профиля для просмотра.
   username_claimed: red
@@ -4765,7 +4765,7 @@ platforms:
   url_main: https://venmo.com/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   probe_url: https://test1.venmo.com/u/{}
   error_msg:
   - Venmo | Page Not Found
@@ -4780,7 +4780,7 @@ platforms:
   url_main: https://vero.co/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - Not Found
   method: GET
@@ -4793,7 +4793,7 @@ platforms:
   url_main: https://vimeo.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: virustotal
   name: VirusTotal
@@ -4803,7 +4803,7 @@ platforms:
   url_main: https://www.virustotal.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   probe_url: https://www.virustotal.com/ui/users/{}/avatar
   method: GET
   username_claimed: blue
@@ -4815,7 +4815,7 @@ platforms:
   url_main: https://www.vlr.gg
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: optms
 - id: wicg_forum
   name: WICG Forum
@@ -4825,7 +4825,7 @@ platforms:
   url_main: https://discourse.wicg.io/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   regex: "^(?![.-])[a-zA-Z0-9_.-]{3,20}$"
   username_claimed: stefano
 - id: wakatime
@@ -4836,7 +4836,7 @@ platforms:
   url_main: https://wakatime.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: warrior_forum
   name: Warrior Forum
@@ -4846,7 +4846,7 @@ platforms:
   url_main: https://www.warriorforum.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: wattpad
   name: Wattpad
@@ -4856,7 +4856,7 @@ platforms:
   url_main: https://www.wattpad.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   probe_url: https://www.wattpad.com/api/v3/users/{}/
   username_claimed: Dogstho7951
 - id: webnode
@@ -4867,7 +4867,7 @@ platforms:
   url_main: https://www.webnode.cz/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   regex: "^[\\w@-]+?$"
   username_claimed: radkabalcarova
 - id: weblate
@@ -4878,7 +4878,7 @@ platforms:
   url_main: https://hosted.weblate.org/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   regex: "^[a-zA-Z0-9@._-]{1,150}$"
   username_claimed: adam
 - id: weebly
@@ -4889,7 +4889,7 @@ platforms:
   url_main: https://weebly.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   regex: "^[a-zA-Z0-9-]{1,63}$"
   username_claimed: blue
 - id: wikidot
@@ -4900,7 +4900,7 @@ platforms:
   url_main: http://www.wikidot.com/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - User does not exist.
   username_claimed: blue
@@ -4912,7 +4912,7 @@ platforms:
   url_main: https://www.wikipedia.org/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - 'centralauth-admin-nonexistent:'
   username_claimed: Hoadlck
@@ -4924,7 +4924,7 @@ platforms:
   url_main: https://windy.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: wix
   name: Wix
@@ -4934,7 +4934,7 @@ platforms:
   url_main: https://wix.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   regex: "^[\\w@-]+?$"
   username_claimed: support
 - id: wolframalphaforum
@@ -4945,7 +4945,7 @@ platforms:
   url_main: https://community.wolfram.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: unico
 - id: wordpress
   name: WordPress
@@ -4955,7 +4955,7 @@ platforms:
   url_main: https://wordpress.com
   error_type:
   - response_url
-  source: sherlock
+  source: builtin
   error_url: wordpress.com/typo/?subdomain=
   regex: "^[a-zA-Z][a-zA-Z0-9_-]*$"
   username_claimed: blue
@@ -4967,7 +4967,7 @@ platforms:
   url_main: https://wordpress.org/
   error_type:
   - response_url
-  source: sherlock
+  source: builtin
   error_url: https://wordpress.org
   username_claimed: blue
 - id: wordnik
@@ -4978,7 +4978,7 @@ platforms:
   url_main: https://www.wordnik.com/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - Page Not Found
   regex: "^[a-zA-Z0-9_.+-]{1,40}$"
@@ -4991,7 +4991,7 @@ platforms:
   url_main: https://www.wykop.pl
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: xbox_gamertag
   name: Xbox Gamertag
@@ -5001,7 +5001,7 @@ platforms:
   url_main: https://xboxgamertag.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: red
 - id: xvideos
   name: Xvideos
@@ -5011,7 +5011,7 @@ platforms:
   url_main: https://xvideos.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   nsfw: true
   username_claimed: blue
 - id: yandexmusic
@@ -5022,7 +5022,7 @@ platforms:
   url_main: https://music.yandex
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - Ошибка 404
   - <meta name="description" content="Открывайте новую музыку каждый день.
@@ -5036,7 +5036,7 @@ platforms:
   url_main: https://www.younow.com/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   probe_url: https://api.younow.com/php/api/broadcast/info/user={}/
   error_msg:
   - No users found
@@ -5049,7 +5049,7 @@ platforms:
   url_main: https://youpic.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: youporn
   name: YouPorn
@@ -5059,7 +5059,7 @@ platforms:
   url_main: https://youporn.com
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   nsfw: true
   username_claimed: blue
 - id: youtube
@@ -5070,7 +5070,7 @@ platforms:
   url_main: https://www.youtube.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: youtube
 - id: akniga
   name: akniga
@@ -5080,7 +5080,7 @@ platforms:
   url_main: https://akniga.org/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   error_code:
   - 404
   method: GET
@@ -5093,7 +5093,7 @@ platforms:
   url_main: http://www.authorstream.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: babyblogru
   name: babyblogRU
@@ -5103,7 +5103,7 @@ platforms:
   url_main: https://www.babyblog.ru/
   error_type:
   - response_url
-  source: sherlock
+  source: builtin
   error_url: https://www.babyblog.ru/
   username_claimed: blue
 - id: chaos_social
@@ -5114,7 +5114,7 @@ platforms:
   url_main: https://chaos.social/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: rixx
 - id: couchsurfing
   name: couchsurfing
@@ -5124,7 +5124,7 @@ platforms:
   url_main: https://www.couchsurfing.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: d3ru
   name: d3RU
@@ -5134,7 +5134,7 @@ platforms:
   url_main: https://d3.ru/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: dailykos
   name: dailykos
@@ -5144,7 +5144,7 @@ platforms:
   url_main: https://www.dailykos.com
   error_type:
   - message
-  source: sherlock
+  source: builtin
   probe_url: https://www.dailykos.com/signup/check_nickname?nickname={}
   error_msg:
   - '{"result":true,"message":null}'
@@ -5157,7 +5157,7 @@ platforms:
   url_main: http://dating.ru
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: devrant
   name: devRant
@@ -5167,7 +5167,7 @@ platforms:
   url_main: https://devrant.com/
   error_type:
   - response_url
-  source: sherlock
+  source: builtin
   error_url: https://devrant.com/
   username_claimed: blue
 - id: drive2
@@ -5178,7 +5178,7 @@ platforms:
   url_main: https://www.drive2.ru/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: egpu
   name: eGPU
@@ -5188,7 +5188,7 @@ platforms:
   url_main: https://egpu.io/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: eintracht
   name: eintracht
@@ -5198,7 +5198,7 @@ platforms:
   url_main: https://eintracht.de
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   regex: "^[^.]*?$"
   username_claimed: blue
 - id: fixya
@@ -5209,7 +5209,7 @@ platforms:
   url_main: https://www.fixya.com
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: adam
 - id: fl
   name: fl
@@ -5219,7 +5219,7 @@ platforms:
   url_main: https://www.fl.ru/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: forum_guns
   name: forum_guns
@@ -5229,7 +5229,7 @@ platforms:
   url_main: https://forum.guns.ru/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - action=https://forum.guns.ru/forummisc/blog/search
   username_claimed: red
@@ -5241,7 +5241,7 @@ platforms:
   url_main: https://www.freecodecamp.org/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   probe_url: https://api.freecodecamp.org/api/users/get-public-profile?username={}
   username_claimed: naveennamani
 - id: furaffinity
@@ -5252,7 +5252,7 @@ platforms:
   url_main: https://www.furaffinity.net
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - This user cannot be found.
   username_claimed: jesus
@@ -5264,7 +5264,7 @@ platforms:
   url_main: https://www.geocaching.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: habr
   name: habr
@@ -5274,7 +5274,7 @@ platforms:
   url_main: https://habr.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: hackster
   name: hackster
@@ -5284,7 +5284,7 @@ platforms:
   url_main: https://www.hackster.io
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: hunting
   name: hunting
@@ -5294,7 +5294,7 @@ platforms:
   url_main: https://www.hunting.ru/forum/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - Указанный пользователь не найден. Пожалуйста, введите другое имя.
   username_claimed: red
@@ -5306,7 +5306,7 @@ platforms:
   url_main: http://forum.igromania.ru/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - Пользователь не зарегистрирован и не имеет профиля для просмотра.
   username_claimed: blue
@@ -5318,7 +5318,7 @@ platforms:
   url_main: https://www.interpals.net/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - The requested user does not exist or is inactive
   username_claimed: blue
@@ -5330,7 +5330,7 @@ platforms:
   url_main: https://irecommend.ru/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: jbzd_com_pl
   name: jbzd.com.pl
@@ -5340,7 +5340,7 @@ platforms:
   url_main: https://jbzd.com.pl/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: jeuxvideo
   name: jeuxvideo
@@ -5350,7 +5350,7 @@ platforms:
   url_main: https://www.jeuxvideo.com
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   probe_url: https://www.jeuxvideo.com/profil/{}?mode=infos
   method: GET
   username_claimed: adam
@@ -5362,7 +5362,7 @@ platforms:
   url_main: https://ko-fi.com
   error_type:
   - response_url
-  source: sherlock
+  source: builtin
   error_url: https://ko-fi.com/art?=redirect
   username_claimed: yeahkenny
 - id: kwork
@@ -5373,7 +5373,7 @@ platforms:
   url_main: https://www.kwork.ru/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: last_fm
   name: last.fm
@@ -5383,7 +5383,7 @@ platforms:
   url_main: https://last.fm/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: leasehackr
   name: leasehackr
@@ -5393,7 +5393,7 @@ platforms:
   url_main: https://forum.leasehackr.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: adam
 - id: livelib
   name: livelib
@@ -5403,7 +5403,7 @@ platforms:
   url_main: https://www.livelib.ru/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: mastodon_cloud
   name: mastodon.cloud
@@ -5413,7 +5413,7 @@ platforms:
   url_main: https://mastodon.cloud/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: TheAdmin
 - id: mastodon_social
   name: mastodon.social
@@ -5423,7 +5423,7 @@ platforms:
   url_main: https://chaos.social/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: Gargron
 - id: mastodon_xyz
   name: mastodon.xyz
@@ -5433,7 +5433,7 @@ platforms:
   url_main: https://mastodon.xyz/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: TheKinrar
 - id: mstdn_social
   name: mstdn.social
@@ -5443,7 +5443,7 @@ platforms:
   url_main: https://mstdn.social/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: MagicLike
 - id: mercadolivre
   name: mercadolivre
@@ -5453,7 +5453,7 @@ platforms:
   url_main: https://www.mercadolivre.com.br
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: minds
   name: minds
@@ -5463,7 +5463,7 @@ platforms:
   url_main: https://www.minds.com
   error_type:
   - message
-  source: sherlock
+  source: builtin
   probe_url: https://www.minds.com/api/v3/register/validate?username={}
   error_msg:
   - '"valid":true'
@@ -5476,7 +5476,7 @@ platforms:
   url_main: https://moikrug.ru/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: mstdn_io
   name: mstdn.io
@@ -5486,7 +5486,7 @@ platforms:
   url_main: https://mstdn.io/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: nairaland_com
   name: nairaland.com
@@ -5496,7 +5496,7 @@ platforms:
   url_main: https://www.nairaland.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: red
 - id: n8n_community
   name: n8n Community
@@ -5506,7 +5506,7 @@ platforms:
   url_main: https://community.n8n.io/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: n8n
 - id: nnru
   name: nnRU
@@ -5516,7 +5516,7 @@ platforms:
   url_main: https://www.nn.ru/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   regex: "^[\\w@-]+?$"
   username_claimed: blue
 - id: note
@@ -5527,7 +5527,7 @@ platforms:
   url_main: https://note.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: npm
   name: npm
@@ -5537,7 +5537,7 @@ platforms:
   url_main: https://www.npmjs.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: kennethsweezy
 - id: omg_lol
   name: omg.lol
@@ -5547,7 +5547,7 @@ platforms:
   url_main: https://home.omg.lol
   error_type:
   - message
-  source: sherlock
+  source: builtin
   probe_url: https://api.omg.lol/address/{}/availability
   error_msg:
   - '"available": true'
@@ -5560,7 +5560,7 @@ platforms:
   url_main: https://www.opennet.ru/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - Имя участника не найдено
   regex: "^[^-]*$"
@@ -5573,7 +5573,7 @@ platforms:
   url_main: https://osu.ppy.sh/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: phpru
   name: phpRU
@@ -5583,7 +5583,7 @@ platforms:
   url_main: https://php.ru/forum/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - Указанный пользователь не найден. Пожалуйста, введите другое имя.
   username_claimed: apple
@@ -5595,7 +5595,7 @@ platforms:
   url_main: https://pikabu.ru/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: pinterest
   name: Pinterest
@@ -5605,7 +5605,7 @@ platforms:
   url_main: https://www.pinterest.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   probe_url: https://www.pinterest.com/oembed.json?url=https://www.pinterest.com/{}/
   error_url: https://www.pinterest.com/
   username_claimed: blue
@@ -5617,7 +5617,7 @@ platforms:
   url_main: https://pr0gramm.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   probe_url: https://pr0gramm.com/api/profile/info?name={}
   username_claimed: cha0s
 - id: prog_hu
@@ -5628,7 +5628,7 @@ platforms:
   url_main: https://prog.hu/
   error_type:
   - response_url
-  source: sherlock
+  source: builtin
   error_url: https://prog.hu/azonosito/info/{}
   username_claimed: Sting
 - id: satsisru
@@ -5639,7 +5639,7 @@ platforms:
   url_main: https://satsis.info/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: red
 - id: sessionize
   name: sessionize
@@ -5649,7 +5649,7 @@ platforms:
   url_main: https://sessionize.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: jason-mayes
 - id: social_tchncs_de
   name: social.tchncs.de
@@ -5659,7 +5659,7 @@ platforms:
   url_main: https://social.tchncs.de/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: Milan
 - id: spletnik
   name: spletnik
@@ -5669,7 +5669,7 @@ platforms:
   url_main: https://spletnik.ru/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: svidbook
   name: svidbook
@@ -5679,7 +5679,7 @@ platforms:
   url_main: https://www.svidbook.ru/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: green
 - id: threads
   name: threads
@@ -5689,7 +5689,7 @@ platforms:
   url_main: https://www.threads.net/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - "<title>Threads • Log in</title>"
   headers:
@@ -5703,7 +5703,7 @@ platforms:
   url_main: https://www.toster.ru/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: adam
 - id: tumblr
   name: tumblr
@@ -5713,7 +5713,7 @@ platforms:
   url_main: https://www.tumblr.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: goku
 - id: uid
   name: uid
@@ -5723,7 +5723,7 @@ platforms:
   url_main: https://uid.me/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: blue
 - id: write_as
   name: write.as
@@ -5733,7 +5733,7 @@ platforms:
   url_main: https://write.as
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: pylapp
 - id: xhamster
   name: xHamster
@@ -5743,7 +5743,7 @@ platforms:
   url_main: https://xhamster.com
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   probe_url: https://xhamster.com/users/{}?old_browser=true
   nsfw: true
   username_claimed: blue
@@ -5755,7 +5755,7 @@ platforms:
   url_main: https://znanylekarz.pl
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   username_claimed: janusz-nowak
 - id: platzi
   name: Platzi
@@ -5765,7 +5765,7 @@ platforms:
   url_main: https://platzi.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   error_code:
   - 404
   method: GET
@@ -5778,7 +5778,7 @@ platforms:
   url_main: https://www.baby.ru/
   error_type:
   - message
-  source: sherlock
+  source: builtin
   error_msg:
   - Страница, которую вы искали, не найдена
   - Доступ с вашего IP-адреса временно ограничен
@@ -5791,7 +5791,7 @@ platforms:
   url_main: https://wowhead.com/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   error_code:
   - 404
   username_claimed: blue
@@ -5803,7 +5803,7 @@ platforms:
   url_main: https://addons.wago.io/
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   error_code:
   - 404
   username_claimed: blue
@@ -5815,7 +5815,7 @@ platforms:
   url_main: https://www.curseforge.com.
   error_type:
   - status_code
-  source: sherlock
+  source: builtin
   error_code:
   - 404
   username_claimed: blue
