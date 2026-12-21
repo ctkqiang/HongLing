@@ -13,6 +13,8 @@ module HongLing
       # * 官网未知时输出带搜索 dork 的 GATED_MANUAL；页面被验证码/Cloudflare/403/429 拦截时同样降级为 GATED_MANUAL。
       class Website < Base
         MAX_TEAM_PAGES = 3
+        MAX_TEAM_ATTEMPTS = 6
+        COMMON_TEAM_PATHS = %w[/about /about-us /team /our-team /leadership /people].freeze
 
         def initialize
           super(
@@ -78,14 +80,21 @@ module HongLing
           final_url = response.final_url.to_s.empty? ? homepage : response.final_url.to_s
           parsed = Services::Company.parse_website(response.body, final_url)
           profile = parsed["profile"]
-          team_links = Array(parsed["team_links"]).first(MAX_TEAM_PAGES)
+          team_candidates = discover_team_candidates(env, final_url, parsed["team_links"])
           people = []
           page_metas = {}
           blocked_pages = []
-          team_links.each do |link|
-            page_url = link["url"].to_s
-            next if page_url.empty?
+          team_pages = []
+          attempts = 0
+          team_candidates.each do |link|
+            break if team_pages.length >= MAX_TEAM_PAGES || attempts >= MAX_TEAM_ATTEMPTS
+            # 盲探常见路径时，命中第一个可用团队页即可停止，避免对同一官网发起过多请求。
+            break if link["probed"] && team_pages.any? { |page| page["probed"] }
 
+            page_url = link["url"].to_s
+            next if page_url.empty? || page_url == final_url
+
+            attempts += 1
             begin
               page_response = env.http.get(page_url, headers: Support::HTML_HEADERS, follow_redirects: true)
             rescue ScopeError, HttpError => e
@@ -96,16 +105,19 @@ module HongLing
             page_metas[page_url] = page_meta
             if (page_gate = Services::GateDetector.reason(page_response, extra_markers: ["Just a moment...", "Attention Required", "captcha"]))
               blocked_pages << { "url" => page_url, "reason" => page_gate, "http_status" => page_response.status.to_i }
-              emit.call(gated_result(
-                target, kind: "manual", title: "Company team page manual review", url: page_url, profile_url: page_url,
-                reason: page_gate, dorks: [Dorks.raw("company_team_page", "Team / leadership page", page_url)],
-                evidence: { "company" => org, "page_text" => link["text"], "http_status" => page_response.status.to_i },
-                raw_meta: page_meta, tags: %w[company website employees]
-              ))
+              unless link["probed"]
+                emit.call(gated_result(
+                  target, kind: "manual", title: "Company team page manual review", url: page_url, profile_url: page_url,
+                  reason: page_gate, dorks: [Dorks.raw("company_team_page", "Team / leadership page", page_url)],
+                  evidence: { "company" => org, "page_text" => link["text"], "http_status" => page_response.status.to_i },
+                  raw_meta: page_meta, tags: %w[company website employees]
+                ))
+              end
               next
             end
             next unless page_response.status.to_i.between?(200, 299)
 
+            team_pages << { "url" => page_url, "text" => link["text"].to_s, "probed" => link["probed"] ? true : false }.compact
             people.concat(Services::Company.people_from_website(page_response.body, page_url))
           end
           people = people.uniq { |person| person["name"].downcase }
@@ -113,8 +125,9 @@ module HongLing
           name = profile["name"].to_s.empty? ? org : profile["name"]
           host = Services::Canonicalizer.host_of(final_url).to_s
           evidence = profile.merge(
-            "company" => org, "team_pages" => team_links, "blocked_team_pages" => blocked_pages,
-            "people_found" => people.length, "source" => "Official company website (public pages)"
+            "company" => org, "team_pages" => team_pages.map { |page| page.reject { |key, _value| key == "probed" } },
+            "blocked_team_pages" => blocked_pages, "people_found" => people.length,
+            "source" => "Official company website (public pages)"
           )
           emit.call(build_result(
             target, status: "FOUND", kind: "company_info", title: name, url: final_url,
@@ -145,6 +158,37 @@ module HongLing
         end
 
         private
+
+        # 收集团队/管理层页面候选：优先使用首页链接，其次读取 sitemap.xml，仍为空时探测少量常见路径。
+        def discover_team_candidates(env, final_url, homepage_links)
+          links = Array(homepage_links).map { |entry| { "url" => entry["url"].to_s, "text" => entry["text"].to_s } }
+          return links if links.any?
+
+          sitemap_url = begin
+            URI.join(final_url, "/sitemap.xml").to_s
+          rescue URI::InvalidURIError, ArgumentError
+            nil
+          end
+          if sitemap_url
+            begin
+              sitemap_response = env.http.get(sitemap_url, headers: Support::HTML_HEADERS, follow_redirects: true)
+              if sitemap_response.status.to_i.between?(200, 299) && Services::GateDetector.reason(sitemap_response).nil?
+                links = Services::Company.sitemap_team_links(sitemap_response.body, final_url)
+              end
+            rescue ScopeError, HttpError
+              links = []
+            end
+          end
+          return links if links.any?
+
+          COMMON_TEAM_PATHS.filter_map do |path|
+            begin
+              { "url" => URI.join(final_url, path).to_s, "text" => path, "probed" => true }
+            rescue URI::InvalidURIError, ArgumentError
+              nil
+            end
+          end
+        end
 
         # 解析官网地址：域名种子直接使用；看起来像域名/URL 的机构种子直接使用；
         # 否则查询 Wikidata 的官方站点声明（P856），不凭猜测拼接域名。

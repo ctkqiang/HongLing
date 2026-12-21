@@ -120,9 +120,9 @@
             <div class="stat-meta">username · domain · company · IC …</div>
           </div>
           <div class="stat-card reveal" style="--delay:70ms">
-            <div class="stat-value"><span data-count="43">0</span></div>
+            <div class="stat-value"><span data-count="44">0</span></div>
             <div class="stat-label">内置收集器</div>
-            <div class="stat-meta">启用 OTX 时 44 个 · 含 9 个马来西亚与 6 个公司收集器</div>
+            <div class="stat-meta">启用 OTX 时 45 个 · 含 9 个马来西亚与 7 个公司收集器</div>
           </div>
           <div class="stat-card reveal" style="--delay:140ms">
             <div class="stat-value"><span data-count="492">0</span></div>
@@ -405,10 +405,10 @@
               <div class="card-icon green">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h2M14 7h2M8 11h2M14 11h2M8 15h2M14 15h2M10 21v-3h4v3"/></svg>
               </div>
-              <span class="card-tag">COMPANY · EMPLOYEES · 6 KEYLESS COLLECTORS</span>
+              <span class="card-tag">COMPANY · EMPLOYEES · 7 KEYLESS COLLECTORS</span>
             </div>
             <h3>公司与员工公开线索调查</h3>
-            <p>新增 <code class="inline-code">company</code> 分类与 <code class="inline-code">--company</code>（<code class="inline-code">--org</code> 别名）：<code class="inline-code">company_linkedin</code> 读取 LinkedIn 访客态公开公司页与页面公开展示的少量 “Employees at …” 成员；<code class="inline-code">company_github</code> 搜索 GitHub 组织并列出公开组织成员；<code class="inline-code">company_wikidata</code> 整理官网、社交账号、员工数、总部与创始人/CEO/董事；<code class="inline-code">company_gleif</code> 查询 GLEIF 全球 LEI 法人注册库；<code class="inline-code">company_website</code> 解析官网 Organization 元数据与团队页 JSON-LD 人物；<code class="inline-code">company_people_search</code> 零请求输出 LinkedIn 公司/人员搜索与搜索引擎员工 dork。全部免 API Token、不登录、不抓取私有页面。</p>
+            <p>新增 <code class="inline-code">company</code> 分类与 <code class="inline-code">--company</code>（<code class="inline-code">--org</code> 别名）：<code class="inline-code">company_linkedin</code> 读取 LinkedIn 访客态公开公司页与其 “Employees at …” 成员，自动访问成员公开档案并解析同公司推荐卡片扩充员工线索；<code class="inline-code">company_github</code> 搜索 GitHub 组织并列出最多 30 个公开组织成员；<code class="inline-code">company_wikidata</code> 整理官网、社交账号、员工数、总部、创始人/CEO/董事，并用 SPARQL 雇主声明补充知名员工/前员工；<code class="inline-code">company_gleif</code> 查询 GLEIF 全球 LEI 注册库；<code class="inline-code">company_website</code> 解析官网 Organization 元数据与团队页（JSON-LD / 微数据 / 嵌入 JSON / HTML 卡片，支持 sitemap 与常见路径探测）；<code class="inline-code">company_uk_companies_house</code> 解析英国 Companies House 登记公司的董事/秘书；<code class="inline-code">company_people_search</code> 保留零请求人工搜索兜底。全部免 API Token、不自动化登录、不抓取私有页面。</p>
             <div class="code-card">
               <div class="code-bar"><span>company scan</span></div>
               <pre><span class="p">$</span> hongling scan --company Stripe --categories company --output json,md
@@ -418,11 +418,12 @@
 <span class="c-amber">GATED_MANUAL</span>   company_people_search  manual LinkedIn / team search links</pre>
             </div>
             <div class="chip-row">
-              <span class="chip"><b>LinkedIn</b> 访客态公开页</span>
+              <span class="chip"><b>LinkedIn</b> 公开档案 + 同公司推荐</span>
               <span class="chip"><b>GitHub</b> 公开成员</span>
-              <span class="chip"><b>Wikidata</b> 高管/董事</span>
+              <span class="chip"><b>Wikidata</b> 高管 + SPARQL 雇主声明</span>
               <span class="chip"><b>GLEIF</b> LEI 注册库</span>
-              <span class="chip"><b>官网</b> 团队页 JSON-LD</span>
+              <span class="chip"><b>官网</b> 团队页多格式解析</span>
+              <span class="chip"><b>Companies House</b> 董事/秘书</span>
               <span class="chip"><b>无需 API Token</b></span>
             </div>
           </article>

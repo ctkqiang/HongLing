@@ -86,6 +86,102 @@ module CompanyFixtures
     }
   }.freeze
 
+  LINKEDIN_PROFILE_JANE = <<~HTML
+    <html><head><title>Jane Doe - Chief Executive Officer - Acme Robotics | LinkedIn</title>
+    <meta property="og:title" content="Jane Doe - Acme Robotics | LinkedIn">
+    <meta property="og:description" content="Jane leads Acme Robotics. · Experience: Acme Robotics · Education: University of Texas at Austin · Location: Austin, Texas · 500+ connections on LinkedIn.">
+    <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","name":"Jane Doe","description":"Jane leads Acme Robotics.","jobTitle":["Chief Executive Officer"],"url":"https://www.linkedin.com/in/jane-doe","sameAs":"https://www.linkedin.com/in/jane-doe","address":{"@type":"PostalAddress","addressLocality":"Austin","addressCountry":"US"},"worksFor":[{"@type":"Organization","name":"Acme Robotics","url":"https://www.linkedin.com/company/acme-robotics","location":"Austin, Texas, United States"}],"alumniOf":[{"@type":"EducationalOrganization","name":"University of Texas at Austin"}],"interactionStatistic":[{"@type":"InteractionCounter","interactionType":"https://schema.org/FollowAction","name":"Follows","userInteractionCount":2894}]}]}</script>
+    </head><body>
+    <div data-impression-id="public_profile_browsemap-1">
+      <a class="base-card__full-link" href="https://www.linkedin.com/in/john-roe"></a>
+      <h3 class="base-aside-card__title font-bold">John Roe</h3>
+      <p class="base-aside-card__subtitle">Acme Robotics</p>
+      <div class="base-aside-card__metadata"><div>2K followers</div><div>Austin, TX</div></div>
+    </div>
+    <div data-impression-id="public_profile_browsemap-2">
+      <a class="base-card__full-link" href="https://www.linkedin.com/in/sam-lee"></a>
+      <h3 class="base-aside-card__title font-bold">Sam Lee</h3>
+      <p class="base-aside-card__subtitle">Acme Robotics</p>
+      <div class="base-aside-card__metadata"><div>1K followers</div><div>Denver, CO</div></div>
+    </div>
+    <div data-impression-id="public_profile_browsemap-3">
+      <a class="base-card__full-link" href="https://www.linkedin.com/in/other-person"></a>
+      <h3 class="base-aside-card__title font-bold">Other Person</h3>
+      <p class="base-aside-card__subtitle">Other Corp</p>
+      <div class="base-aside-card__metadata"><div>500 followers</div><div>New York, NY</div></div>
+    </div>
+    </body></html>
+  HTML
+
+  LINKEDIN_PROFILE_JOHN = <<~HTML
+    <html><head><title>John Roe - Acme Robotics | LinkedIn</title>
+    <meta property="og:title" content="John Roe - Acme Robotics | LinkedIn">
+    <meta property="og:description" content="John builds robots. · Experience: Acme Robotics · Location: Austin, Texas.">
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"John Roe","description":"John builds robots.","jobTitle":["Head of Engineering"],"url":"https://www.linkedin.com/in/john-roe","worksFor":[{"@type":"Organization","name":"Acme Robotics","url":"https://www.linkedin.com/company/acme-robotics"}],"address":{"@type":"PostalAddress","addressLocality":"Austin"}}</script>
+    </head><body></body></html>
+  HTML
+
+  WIKIDATA_SPARQL = {
+    "results" => {
+      "bindings" => [
+        {
+          "person" => { "type" => "uri", "value" => "http://www.wikidata.org/entity/Q7031568" },
+          "personLabel" => { "value" => "Niels Provos" },
+          "positionLabel" => { "value" => "software engineer" }
+        },
+        {
+          "person" => { "type" => "uri", "value" => "http://www.wikidata.org/entity/Q200" },
+          "personLabel" => { "value" => "Jane Doe" }
+        },
+        {
+          "person" => { "type" => "uri", "value" => "http://www.wikidata.org/entity/Q300" },
+          "personLabel" => { "value" => "Susan Fowler" },
+          "positionLabel" => { "value" => "Q1234" }
+        }
+      ]
+    }
+  }.freeze
+
+  CH_SEARCH_HTML = <<~HTML
+    <html><body><ul id="results" class="results-list">
+      <li class="type-company">
+        <h3><a class="govuk-link" href="/company/10404443" title="View company">STRIPE LIMITED</a></h3>
+        <p class="meta crumbtrail"> 10404443 - Incorporated on 30 September 2016 </p>
+        <p>Park House, 10 Penn Road, Beaconsfield, England, HP9 2LH</p>
+      </li>
+      <li class="type-company">
+        <h3><a class="govuk-link" href="/company/00000001" title="View company">OTHER CORP</a></h3>
+        <p class="meta crumbtrail"> 00000001 - Incorporated on 1 January 2000 </p>
+        <p>1 Other Street, London</p>
+      </li>
+      <li class="type-company">
+        <h3><a class="govuk-link" href="/company/09733676" title="View company">STRIPE LTD</a></h3>
+        <p class="meta crumbtrail"> 09733676 - Incorporated on 30 September 2015 </p>
+        <p>9th Floor, 107 Cheapside, London, EC2V 6DN</p>
+      </li>
+    </ul></body></html>
+  HTML
+
+  CH_OFFICERS_HTML = <<~HTML
+    <html><body>
+    <div class="appointments-list">
+      <div class="appointment-1">
+        <h2 class="heading-medium"><span id="officer-name-1"><a class="govuk-link" href="/officers/gYmNE5/appointments">COZENS, David</a></span></h2>
+        <dl><dt>Role</dt><dd id="officer-role-1" class="data">Director</dd></dl>
+        <dl><dt>Appointed on</dt><dd id="officer-appointed-on-1" class="data">14 August 2015</dd></dl>
+        <dl><dt>Nationality</dt><dd id="officer-nationality-1" class="data">British</dd></dl>
+        <dl><dt>Occupation</dt><dd id="officer-occupation-1" class="data">Director</dd></dl>
+        <dl><dt>Place of residence</dt><dd id="officer-country-of-residence-1" class="data">United Kingdom</dd></dl>
+      </div>
+      <div class="appointment-2">
+        <h2 class="heading-medium"><span id="officer-name-2"><a class="govuk-link" href="/officers/abc123/appointments">DOE, Jane</a></span></h2>
+        <dl><dt>Role</dt><dd id="officer-role-2" class="data">Secretary</dd></dl>
+        <dl><dt>Appointed on</dt><dd id="officer-appointed-on-2" class="data">1 January 2020</dd></dl>
+      </div>
+    </div>
+    </body></html>
+  HTML
+
   GLEIF_RECORDS = {
     "data" => [
       {
@@ -150,6 +246,18 @@ end
 
 class CompanyServicesTest < Minitest::Test
   include CompanyFixtures
+
+  def test_registry_exposes_company_collectors_under_company_category
+    registry = HongLing::Collectors::Registry.build_default
+    names = registry.for_category("company").map(&:name)
+    assert_equal %w[
+      company_linkedin company_github company_wikidata company_gleif
+      company_website company_uk_companies_house company_people_search
+    ], names
+    assert_includes HongLing::Collectors::CATEGORIES, "company"
+    assert registry.for_category("company").all? { |collector| collector.inputs.include?(:org) }
+    assert_equal %i[org domain], registry.find("company_website").inputs
+  end
 
   def test_linkedin_slug_candidates_and_input_url
     assert_equal ["grab-holdings-inc", "grab"], HongLing::Services::Company.linkedin_slug_candidates("Grab Holdings Inc.")
@@ -243,8 +351,11 @@ class CompanyLinkedInCollectorTest < Minitest::Test
 
   def test_successful_guest_page_returns_company_and_public_employee_leads
     http = FakeHttp.new do |_m, url, _b|
-      assert_equal "https://www.linkedin.com/company/acme-robotics", url
-      html_response(LINKEDIN_HTML, url: url)
+      if url == "https://www.linkedin.com/company/acme-robotics"
+        html_response(LINKEDIN_HTML, url: url)
+      else
+        html_response("<html>404</html>", status: 404, url: url)
+      end
     end
     results = result_from(HongLing::Collectors::Company::LinkedIn.new, { type: :org, value: "Acme Robotics" }, http: http)
     company = results.find { |result| result.kind == "company_info" }
@@ -261,7 +372,45 @@ class CompanyLinkedInCollectorTest < Minitest::Test
     assert_equal %w[Jane\ Doe John\ Roe], employees.map(&:title)
     assert_equal "https://www.linkedin.com/in/jane-doe", employees.first.profile_url
     assert_equal "linkedin", employees.first.platform
-    assert_includes employees.first.evidence["note"], "not a complete employee roster"
+    assert_includes employees.first.evidence["note"], "public profile enrichment was unavailable"
+  end
+
+  def test_public_profile_enrichment_and_same_company_recommendations
+    requests = []
+    http = FakeHttp.new do |_m, url, _b|
+      requests << url
+      case url
+      when "https://www.linkedin.com/company/acme-robotics" then html_response(LINKEDIN_HTML, url: url)
+      when "https://www.linkedin.com/in/jane-doe" then html_response(LINKEDIN_PROFILE_JANE, url: url)
+      when "https://www.linkedin.com/in/john-roe" then html_response(LINKEDIN_PROFILE_JOHN, url: url)
+      else html_response("<html>404</html>", status: 404, url: url)
+      end
+    end
+    results = result_from(HongLing::Collectors::Company::LinkedIn.new, { type: :org, value: "Acme Robotics" }, http: http)
+    company = results.find { |result| result.kind == "company_info" }
+    assert_equal 2, company.evidence["public_employee_sample_count"]
+    assert_equal 3, company.evidence["public_employee_leads_found"]
+
+    employees = results.select { |result| result.kind == "employee_lead" }
+    assert_equal %w[Jane\ Doe John\ Roe Sam\ Lee], employees.map(&:title)
+    jane = employees.find { |result| result.title == "Jane Doe" }
+    assert_equal true, jane.evidence["profile_verified_affiliation"]
+    assert_equal ["Acme Robotics"], jane.evidence["current_companies"]
+    assert_equal "Chief Executive Officer", jane.evidence["job_title"]
+    assert_equal "Austin, US", jane.evidence["location"]
+    assert_equal 2894, jane.evidence["followers"]
+    assert_equal "500+", jane.evidence["connections"]
+    assert_equal ["University of Texas at Austin"], jane.evidence["education"]
+    assert_equal 0.82, jane.confidence
+
+    sam = employees.find { |result| result.title == "Sam Lee" }
+    assert_equal "https://www.linkedin.com/in/sam-lee", sam.profile_url
+    assert_equal "Acme Robotics", sam.evidence["declared_company"]
+    assert_equal "Denver, CO", sam.evidence["location"]
+    assert_equal "LinkedIn public profile recommendations", sam.evidence["source"]
+    assert_equal 0.68, sam.confidence
+    refute_includes requests, "https://www.linkedin.com/in/other-person"
+    refute_includes results.map(&:title), "Other Person"
   end
 
   def test_slug_candidates_fall_back_after_404
@@ -275,7 +424,7 @@ class CompanyLinkedInCollectorTest < Minitest::Test
       end
     end
     results = result_from(HongLing::Collectors::Company::LinkedIn.new, { type: :org, value: "Grab Holdings" }, http: http)
-    assert_equal ["https://www.linkedin.com/company/grab-holdings", "https://www.linkedin.com/company/grab"], requests
+    assert_equal ["https://www.linkedin.com/company/grab-holdings", "https://www.linkedin.com/company/grab"], requests.first(2)
     company = results.find { |result| result.kind == "company_info" }
     assert_equal "FOUND", company.status
     assert_includes company.title, "Grab"
@@ -386,6 +535,7 @@ class CompanyWikidataCollectorTest < Minitest::Test
       when /action=wbsearchentities/ then json_response(WIKIDATA_SEARCH, url: url)
       when /action=wbgetentities&ids=Q12345/ then json_response(WIKIDATA_ENTITY, url: url)
       when /action=wbgetentities&ids=Q4830453/ then json_response(WIKIDATA_LABELS, url: url)
+      when %r{query\.wikidata\.org/sparql} then json_response(WIKIDATA_SPARQL, url: url)
       else json_response({}, status: 404, url: url)
       end
     end
@@ -398,9 +548,13 @@ class CompanyWikidataCollectorTest < Minitest::Test
     assert_equal "acme-robotics", company.evidence["linkedin_company_id"]
 
     people = results.select { |result| result.kind == "employee_lead" }
-    assert_equal %w[Jane\ Doe John\ Roe], people.map(&:title)
-    assert_equal %w[founder chief\ executive\ officer], people.map { |result| result.evidence["role"] }
+    assert_equal ["Jane Doe", "John Roe", "Niels Provos", "Susan Fowler"], people.map(&:title)
+    assert_equal ["founder", "chief executive officer", "software engineer", "employee / former employee (Wikidata employer statement)"],
+                 people.map { |result| result.evidence["role"] }
     assert_equal "https://www.wikidata.org/wiki/Q200", people.first.profile_url
+    niels = people.find { |result| result.title == "Niels Provos" }
+    assert_equal "Wikidata SPARQL employer statement (P108)", niels.evidence["source"]
+    assert_equal "https://www.wikidata.org/wiki/Q7031568", niels.profile_url
   end
 
   def test_wikidata_human_match_is_not_reported_as_company
@@ -571,6 +725,186 @@ class CompanyWebsiteCollectorTest < Minitest::Test
     gated = result_from(HongLing::Collectors::Company::Website.new, { type: :domain, value: "acme.example" }, http: http).first
     assert_equal "GATED_MANUAL", gated.status
     assert_equal "forbidden_or_bot_challenge", gated.evidence["gate_reason"]
+  end
+end
+
+class CompanyWebsiteTeamExtractionTest < Minitest::Test
+  def html_response(body, status: 200, url: "https://example.test/")
+    http_response(status: status, body: body, url: url, headers: { "content-type" => "text/html; charset=utf-8" })
+  end
+
+  def test_html_team_cards_extract_people_without_json_ld
+    home = <<~HTML
+      <html><head><title>Teamly</title>
+      <script type="application/ld+json">{"@type":"Organization","name":"Teamly","url":"https://teamly.example"}</script>
+      </head><body><a href="/about">About us</a></body></html>
+    HTML
+    about = <<~HTML
+      <html><head><title>Our Team | Teamly</title></head><body>
+      <section class="team-grid">
+        <div class="team-member card"><h3>Jane Doe</h3><p>Chief Executive Officer</p><a href="mailto:jane@teamly.example">Email</a></div>
+        <div class="team-member card"><h3>John Roe</h3><p>Head of Engineering</p><a href="https://www.linkedin.com/in/john-roe">LinkedIn</a></div>
+      </section>
+      <footer><h3>Privacy Policy</h3><p>Contact</p></footer>
+      </body></html>
+    HTML
+    http = FakeHttp.new do |_m, url, _b|
+      case url
+      when %r{\Ahttps://teamly\.example/about\z} then html_response(about, url: url)
+      when %r{\Ahttps://teamly\.example/?\z} then html_response(home, url: url)
+      else html_response("<html>404</html>", status: 404, url: url)
+      end
+    end
+    results = result_from(HongLing::Collectors::Company::Website.new, { type: :domain, value: "teamly.example" }, http: http)
+    people = results.select { |result| result.kind == "employee_lead" }
+    assert_equal %w[Jane\ Doe John\ Roe], people.map(&:title)
+    jane = people.first
+    assert_equal "Chief Executive Officer", jane.evidence["job_title"]
+    assert_equal "jane@teamly.example", jane.evidence["email"]
+    assert_equal "html_team_card", jane.evidence["extraction"]
+    john = people.last
+    assert_equal "Head of Engineering", john.evidence["job_title"]
+    assert_equal "https://www.linkedin.com/in/john-roe", john.profile_url
+    refute_includes people.map(&:title), "Privacy Policy"
+  end
+
+  def test_sitemap_and_embedded_next_data_people
+    home = <<~HTML
+      <html><head><title>Nextly</title>
+      <script type="application/ld+json">{"@type":"Organization","name":"Nextly","url":"https://nextly.example"}</script>
+      </head><body><p>Welcome</p></body></html>
+    HTML
+    sitemap = <<~XML
+      <?xml version="1.0" encoding="UTF-8"?>
+      <urlset><url><loc>https://nextly.example/</loc></url><url><loc>https://nextly.example/leadership</loc></url><url><loc>https://nextly.example/privacy</loc></url></urlset>
+    XML
+    leadership = <<~HTML
+      <html><head><title>Leadership | Nextly</title></head><body>
+      <script id="__NEXT_DATA__" type="application/json">{"props":{"pageProps":{"leadership":{"members":[{"name":"Sam Lee","title":"VP Engineering","email":"sam@nextly.example"}]}}}}</script>
+      </body></html>
+    HTML
+    requests = []
+    http = FakeHttp.new do |_m, url, _b|
+      requests << url
+      case url
+      when %r{\Ahttps://nextly\.example/sitemap\.xml\z} then http_response(status: 200, body: sitemap, url: url, headers: { "content-type" => "application/xml" })
+      when %r{\Ahttps://nextly\.example/leadership\z} then html_response(leadership, url: url)
+      when %r{\Ahttps://nextly\.example/?\z} then html_response(home, url: url)
+      else html_response("<html>404</html>", status: 404, url: url)
+      end
+    end
+    results = result_from(HongLing::Collectors::Company::Website.new, { type: :domain, value: "nextly.example" }, http: http)
+    assert_includes requests, "https://nextly.example/sitemap.xml"
+    person = results.find { |result| result.kind == "employee_lead" }
+    assert_equal "Sam Lee", person.title
+    assert_equal "VP Engineering", person.evidence["job_title"]
+    assert_equal "embedded_json", person.evidence["extraction"]
+    assert_equal "sam@nextly.example", person.evidence["email"]
+    assert_includes requests, "https://nextly.example/leadership"
+  end
+
+  def test_common_team_path_probe_when_no_links_or_sitemap
+    home = <<~HTML
+      <html><head><title>Probe Co</title></head><body><p>Hello</p></body></html>
+    HTML
+    about = <<~HTML
+      <html><head><title>About Probe Co</title></head><body>
+      <div class="team-member"><h3>Alex Kim</h3><p>Founder</p></div>
+      </body></html>
+    HTML
+    requests = []
+    http = FakeHttp.new do |_m, url, _b|
+      requests << url
+      case url
+      when %r{\Ahttps://probe\.example/about\z} then html_response(about, url: url)
+      when %r{\Ahttps://probe\.example/?\z} then html_response(home, url: url)
+      else html_response("<html>404</html>", status: 404, url: url)
+      end
+    end
+    results = result_from(HongLing::Collectors::Company::Website.new, { type: :domain, value: "probe.example" }, http: http)
+    assert_includes requests, "https://probe.example/sitemap.xml"
+    assert_includes requests, "https://probe.example/about"
+    person = results.find { |result| result.kind == "employee_lead" }
+    assert_equal "Alex Kim", person.title
+    assert_equal "Founder", person.evidence["job_title"]
+    assert_equal 0, requests.count { |url| url.match?(%r{\Ahttps://probe\.example/(?:about-us|team|our-team|leadership|people)\z}) }
+    assert_equal 3, requests.length
+  end
+end
+
+class CompanyUkCompaniesHouseCollectorTest < Minitest::Test
+  include CompanyFixtures
+
+  def html_response(body, status: 200, url: "https://example.test/")
+    http_response(status: status, body: body, url: url, headers: { "content-type" => "text/html; charset=utf-8" })
+  end
+
+  def test_company_search_and_public_officers
+    requests = []
+    http = FakeHttp.new do |_m, url, _b|
+      requests << url
+      if url.include?("/search/companies?q=")
+        html_response(CH_SEARCH_HTML, url: url)
+      elsif url.end_with?("/officers")
+        html_response(CH_OFFICERS_HTML, url: url)
+      else
+        html_response("<html>404</html>", status: 404, url: url)
+      end
+    end
+    results = result_from(HongLing::Collectors::Company::UkCompaniesHouse.new, { type: :org, value: "Stripe" }, http: http)
+    companies = results.select { |result| result.kind == "company_record" }
+    assert_equal ["STRIPE LTD", "STRIPE LIMITED"], companies.map(&:title)
+    assert_equal "09733676", companies.first.evidence["company_number"]
+    assert_equal "30 September 2015", companies.first.evidence["incorporated_on"]
+    assert_equal "9th Floor, 107 Cheapside, London, EC2V 6DN", companies.first.evidence["address"]
+    assert_equal "companies_house", companies.first.platform
+
+    officers = results.select { |result| result.kind == "employee_lead" }
+    assert_equal 4, officers.length
+    assert_equal %w[COZENS,\ David DOE,\ Jane COZENS,\ David DOE,\ Jane], officers.map(&:title)
+    david = officers.first
+    assert_equal "Director", david.evidence["role"]
+    assert_equal "14 August 2015", david.evidence["appointed_on"]
+    assert_equal "British", david.evidence["nationality"]
+    assert_equal "United Kingdom", david.evidence["residence"]
+    assert_equal "https://find-and-update.company-information.service.gov.uk/officers/gYmNE5/appointments", david.profile_url
+    assert_equal 3, requests.length
+    refute_includes results.map(&:title), "OTHER CORP"
+  end
+
+  def test_non_matching_name_and_search_gate
+    no_match_http = FakeHttp.new do |_m, url, _b|
+      assert_includes url, "/search/companies?q=blaalballb"
+      html_response(CH_SEARCH_HTML, url: url)
+    end
+    missing = result_from(HongLing::Collectors::Company::UkCompaniesHouse.new, { type: :org, value: "blaalballb" }, http: no_match_http)
+    assert_equal 1, missing.length
+    assert_equal "NOT_FOUND", missing.first.status
+    assert_equal "company_record", missing.first.kind
+
+    gated_http = FakeHttp.new { |_m, url, _b| html_response("slow down", status: 429, url: url) }
+    gated = result_from(HongLing::Collectors::Company::UkCompaniesHouse.new, { type: :org, value: "Stripe" }, http: gated_http).first
+    assert_equal "GATED_MANUAL", gated.status
+    assert_equal "rate_limited", gated.evidence["gate_reason"]
+    assert gated.dorks.any? { |dork| dork["url"].include?("search/companies?q=Stripe") }
+  end
+
+  def test_officers_gate_keeps_company_record_and_emits_manual_review
+    http = FakeHttp.new do |_m, url, _b|
+      if url.include?("/search/companies?q=")
+        html_response(CH_SEARCH_HTML, url: url)
+      elsif url.end_with?("/officers")
+        html_response("<html><title>Just a moment...</title></html>", status: 403, url: url)
+      else
+        html_response("<html>404</html>", status: 404, url: url)
+      end
+    end
+    results = result_from(HongLing::Collectors::Company::UkCompaniesHouse.new, { type: :org, value: "Stripe" }, http: http)
+    assert_equal 2, results.count { |result| result.kind == "company_record" && result.found? }
+    gated = results.select(&:gated?)
+    assert_equal 2, gated.length
+    assert gated.all? { |result| result.evidence["gate_reason"] == "forbidden_or_bot_challenge" }
+    assert_empty results.select { |result| result.kind == "employee_lead" }
   end
 end
 

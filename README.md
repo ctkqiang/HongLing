@@ -78,7 +78,7 @@
 - **统一平台清单 `data/platforms.yaml`**：全部 492 个平台条目都在同一个 YAML 中 —— 482 个全球规则（481 个公开档案站点规则 + 声明为 `manual_gated` 的 Facebook）、10 个中国平台处理器，以及任意用户自定义平台。每个条目的 `url` / `url_main` / `probe_url` / `search_url`、`dorks`、`error_type`、门禁/不存在/资料标记、显示名与说明都可直接在 YAML 调整；在 `~/.config/hongling/platforms.yaml` 写同 `id` 条目即按字段深度合并覆盖，写新 `id` 即追加，`enabled: false` 可停用，无需改 Ruby 代码。`--platforms-file` / `config.yaml` 的 `platforms_file` 可指定其他清单。
 - **平台规则字段兼容**：全球规则保留通用声明式字段与判定语义，支持 `status_code`、`message`、`response_url`、POST JSON 请求体、`regexCheck`、`isNSFW`、`{?}` 分隔符与 `{username}` 占位符；`manual_gated: true` 的站点（如 Facebook）不发起探测，直接生成带站内搜索链接与 dorks 的 `GATED_MANUAL`。
 - **马来西亚公开记录（`malaysia` 分类）**：新增 `--ic` 种子与 9 个收集器——`my_mykad` 与 `my_ssm` 纯离线解析 MyKad 出生日期/州属/性别与 12 位 SSM 注册号实体类型；`my_semak_mule` 通过用户自备的 `SEMAKMULE_API_KEY` 查询 PDRM Semak Mule（未配置时 `GATED_MANUAL`）；`my_sspi`、`my_sprm`、`my_wanted`、`my_ecourt`、`my_company`、`my_bnm` 查询公开页面或公开接口。遇到登录墙、验证码、Cloudflare 挑战、404 改版或无法解析页面时统一降级为 `GATED_MANUAL`；不内置任何密钥、不绕过访问控制。
-- **公司与员工调查（`company` 分类）**：新增 `--company`（`--org` 的别名）与 6 个免 Token 收集器——`company_linkedin` 解析 LinkedIn 访客态公开公司页（公司简介、官网、员工数、行业、总部）与页面公开展示的少量 “Employees at …” 成员；`company_github` 搜索 GitHub 组织并读取公开组织成员；`company_wikidata` 整理官网、社交账号、员工数、总部、创始人/CEO/董事等公开声明；`company_gleif` 查询 GLEIF 全球 LEI 法人注册库；`company_website` 解析公司官网 Organization 元数据与团队/管理层 JSON-LD 人物（公司名可通过 Wikidata 官网声明解析官网）；`company_people_search` 零请求输出 LinkedIn 公司/人员搜索、搜索引擎 LinkedIn 员工 dork、GitHub 用户搜索与团队页搜索。全部来源均为免密钥公开页面或公开接口；LinkedIn 完整员工名册需要登录，工具不会自动化登录或抓取，只把公开样本与人工搜索链接交给调查员。
+- **公司与员工调查（`company` 分类）**：新增 `--company`（`--org` 的别名）与 7 个免 Token 收集器——`company_linkedin` 解析 LinkedIn 访客态公开公司页（公司简介、官网、员工数、行业、总部）与页面公开展示的 “Employees at …” 成员，并自动读取这些成员的公开个人档案（当前公司、地点、职位、关注者、教育）及其同公司推荐卡片，自动扩充员工线索；`company_github` 搜索 GitHub 组织并读取最多 30 个公开组织成员；`company_wikidata` 整理官网、社交账号、员工数、总部、创始人/CEO/董事等声明，并通过 Wikidata SPARQL 雇主声明（P108）补充知名员工/前员工线索，同时过滤同名人物；`company_gleif` 查询 GLEIF 全球 LEI 法人注册库；`company_website` 解析公司官网 Organization 元数据、团队/管理层页面的 JSON-LD、微数据、Next.js 嵌入式 JSON 与 HTML 团队卡片人物，并在首页无链接时读取 sitemap.xml 或探测少量常见团队路径；`company_uk_companies_house` 查询英国 Companies House 公开登记册并解析匹配公司的董事/秘书（角色、任命日期、国籍、职业与居住地）；`company_people_search` 保留零请求的人工搜索 dork 作为兜底。全部来源均为免密钥公开页面或公开接口，不要求任何 API Token、不自动化登录；LinkedIn 完整 People 标签页仍需人工登录查看，工具只使用访客态公开页面与公开推荐卡片。
 - **声明式扩展**：把 YAML/JSON 放进收集器目录即可新增公开 API 收集器，无需改 Ruby 代码或重新安装。
 - **双语且记住选择**：首次交互运行询问中文或 English 并写入 `config.yaml`，之后 CLI、TUI、终端报告与 Markdown 简报都沿用该语言；TUI 设置页可即时切换。
 - **全尺寸自适应 TUI**：完整双栏 → 单栏紧凑 → 极简信息帧三级自适应布局；5 套可即时切换并持久化的配色主题；六边形关联图谱、最近动态详情、实时进度、已确认结果筛选、`/` 实时搜索、`s` 排序、`e` 导出、离线/受阻提示、随内容自适应的快捷键帮助与全键盘操作。
@@ -428,7 +428,7 @@ hongling graph <run_id> --format dot | dot -Tsvg > graph.svg
 
 ## 数据源与收集器
 
-### 一级分类与内置收集器（43 个，OTX 可选时 44 个）
+### 一级分类与内置收集器（44 个，OTX 可选时 45 个）
 
 | 分类 | 收集器 | 来源与说明 |
 | --- | --- | --- |
@@ -460,16 +460,17 @@ hongling graph <run_id> --format dot | dot -Tsvg > graph.svg
 | `malaysia` | `my_ecourt` | 马来西亚 E-Judgment 公开法庭案件检索（按 `--org` 姓名或机构名）；响应结构不匹配时 `GATED_MANUAL` |
 | `malaysia` | `my_company` | 马来西亚公开商业目录按机构名检索；页面未服务端渲染或改版时 `GATED_MANUAL` |
 | `malaysia` | `my_bnm` | 马来西亚国家银行金融消费者警示名单查询；Cloudflare 挑战或表格缺失时 `GATED_MANUAL` |
-| `company` | `company_linkedin` | LinkedIn 访客态公开公司页：JSON-LD 公司档案（简介、官网、员工数、行业、规模、成立年份、总部）与页面公开展示的少量 “Employees at …” 成员；404/authwall/429/999 降级为 `GATED_MANUAL` 并给出人工搜索 dork |
-| `company` | `company_github` | 免密钥 GitHub 公开接口：按公司名搜索组织、读取组织档案与公开组织成员（工程师/维护者线索）；限流时 `GATED_MANUAL`（可选 `GITHUB_TOKEN` 仅提高配额） |
-| `company` | `company_wikidata` | Wikidata 公开实体：官网、LinkedIn/GitHub/X 账号、员工数、成立时间、总部、行业、母公司/子公司与创始人/CEO/董事线索；同名人物不会被误报为公司 |
+| `company` | `company_linkedin` | LinkedIn 访客态公开公司页：JSON-LD 公司档案（简介、官网、员工数、行业、规模、成立年份、总部）与 “Employees at …” 成员；自动读取成员公开档案（当前公司、地点、职位、关注者、教育）及同公司推荐卡片，自动扩充员工线索；404/authwall/429/999 降级为 `GATED_MANUAL` |
+| `company` | `company_github` | 免密钥 GitHub 公开接口：按公司名搜索组织、读取组织档案与最多 30 个公开组织成员（工程师/维护者线索）；限流时 `GATED_MANUAL`（可选 `GITHUB_TOKEN` 仅提高配额） |
+| `company` | `company_wikidata` | Wikidata 公开实体：官网、LinkedIn/GitHub/X 账号、员工数、成立时间、总部、行业、母公司/子公司与创始人/CEO/董事线索，并通过 SPARQL 雇主声明（P108）补充知名员工/前员工线索；同名人物不会被误报为公司 |
 | `company` | `company_gleif` | GLEIF 全球 LEI 法人标识注册库：法定名称、司法辖区、注册号、登记状态与地址；按公司名词元过滤无关全文命中 |
-| `company` | `company_website` | 公司官网（`--domain`、域名型 `--org` 或经 Wikidata 官网声明解析）：Organization 元数据、公开邮箱/电话/地址、同站团队/管理层页面与 JSON-LD `Person` 人物；官网未知或页面受阻时 `GATED_MANUAL` |
-| `company` | `company_people_search` | 零请求的人工员工/团队搜索入口：LinkedIn 公司搜索、人员搜索、Google/Bing/DuckDuckGo 的 `site:linkedin.com/in` 员工 dork、公司团队页搜索与 GitHub 用户搜索 |
+| `company` | `company_website` | 公司官网（`--domain`、域名型 `--org` 或经 Wikidata 官网声明解析）：Organization 元数据、公开邮箱/电话/地址、团队/管理层页面（首页链接、sitemap.xml 或常见路径探测）中的 JSON-LD、微数据、嵌入 JSON 与 HTML 团队卡片人物；官网未知或页面受阻时 `GATED_MANUAL` |
+| `company` | `company_uk_companies_house` | 英国 Companies House 公开登记册：按公司名搜索并排序匹配公司，读取 officers 页面解析董事/秘书姓名、角色、任命/辞任日期、国籍、职业与居住地；页面受阻时 `GATED_MANUAL` |
+| `company` | `company_people_search` | 零请求的人工员工/团队搜索入口（兜底）：LinkedIn 公司搜索、人员搜索、Google/Bing/DuckDuckGo 的 `site:linkedin.com/in` 员工 dork、公司团队页搜索与 GitHub 用户搜索 |
 
 **马来西亚公开记录规则**：`--ic` / MCP `ic` / TUI 的“IC”字段必须为 12 位数字（可含连字符）；`my_mykad` 与 `my_ssm` 全程离线，其余收集器只访问公开页面或公开接口。Semak Mule 官方接口需要密钥，未设置 `SEMAKMULE_API_KEY` 时不发起请求并给出人工入口；所有公开页面遇到验证码、Cloudflare、403/429、404 改版或无法解析的结构时统一返回 `GATED_MANUAL`，绝不尝试绕过。行业目录、BNM 名单与法庭检索的命中结果仍需人工在官方来源复核。
 
-**公司调查规则**：`--company NAME` 是 `--org` 的别名；也可用 `--org`、TUI 的“公司/机构”字段或 MCP 的 `company` / `org` 参数，配合 `--categories company` 运行。全部 6 个收集器都只访问免密钥公开页面或公开接口，不需要任何 API Token。LinkedIn 只读取访客态公开公司页与页面公开展示的少量成员（不是完整员工名册；完整 People 标签页需登录，本工具不自动化登录）；GitHub 组织成员是用户主动公开的成员；公司官网人物来自公开页面的 JSON-LD。所有 `employee_lead` 都属于“公开员工线索”而非完整员工名单，图谱以 `RELATED_TO(public_employee_lead)` 连接到种子 Org，需要人工核验。
+**公司调查规则**：`--company NAME` 是 `--org` 的别名；也可用 `--org`、TUI 的“公司/机构”字段或 MCP 的 `company` / `org` 参数，配合 `--categories company` 运行。全部 7 个收集器都只访问免密钥公开页面或公开接口，不需要任何 API Token。LinkedIn 自动读取访客态公司页成员、成员公开档案及同公司推荐卡片（不是完整员工名册；完整 People 标签页需登录，本工具不自动化登录）；GitHub 组织成员是用户主动公开的成员；Wikidata P108 雇主声明可能包含前员工；公司官网人物来自公开团队页面的 JSON-LD/微数据/嵌入 JSON/HTML 卡片；Companies House 只列出法定董事/秘书。所有 `employee_lead` 都属于“公开员工线索”而非完整员工名单，图谱以 `RELATED_TO(public_employee_lead)` 连接到种子 Org，需要人工核验当前职位。
 
 **电话号码规则**：`--phone` / MCP `phone` / TUI/行式向导的“电话号码”字段都会先经 `Services::PhoneNumber.normalize` 校验并写入 E.164。中国大陆手机号识别中国移动、中国联通、中国电信、中国广电与虚拟运营商号段；座机识别北京（010）、上海（021）、广州（020）、深圳（0755）等 40 个主要城市区号；国际号码按 205 个主区号识别国家/地区与 ISO2。未知区号、长度不符或含多余字符的输入会直接作为种子校验错误拒绝（CLI 退出码 2）；离线元数据不包含机主姓名或实名信息。
 
@@ -802,7 +803,7 @@ Claude Desktop / Cursor 配置示例（完整文件见 [`mcp/config/`](mcp/confi
 
 ```bash
 bundle install
-bundle exec rake test          # 全部离线 Minitest：241 个用例、4,518 个断言
+bundle exec rake test          # 全部离线 Minitest：249 个用例、4,596 个断言
 make hooks                     # 启用仓库内置 Git hooks（pre-commit 语法/YAML/空白检查、pre-push 离线测试）
 make test-file FILE=test/tui_test.rb
 make lint                      # 对 lib/exe/tools/test 全部 Ruby 文件执行 ruby -c
@@ -813,7 +814,7 @@ bundle exec ruby -Ilib exe/hongling --lang en --no-color doctor
 
 仓库内置 `.githooks/`：`make hooks`（`make setup` 会自动调用）通过 `core.hooksPath=.githooks` 启用两个本地钩子——`pre-commit` 检查暂存区空白/冲突标记、暂存 Ruby 文件语法与暂存 YAML 解析；`pre-push` 运行完整离线测试套件并检查全部已跟踪 Ruby 文件语法。紧急情况下可用 `HONGLING_SKIP_HOOKS=1 git commit/push` 临时跳过；CI 默认不依赖本地 hooks。
 
-测试覆盖：规范化/种子（含中国大陆与国际电话号码、马来西亚 MyKad IC）/配置/语言键一致性、电话号码离线解析与收集器、最近 5 条公开动态抓取与展示、TUI 多尺寸自适应布局与配色主题切换、SQLite 存储与生命周期、HTTP 客户端（本地 WEBrick 服务器验证重定向、重试、Retry-After、超时、截断、缓存、离线/过期、取消）、统一平台清单 `platforms.yaml` 的加载/深度合并/校验与用户覆盖、Facebook `manual_gated`、`GenericPlatform` 三种策略、声明式平台规则加载与三种判定、WAF 门禁、`{?}` 展开、声明式收集器、10 个中国平台状态机、OSINT Framework 目录、Malaysia 离线 MyKad/SSM 与公开记录收集器（含 `--ic` CLI 端到端）、公司调查服务解析与 6 个公司收集器（LinkedIn 访客态公司页、GitHub 公开成员、Wikidata、GLEIF、官网团队页、人工搜索 dork 与图谱员工线索边）、`--company` CLI 与 MCP `company` 离线扫描、MCP `ic` 离线扫描、RDAP/DNS/CT/HostSearch/OTX/Wayback/GitHub/GitLab/Gitee/包注册表/邮件 DNS/邮箱格式/HIBP/Gravatar、IP/ASN 情报与托管分类、图谱关联、差异对比、真实流水线（含两轮升级/降级差异与子域名解析到 IP 的链路）、JSON/CSV/Markdown/终端报告、全部 CLI 子命令（包括从预填 SQLite 缓存离线完成端到端扫描并导出报告）、TUI 帧几何与全部页面交互（含结果实时搜索、排序、导出与完整快捷键帮助）；MCP 服务器另有独立测试文件 `test/mcp_test.rb`，覆盖协议握手、工具/资源/提示词、预填缓存的离线端到端扫描与独立 `mcp/server.rb` 子进程。TUI 另外在伪终端中做过真实按键冒烟测试。
+测试覆盖：规范化/种子（含中国大陆与国际电话号码、马来西亚 MyKad IC）/配置/语言键一致性、电话号码离线解析与收集器、最近 5 条公开动态抓取与展示、TUI 多尺寸自适应布局与配色主题切换、SQLite 存储与生命周期、HTTP 客户端（本地 WEBrick 服务器验证重定向、重试、Retry-After、超时、截断、缓存、离线/过期、取消）、统一平台清单 `platforms.yaml` 的加载/深度合并/校验与用户覆盖、Facebook `manual_gated`、`GenericPlatform` 三种策略、声明式平台规则加载与三种判定、WAF 门禁、`{?}` 展开、声明式收集器、10 个中国平台状态机、OSINT Framework 目录、Malaysia 离线 MyKad/SSM 与公开记录收集器（含 `--ic` CLI 端到端）、公司调查服务解析与 7 个公司收集器（LinkedIn 访客态公司页/公开档案/同公司推荐、GitHub 公开成员、Wikidata 实体与 SPARQL 雇主声明、GLEIF、官网 JSON-LD/微数据/嵌入 JSON/HTML 团队卡片与 sitemap/常见路径探测、UK Companies House 董事/秘书、人工搜索 dork 与图谱员工线索边）、`--company` CLI 与 MCP `company` 离线扫描、MCP `ic` 离线扫描、RDAP/DNS/CT/HostSearch/OTX/Wayback/GitHub/GitLab/Gitee/包注册表/邮件 DNS/邮箱格式/HIBP/Gravatar、IP/ASN 情报与托管分类、图谱关联、差异对比、真实流水线（含两轮升级/降级差异与子域名解析到 IP 的链路）、JSON/CSV/Markdown/终端报告、全部 CLI 子命令（包括从预填 SQLite 缓存离线完成端到端扫描并导出报告）、TUI 帧几何与全部页面交互（含结果实时搜索、排序、导出与完整快捷键帮助）；MCP 服务器另有独立测试文件 `test/mcp_test.rb`，覆盖协议握手、工具/资源/提示词、预填缓存的离线端到端扫描与独立 `mcp/server.rb` 子进程。TUI 另外在伪终端中做过真实按键冒烟测试。
 
 ---
 

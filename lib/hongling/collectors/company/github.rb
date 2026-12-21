@@ -12,7 +12,7 @@ module HongLing
       # * 读取 /orgs/{login}/public_members 的公开成员，作为工程师/维护者公开线索；
       # * 限流或门禁时降级为 GATED_MANUAL，不将限流误判为不存在。
       class GitHub < Base
-        MAX_MEMBERS = 12
+        MAX_MEMBERS = 30
 
         def initialize
           super(

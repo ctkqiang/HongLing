@@ -120,9 +120,9 @@
             <div class="stat-meta">username · domain · company · IC …</div>
           </div>
           <div class="stat-card reveal" style="--delay:70ms">
-            <div class="stat-value"><span data-count="43">0</span></div>
+            <div class="stat-value"><span data-count="44">0</span></div>
             <div class="stat-label">Built-in collectors</div>
-            <div class="stat-meta">44 with optional OTX · 9 Malaysia + 6 company collectors</div>
+            <div class="stat-meta">45 with optional OTX · 9 Malaysia + 7 company collectors</div>
           </div>
           <div class="stat-card reveal" style="--delay:140ms">
             <div class="stat-value"><span data-count="492">0</span></div>
@@ -405,10 +405,10 @@
               <div class="card-icon green">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h2M14 7h2M8 11h2M14 11h2M8 15h2M14 15h2M10 21v-3h4v3"/></svg>
               </div>
-              <span class="card-tag">COMPANY · EMPLOYEES · 6 KEYLESS COLLECTORS</span>
+              <span class="card-tag">COMPANY · EMPLOYEES · 7 KEYLESS COLLECTORS</span>
             </div>
             <h3>Company and public employee lead OSINT</h3>
-            <p>Adds the <code class="inline-code">company</code> category and <code class="inline-code">--company</code> (an alias of <code class="inline-code">--org</code>): <code class="inline-code">company_linkedin</code> reads the public LinkedIn guest company page and its small public "Employees at …" sample; <code class="inline-code">company_github</code> searches GitHub organisations and lists public organisation members; <code class="inline-code">company_wikidata</code> gathers website, social accounts, employee count, headquarters and founders/CEO/directors; <code class="inline-code">company_gleif</code> queries the GLEIF global LEI registry; <code class="inline-code">company_website</code> parses official-website Organization metadata and team-page JSON-LD people; <code class="inline-code">company_people_search</code> emits zero-request manual LinkedIn company/people and search-engine employee dorks. No API token, no login and no private-page scraping.</p>
+            <p>Adds the <code class="inline-code">company</code> category and <code class="inline-code">--company</code> (an alias of <code class="inline-code">--org</code>): <code class="inline-code">company_linkedin</code> reads the public LinkedIn guest company page and its "Employees at …" sample, then automatically visits those members' public profiles and same-company recommendation cards to expand employee leads; <code class="inline-code">company_github</code> searches GitHub organisations and lists up to 30 public organisation members; <code class="inline-code">company_wikidata</code> gathers website, social accounts, employee count, headquarters, founders/CEO/directors and adds notable employee/former-employee leads from SPARQL employer statements; <code class="inline-code">company_gleif</code> queries the GLEIF global LEI registry; <code class="inline-code">company_website</code> parses official-website Organization metadata and team pages (JSON-LD / microdata / embedded JSON / HTML cards, with sitemap and common-path probes); <code class="inline-code">company_uk_companies_house</code> parses directors/secretaries from matching UK Companies House companies; <code class="inline-code">company_people_search</code> keeps zero-request manual search dorks as a fallback. No API token, no automated login and no private-page scraping.</p>
             <div class="code-card">
               <div class="code-bar"><span>company scan</span></div>
               <pre><span class="p">$</span> hongling scan --company Stripe --categories company --output json,md
@@ -418,11 +418,12 @@
 <span class="c-amber">GATED_MANUAL</span>   company_people_search  manual LinkedIn / team search links</pre>
             </div>
             <div class="chip-row">
-              <span class="chip"><b>LinkedIn</b> guest page</span>
+              <span class="chip"><b>LinkedIn</b> public profiles + recommendations</span>
               <span class="chip"><b>GitHub</b> public members</span>
-              <span class="chip"><b>Wikidata</b> executives</span>
+              <span class="chip"><b>Wikidata</b> executives + SPARQL employers</span>
               <span class="chip"><b>GLEIF</b> LEI registry</span>
-              <span class="chip"><b>Website</b> team JSON-LD</span>
+              <span class="chip"><b>Website</b> multi-format team pages</span>
+              <span class="chip"><b>Companies House</b> officers</span>
               <span class="chip"><b>No API token</b></span>
             </div>
           </article>

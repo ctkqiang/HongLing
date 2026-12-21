@@ -13,6 +13,9 @@ module HongLing
       # * 遇到登录墙、authwall、429/999、无法解析的访客页或所有 slug 候选 404 时，降级为
       #   GATED_MANUAL 并给出 LinkedIn 站内搜索与搜索引擎 dork，不登录、不抓取私有页面。
       class LinkedIn < Base
+        MAX_PROFILE_FETCHES = 6
+        MAX_DISCOVERED_EMPLOYEES = 30
+
         def initialize
           super(
             name: "company_linkedin", category: "company", inputs: [:org],
@@ -80,8 +83,58 @@ module HongLing
             end
 
             name = profile["name"].to_s.empty? ? org : profile["name"]
+            company_targets = [name, org].map(&:to_s).reject(&:empty?).uniq
+            seen_slugs = {}
+            enriched_employees = []
+            discovered_employees = []
+            profile_fetch_count = 0
+            employees.each do |person|
+              person_slug = person["slug"].to_s
+              next if person_slug.empty? || seen_slugs[person_slug]
+
+              seen_slugs[person_slug] = true
+              enriched = person.merge("linkedin_slug" => person_slug)
+              profile_meta = nil
+              if profile_fetch_count < MAX_PROFILE_FETCHES
+                profile_fetch_count += 1
+                fetched = fetch_public_profile(env, person["profile_url"].to_s)
+                if fetched
+                  profile_html, profile_meta = fetched
+                  profile_info = Services::Company.parse_linkedin_profile(profile_html, url: person["profile_url"])
+                  verified = Array(profile_info["current_companies"]).any? do |company|
+                    Services::Company.company_match?(company, company_targets)
+                  end
+                  enriched = enriched.merge(
+                    "name" => profile_info["name"].to_s.empty? ? person["name"] : profile_info["name"],
+                    "summary" => profile_info["summary"],
+                    "current_companies" => profile_info["current_companies"],
+                    "organizations" => profile_info["organizations"],
+                    "location" => profile_info["location"] || person["location"],
+                    "education" => profile_info["education"],
+                    "followers" => profile_info["followers"],
+                    "connections" => profile_info["connections"],
+                    "job_title" => profile_info["job_title"],
+                    "profile_verified_affiliation" => verified,
+                    "source" => "LinkedIn public guest company page + public profile"
+                  ).compact
+                  Services::Company.linkedin_browsemap_profiles(profile_html).each do |card|
+                    card_slug = card["slug"].to_s
+                    next if card_slug.empty? || seen_slugs[card_slug]
+                    next unless Services::Company.company_match?(card["company"], company_targets)
+
+                    seen_slugs[card_slug] = true
+                    discovered_employees << card
+                  end
+                end
+              end
+              enriched_employees << [enriched, profile_meta]
+            end
+            discovered_employees = discovered_employees.first(MAX_DISCOVERED_EMPLOYEES)
+
             evidence = profile.merge(
               "company" => name,
+              "public_employee_sample_count" => employees.length,
+              "public_employee_leads_found" => enriched_employees.length + discovered_employees.length,
               "source" => "LinkedIn public guest company page (no login)"
             )
             emit.call(build_result(
@@ -89,16 +142,35 @@ module HongLing
               profile_url: profile["linkedin_url"].to_s.empty? ? url : profile["linkedin_url"],
               confidence: 0.9, slug: "linkedin:#{slug}", evidence: evidence, dorks: dorks, raw_meta: meta, tags: tags
             ))
-            employees.each do |person|
+            enriched_employees.each do |person, profile_meta|
+              verified = person["profile_verified_affiliation"]
+              note = if verified.nil?
+                       "Listed under Employees at #{name} on the LinkedIn guest company page; public profile enrichment was unavailable."
+                     elsif verified
+                       "Public LinkedIn profile lists current experience at #{name}."
+                     else
+                       "Listed under Employees at #{name} on the LinkedIn guest company page; profile current-company check was inconclusive."
+                     end
               emit.call(build_result(
                 target, status: "FOUND", kind: "employee_lead", title: person["name"], url: url,
-                profile_url: person["profile_url"], confidence: 0.75,
+                profile_url: person["profile_url"], confidence: verified == true ? 0.82 : 0.7,
                 slug: "linkedin:employee:#{person['slug']}",
-                evidence: person.merge(
-                  "company" => name,
-                  "note" => "Publicly listed under Employees at #{name} on the LinkedIn guest company page; " \
-                            "this is a small public sample, not a complete employee roster."
-                ),
+                evidence: person.merge("company" => name, "note" => note),
+                dorks: dorks, raw_meta: profile_meta || meta, tags: %w[company linkedin employee]
+              ))
+            end
+            discovered_employees.each do |card|
+              declared = card["company"].to_s
+              emit.call(build_result(
+                target, status: "FOUND", kind: "employee_lead", title: card["name"], url: url,
+                profile_url: card["profile_url"], confidence: 0.68,
+                slug: "linkedin:employee:#{card['slug']}",
+                evidence: {
+                  "company" => name, "declared_company" => declared, "linkedin_slug" => card["slug"],
+                  "location" => card["location"], "followers_label" => card["followers_label"],
+                  "source" => "LinkedIn public profile recommendations",
+                  "note" => "Public LinkedIn similar-profile card declares current company as #{declared}; verify the current role on the profile."
+                }.compact,
                 dorks: dorks, raw_meta: meta, tags: %w[company linkedin employee]
               ))
             end
@@ -121,6 +193,19 @@ module HongLing
         end
 
         private
+
+        # 读取公开 LinkedIn 个人档案页（访客态）；被门禁或网络错误拦截时返回 nil，不影响公司页的基础员工样本。
+        def fetch_public_profile(env, url)
+          return nil if url.to_s.empty?
+
+          response = env.http.get(url, headers: Support::HTML_HEADERS, follow_redirects: true)
+          return nil unless response.status.to_i.between?(200, 299)
+          return nil if gate_reason(response)
+
+          [response.body, response.meta("probe_url" => url)]
+        rescue ScopeError, HttpError
+          nil
+        end
 
         # LinkedIn 对自动请求可能返回 999、429、403 或重定向到 authwall/login；
         # 这些情况都不能判定公司不存在，必须交给人工核验。
