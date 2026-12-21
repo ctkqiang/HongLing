@@ -14,3 +14,11 @@ Gemfile.lock
 test-output.log
 /dist/
 /release-binaries/
+# Gitee Go 流水线生成的发布附件与参数文件
+/hongling-linux-*.gz
+/hongling-macos-*.gz
+/hongling-windows-*.exe.gz
+/hongling.gem
+/hongling.deb
+/SHA256SUMS
+/GITEE_PARAMS

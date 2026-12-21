@@ -55,3 +55,14 @@ GitLab 侧同样包含 `.gitlab-ci.yml` 的 `pages` 作业：默认分支流水�
 - 配置与 OTLP 端点：<https://gitlab.com/ctkqiang/hongling/-/observability/setup>
 - 如果开启了 ingest token 强制校验：在 GitLab 项目 **Settings → CI/CD → Variables** 添加 Masked 变量 `GITLAB_OBSERVABILITY_TOKEN`（不要提交到仓库）。
 - 这是 GitLab CI/CD 的流水线遥测；HongLing 的 CLI / TUI 本身不会发送任何遥测数据。
+
+## Gitee Release 同步
+
+Gitee 仓库 <https://gitee.com/ctkqiang/hongling> 的发行版与 GitHub/GitLab 共用同一份 `v*` 跨平台构建产物：
+
+- GitHub Actions 的 `release` 作业完成后，`.github/workflows/release.yml` 的 `gitee` 作业会使用仓库 Secret `GITEE_TOKEN`（Gitee 私人令牌，至少 `projects` 权限）自动创建/更新 Gitee 发行版；未配置时该作业跳过并输出 notice。可用仓库变量 `GITEE_REPO` 覆盖默认仓库 `ctkqiang/hongling`。
+- 回填已有版本（如 `v0.1.0`）：在 GitHub Actions 手动运行 **Gitee Release Sync** 工作流并填写标签。
+- 受 Gitee 单附件 100MB 限制，五个平台二进制统一 gzip 压缩为 `hongling-<target>.gz`，并上传 `hongling.gem`、`hongling.deb` 与对应 `SHA256SUMS`；下载后先 `gzip -d <文件名>.gz` 再 `chmod +x`。
+- 仓库同时提供 `.workflow/release.yml` Gitee Go 原生流水线：在 Gitee 开通 Gitee Go 并启用该流水线后，推送 `v*` 标签会通过 `release@gitee` 插件自动发版，无需 `GITEE_TOKEN`；与 GitHub Actions 镜像路径二选一即可。
+
+完整配置、附件清单、本地 `--dry-run` 与排查说明见 [`packaging/gitee/README.md`](../packaging/gitee/README.md)。

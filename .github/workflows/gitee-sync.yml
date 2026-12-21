@@ -1,0 +1,57 @@
+name: Gitee Release Sync
+
+# 手动把指定 GitHub Release 同步到 Gitee（用于回填已发布的版本或重跑失败的同步）。
+# 需要在仓库 Secrets 中配置 GITEE_TOKEN（Gitee 私人令牌，至少具备 projects 权限）；
+# 可选配置仓库变量 GITEE_REPO 覆盖默认仓库 ctkqiang/hongling。
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "要同步到 Gitee 的 GitHub Release 标签（例如 v0.1.0）"
+        required: true
+        default: "v0.1.0"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    name: Sync GitHub Release to Gitee
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
+      GITEE_REPO: ${{ vars.GITEE_REPO }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify release exists and download assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null
+          mkdir -p dist/github-release
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir dist/github-release --clobber
+          ls -lh dist/github-release
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.4"
+      - name: Require GITEE_TOKEN
+        if: env.GITEE_TOKEN == ''
+        run: |
+          echo "::error::GITEE_TOKEN secret is not configured. Create a Gitee personal access token (projects scope) and add it as a repository secret named GITEE_TOKEN."
+          exit 1
+      - name: Publish Gitee Release
+        if: env.GITEE_TOKEN != ''
+        run: |
+          set -euo pipefail
+          ruby packaging/gitee/publish_release.rb \
+            --repo "${GITEE_REPO:-ctkqiang/hongling}" \
+            --tag "${{ inputs.tag }}" \
+            --source-dir dist/github-release \
+            --work-dir dist/gitee \
+            --github-repo "${GITHUB_REPOSITORY}" \
+            --skip-version-check

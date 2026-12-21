@@ -141,3 +141,39 @@ jobs:
             git commit -m "chore(release): refresh Homebrew formula for v${VERSION}"
             git push origin HEAD:main
           fi
+
+  gitee:
+    name: Gitee Release mirror
+    needs: [release]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
+      GITEE_REPO: ${{ vars.GITEE_REPO }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download GitHub Release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist/github-release
+          gh release download "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" --dir dist/github-release --clobber
+          ls -lh dist/github-release
+      - uses: ruby/setup-ruby@v1
+        if: env.GITEE_TOKEN != ''
+        with:
+          ruby-version: "3.4"
+      - name: Publish Gitee Release
+        if: env.GITEE_TOKEN != ''
+        run: |
+          set -euo pipefail
+          ruby packaging/gitee/publish_release.rb \
+            --repo "${GITEE_REPO:-ctkqiang/hongling}" \
+            --tag "${GITHUB_REF_NAME}" \
+            --source-dir dist/github-release \
+            --work-dir dist/gitee \
+            --github-repo "${GITHUB_REPOSITORY}"
+      - name: Skip Gitee Release without token
+        if: env.GITEE_TOKEN == ''
+        run: echo "::notice::GITEE_TOKEN secret is not configured; skipping Gitee Release mirror. Add a Gitee personal access token as GITEE_TOKEN to enable it (see packaging/gitee/README.md)."

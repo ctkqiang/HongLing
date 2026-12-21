@@ -44,6 +44,7 @@ tebako press -r <stage> -e entry.rb -o dist/binaries/hongling-<version>-<target>
 ## 发布流程
 
 - **GitHub Actions**（`.github/workflows/release.yml`）：推送 `v*` 标签后，`binaries` 矩阵在五个平台的 Runner 上分别构建自包含二进制并执行冒烟测试，`release` 作业汇总 gem、`.deb`、五个平台的二进制与 `SHA256SUMS`，上传到 GitHub Release。
+- **Gitee Release**（`.github/workflows/release.yml`、`.github/workflows/gitee-sync.yml`、`.workflow/release.yml` 与 `packaging/gitee/`）：GitHub Release 完成后由 `gitee` 作业（配置 `GITEE_TOKEN` 时）把资产同步到 Gitee 发行版，或通过 Gitee Go 原生流水线发布；受 Gitee 单附件 100MB 限制，五个平台二进制统一 gzip 压缩为 `hongling-<target>.gz`，gem/deb 为 `hongling.gem`/`hongling.deb` 并生成对应 `SHA256SUMS`。详见 [`packaging/gitee/README.md`](../gitee/README.md)。
 - **GitLab CI/CD**（`.gitlab-ci.yml`）：推送 `v*` 标签后，`build:binary:linux-x86_64` 在共享 Linux Runner 上用 Tebako 原生构建 Linux x86_64 二进制；`release:gitlab` 作业汇总本地构建的 gem、`.deb`、Linux 二进制，并从**同一标签的 GitHub Release** 下载其余四个平台二进制（GitLab.com 共享 Runner 不提供 macOS/Windows/ARM64 原生环境），生成 `SHA256SUMS`，上传到 GitLab Generic Package Registry 并创建附带全部资产的 GitLab Release。上传前会用 `HEAD` 检查 Generic Package 中是否已存在同名文件，存在则跳过，因此失败重试不会产生重复文件；GitLab Release 通过 Releases REST API（`JOB-TOKEN: $CI_JOB_TOKEN`）直接创建，不依赖 Runner 镜像中的 `release-cli` 或 `glab`。
 - GitLab 发布前需要把同一个 `v*` 标签也推送到 GitHub，并等待 GitHub Release 上传完 macOS/ARM64/Windows 资产（GitLab 作业最多等待 15 分钟）；如需改变 GitHub 仓库位置，在 GitLab CI 变量中覆盖 `GITHUB_RELEASE_REPO`（默认 `ctkqiang/HongLing`）。
 - 标签必须与 `lib/hongling/version.rb` 中的版本号一致（`v0.1.0` ↔ `0.1.0`）；两个平台的 release 作业都会先校验，不一致时直接失败，避免生成错版本资产。
