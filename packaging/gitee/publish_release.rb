@@ -31,11 +31,11 @@ module HongLingGitee
 
   class Publisher
     attr_reader :repo, :tag, :source_dir, :work_dir, :github_repo, :api_base, :token,
-                :release_name, :prerelease, :dry_run, :body_file, :output
+                :release_name, :prerelease, :dry_run, :body_file, :output, :target_commitish
 
     def initialize(repo:, tag:, source_dir:, work_dir:, github_repo:, api_base:, token: nil,
                    release_name: nil, prerelease: nil, dry_run: false, body_file: nil, output: $stdout,
-                   verify_version: true)
+                   verify_version: true, target_commitish: "main")
       @repo = repo
       @tag = tag
       @source_dir = source_dir
@@ -49,6 +49,7 @@ module HongLingGitee
       @body_file = body_file
       @output = output
       @verify_version = verify_version
+      @target_commitish = target_commitish.to_s.empty? ? "main" : target_commitish
     end
 
     def run
@@ -202,20 +203,36 @@ module HongLingGitee
     # 查找同标签发行版；存在则更新名称/说明/预发布标记，不存在则创建。
     def ensure_release(body)
       existing = find_release
-      payload = {
+      if existing
+        release_id = existing.fetch("id")
+        log "更新已存在的 Gitee 发行版 ##{release_id}（#{tag}）"
+        api_request(:patch, "/repos/#{repo}/releases/#{release_id}", payload: update_payload(body)) || existing
+      else
+        log "创建 Gitee 发行版 #{tag}"
+        api_request(:post, "/repos/#{repo}/releases", payload: create_payload(body))
+      end
+    end
+
+    # Gitee 创建发行版要求必须携带 target_commitish；同标签已存在时服务端直接使用该标签，
+    # 不存在时才以 target_commitish（默认 main）为起点创建标签。
+    def create_payload(body)
+      {
+        tag_name: tag,
+        name: release_name,
+        body: body,
+        prerelease: prerelease,
+        target_commitish: target_commitish
+      }
+    end
+
+    # 更新发行版不需要 target_commitish；保留 tag_name/name/body/prerelease 与 gitee-cli 一致。
+    def update_payload(body)
+      {
         tag_name: tag,
         name: release_name,
         body: body,
         prerelease: prerelease
       }
-      if existing
-        release_id = existing.fetch("id")
-        log "更新已存在的 Gitee 发行版 ##{release_id}（#{tag}）"
-        api_request(:patch, "/repos/#{repo}/releases/#{release_id}", payload: payload) || existing
-      else
-        log "创建 Gitee 发行版 #{tag}"
-        api_request(:post, "/repos/#{repo}/releases", payload: payload)
-      end
     end
 
     def find_release
@@ -372,7 +389,8 @@ module HongLingGitee
       prerelease: nil,
       dry_run: false,
       body_file: nil,
-      verify_version: true
+      verify_version: true,
+      target_commitish: ENV["GITEE_TARGET_COMMITISH"].to_s.empty? ? "main" : ENV["GITEE_TARGET_COMMITISH"].to_s
     }
     OptionParser.new do |parser|
       parser.banner = "用法：ruby packaging/gitee/publish_release.rb --tag v0.1.0 --source-dir DIR [选项]"
@@ -383,6 +401,7 @@ module HongLingGitee
       parser.on("--github-repo OWNER/REPO", "用于读取说明的 GitHub 仓库") { |value| options[:github_repo] = value }
       parser.on("--api-base URL", "Gitee API 基地址（默认 https://gitee.com/api/v5）") { |value| options[:api_base] = value }
       parser.on("--release-name NAME", "Gitee 发行版名称（默认 HongLing <tag>）") { |value| options[:release_name] = value }
+      parser.on("--target-commitish REF", "Gitee 创建发行版时的目标分支/提交（默认 main）") { |value| options[:target_commitish] = value }
       parser.on("--body-file FILE", "发行版说明文件（默认从 GitHub Release API 获取）") { |value| options[:body_file] = value }
       parser.on("--[no-]prerelease", "是否标记为预发布版本（默认标签包含 - 时为 true）") { |value| options[:prerelease] = value }
       parser.on("--dry-run", "只准备附件与校验和，不调用 Gitee API") { options[:dry_run] = true }

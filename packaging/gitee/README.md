@@ -68,7 +68,7 @@ GITEE_TOKEN=... ruby packaging/gitee/publish_release.rb \
   --github-repo ctkqiang/HongLing
 ```
 
-`--api-base` 可用于指向本地替身服务做离线测试；回填旧标签时可加 `--skip-version-check` 跳过与当前检出 `lib/hongling/version.rb` 的版本校验。
+`--api-base` 可用于指向本地替身服务做离线测试；回填旧标签时可加 `--skip-version-check` 跳过与当前检出 `lib/hongling/version.rb` 的版本校验；创建发行版时必须携带 Gitee API 要求的 `target_commitish`，默认 `main`，可用 `--target-commitish REF` 或环境变量 `GITEE_TARGET_COMMITISH` 覆盖（标签已存在时 Gitee 直接使用该标签）。
 
 ## 路径 B：Gitee Go 原生流水线
 

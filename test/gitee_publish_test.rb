@@ -76,6 +76,19 @@ class GiteePublishTest < Minitest::Test
     end
   end
 
+  def test_create_payload_includes_target_commitish_required_by_gitee_api
+    payload = publisher("src", "work").create_payload("notes")
+    assert_equal "v0.1.0", payload[:tag_name]
+    assert_equal "HongLing v0.1.0", payload[:name]
+    assert_equal "notes", payload[:body]
+    assert_equal false, payload[:prerelease]
+    assert_equal "main", payload[:target_commitish]
+
+    custom = publisher("src", "work", target_commitish: "release").create_payload("notes")
+    assert_equal "release", custom[:target_commitish]
+    refute_includes publisher("src", "work").update_payload("notes").keys, :target_commitish
+  end
+
   def test_release_notes_include_github_link_and_gitee_compression_guidance
     with_tmpdir do |dir|
       body_file = File.join(dir, "notes.md")

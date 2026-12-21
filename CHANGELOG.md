@@ -41,6 +41,7 @@
 
 ### 修复
 
+- Gitee 发行版创建请求：Gitee OpenAPI v5 的 `POST /repos/{owner}/{repo}/releases` 强制要求 `target_commitish` 字段，缺失时返回 HTTP 400 `{"messages":["target_commitish is missing"]}`。`packaging/gitee/publish_release.rb` 的创建请求现在携带 `target_commitish`（默认 `main`，支持 `--target-commitish REF` 与 `GITEE_TARGET_COMMITISH` 覆盖；更新已有发行版时仍按 gitee-cli 约定不发送该字段），并在 `test/gitee_publish_test.rb` 中增加创建/更新 payload 测试。
 - GitLab Release 创建步骤：GitLab.com 共享 Runner 的 `release` 关键字步骤优先调用镜像内的 `glab` / `release-cli`，而 `ruby:3.3-bookworm` 两者都不包含，导致 v0.1.0 标签流水线的 `release:gitlab` 在上传完 8 个 Generic Package 文件后以 `release-cli: command not found` 失败、发布页仍为空。`release:gitlab` 改为直接在脚本中调用 GitLab Releases REST API（`JOB-TOKEN: $CI_JOB_TOKEN`）创建 Release 并附带全部资产链接，移除对 `release-cli`/`glab` 的依赖；上传 Generic Package 前先用 `HEAD` 检查同名文件是否已存在，存在则跳过，使失败重试保持幂等且不产生重复文件。`packaging/binary/README.md` 同步说明。
 - Linux 预编译二进制 SQLite 兼容：Tebako v2 的 `libtfs-preload` 会把 Linux 上的 `fcntl` 指针参数截断为 32 位，导致 SQLite 初始化 WAL 时 POSIX 锁返回 `EFAULT` 并报 `disk I/O error`。`Store::Database` 现在在 WAL 初始化失败时自动回退到 SQLite `unix-dotfile` VFS（`.lock` 文件互斥、rollback journal），保留读写与完整性检查能力；新增 `DatabaseVfsFallbackTest` 覆盖回退建表/写入/读取/完整性检查。`packaging/binary/smoke.sh` 改为捕获并打印失败命令输出、使用字面量匹配避免管道提前关闭；`.gitlab-ci.yml` 的 `TEBAKO_VERSION` 修正为安装脚本要求的 `v2.8.106`；`packaging/binary/README.md` 补充该已知限制与迁移说明。
 - 兼容 Ruby 3.2 / 3.3：`Resolv::DNS::Resource::IN::CAA` 在这些版本的标准库中不存在，`dns_resolver.rb` 现在会在缺失时注册一个最小 CAA（RFC 8659，类型 257）资源类与解码器，Ruby 4.0+ 已有原生类时直接复用；修复 GitHub Actions 在 Ruby 3.2.11 上 `require "hongling"` 时的 `NameError`。
