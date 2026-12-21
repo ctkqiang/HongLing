@@ -70,10 +70,57 @@ module TuiDemoHelpers
     HongLing::Pipeline::Outcome.new(run: run, results: results, graph: graph, diff: diff, correlations: correlations, previous_run: nil, categories: run.categories, reports: {})
   end
 
-  def new_model(dir, lang: "en", cols: 112, rows: 34)
+  def demo_live_payload(lang: "en")
+    base = Time.utc(2026, 12, 21, 10, 30, 0)
+    items = [
+      { "id" => "rss:world-1", "category" => "world", "title" => "Global summit opens as leaders debate AI governance", "url" => "https://news.example/summit",
+        "source" => "Reuters", "source_id" => "google_world", "published_at" => (base - 120).iso8601, "timestamp" => (base - 120).to_i,
+        "summary" => "Reported by Reuters", "tags" => ["world"] },
+      { "id" => "rss:cyber-1", "category" => "cyber", "title" => "Critical zero-day exploited in widely used VPN appliances", "url" => "https://news.example/zero-day",
+        "source" => "BleepingComputer", "source_id" => "google_cyber", "published_at" => (base - 300).iso8601, "timestamp" => (base - 300).to_i,
+        "summary" => "Reported by BleepingComputer", "tags" => ["cyber"] },
+      { "id" => "hn:42", "category" => "tech", "title" => "Show HN: A local-first terminal dashboard for OSINT feeds", "url" => "https://news.ycombinator.com/item?id=42",
+        "source" => "Hacker News", "source_id" => "hn_front", "published_at" => (base - 600).iso8601, "timestamp" => (base - 600).to_i,
+        "summary" => "814 points · 334 comments · by alice", "points" => 814, "comments" => 334, "tags" => ["front_page", "hn"] },
+      { "id" => "usgs:quake-1", "category" => "quake", "title" => "M5.2 · 45 km SSW of Example City", "url" => "https://earthquake.usgs.gov/earthquakes/eventpage/quake-1",
+        "source" => "USGS Earthquake Hazards", "source_id" => "usgs_quake", "published_at" => (base - 900).iso8601, "timestamp" => (base - 900).to_i,
+        "summary" => "Magnitude 5.2 · depth 10.0 km", "magnitude" => 5.2, "place" => "45 km SSW of Example City", "depth_km" => 10.0, "tags" => ["M5.2"] },
+      { "id" => "rss:world-2", "category" => "world", "title" => "Markets rally after central bank signals rate pause", "url" => "https://news.example/markets",
+        "source" => "Financial Times", "source_id" => "google_world", "published_at" => (base - 1200).iso8601, "timestamp" => (base - 1200).to_i,
+        "summary" => "Reported by Financial Times", "tags" => ["world"] }
+    ]
+    {
+      "items" => items,
+      "sources" => [
+        { "id" => "google_world", "category" => "world", "label" => "Google News · World", "status" => "ok", "count" => 2 },
+        { "id" => "google_cyber", "category" => "cyber", "label" => "Google News · Cyber", "status" => "ok", "count" => 1 },
+        { "id" => "hn_front", "category" => "tech", "label" => "Hacker News · Front", "status" => "ok", "count" => 1 },
+        { "id" => "usgs_quake", "category" => "quake", "label" => "USGS · M2.5+", "status" => "ok", "count" => 1 }
+      ],
+      "fetched_at" => base.iso8601, "locale" => lang
+    }
+  end
+
+  def settle_live!(model, timeout: 2.0)
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout
+    loop do
+      model.tick
+      break unless model.live_refreshing
+      break if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
+      sleep 0.01
+    end
+    model.tick
+    model
+  end
+
+  def new_model(dir, lang: "en", cols: 112, rows: 34, live_fetcher: nil)
     config = build_config(dir)
     workspace = HongLing::Store::Workspace.new(config).open
-    model = HongLing::TUI::Model.new(config: config, workspace: workspace, lang: lang, env: {}, cols: cols, rows: rows)
+    payload = demo_live_payload(lang: lang)
+    model = HongLing::TUI::Model.new(
+      config: config, workspace: workspace, lang: lang, env: {}, cols: cols, rows: rows,
+      live_fetcher: live_fetcher || -> { payload }
+    )
     [model, workspace, config]
   end
 
@@ -104,7 +151,7 @@ class TuiRendererTest < Minitest::Test
       frame = render_frame(model)
       assert_frame_geometry(frame, 112, 34)
       plain = strip_ansi(frame)
-      %w[HONGLING Scan Results Graph Runs Catalog Settings PASSIVE\ ONLY].each { |text| assert_includes plain, text }
+      %w[HONGLING Scan Results Graph Runs Catalog Settings Live PASSIVE\ ONLY].each { |text| assert_includes plain, text }
       assert_includes plain, "New passive investigation"
       assert_includes plain, "Username / handle"
       assert_includes plain, "IC (optional)"
@@ -552,6 +599,10 @@ class TuiRendererTest < Minitest::Test
       assert_operator config.get("network.per_host_rps"), :>, before_rate
 
       model.handle_key("\t")
+      assert_equal :live, model.tab
+      settle_live!(model)
+      assert_includes strip_ansi(render_frame(model)), "实时情报流"
+      model.handle_key("\t")
       assert_equal :scan, model.tab
       model.handle_key("?")
       assert model.help_open
@@ -570,6 +621,109 @@ class TuiRendererTest < Minitest::Test
     end
   end
 
+  def test_live_tab_renders_cyberpunk_feed_and_supports_controls
+    with_tmpdir do |dir|
+      model, ws, = new_model(dir, lang: "en")
+      model.handle_key("7")
+      assert_equal :live, model.tab
+      settle_live!(model)
+      assert_equal 5, model.live_items.length
+      assert_equal 4, model.live_source_online_count
+
+      frame = render_frame(model)
+      assert_frame_geometry(frame, 112, 34)
+      plain = strip_ansi(frame)
+      %w[Global\ signal\ matrix Live\ feed Signal\ detail LIVE UTC Channels Uplinks].each { |text| assert_includes plain, text }
+      %w[WORLD CYBER TECH QUAKE].each { |category| assert_includes plain, category }
+      assert_includes plain, "Google News · World"
+      assert_includes plain, "Hacker News · Front"
+      assert_includes plain, "USGS · M2.5+"
+      assert_includes plain, "Global summit opens as leaders debate AI governance"
+      assert_includes plain, "Reported by Reuters"
+      assert_includes plain, "https://news.example/summit"
+      assert_includes plain, "Updated"
+
+      model.handle_key("\e[B")
+      assert_equal 1, model.live_cursor
+      plain = strip_ansi(render_frame(model))
+      assert_includes plain, "Critical zero-day exploited in widely used VPN appliances"
+      assert_includes plain, "BleepingComputer"
+
+      # 频道筛选循环：all → world → cyber → tech → quake → all，切换时重置光标。
+      model.handle_key("f")
+      assert_equal "world", model.live_filter
+      assert_equal 2, model.live_filtered_items.length
+      assert_equal 0, model.live_cursor
+      assert_equal %w[cyber tech quake all], Array.new(4) { model.handle_key("f"); model.live_filter }
+
+      # 暂停/恢复与立即刷新。
+      model.handle_key(" ")
+      assert model.live_paused
+      assert_includes model.flash[:text], "paused"
+      plain = strip_ansi(render_frame(model))
+      assert_includes plain, "PAUSED"
+      model.handle_key("r")
+      settle_live!(model)
+      refute model.live_refreshing
+      model.handle_key(" ")
+      refute model.live_paused
+      assert_includes model.flash[:text], "resumed"
+
+      model.handle_key("y")
+      refute_nil model.flash
+      ws.close
+    end
+  end
+
+  def test_live_tab_bilingual_compact_and_error_states
+    with_tmpdir do |dir|
+      zh_model, zh_ws, = new_model(File.join(dir, "zh"), lang: "zh")
+      zh_model.handle_key("7")
+      settle_live!(zh_model)
+      zh_plain = strip_ansi(render_frame(zh_model))
+      %w[全球信号矩阵 实时情报流 信号详情 实时 频道 信号源 在线 网络安全 科技 地震].each do |text|
+        assert_includes zh_plain, text
+      end
+      assert_includes zh_plain, "7 情报流"
+
+      # 中等宽度使用全宽上下堆叠布局，窄屏使用紧凑单栏布局。
+      stacked = render_frame(zh_model, cols: 76, rows: 34)
+      assert_frame_geometry(stacked, 76, 34)
+      assert_includes strip_ansi(stacked), "实时情报流"
+      compact = render_frame(zh_model, cols: 50, rows: 36)
+      assert_frame_geometry(compact, 50, 36)
+      assert_includes strip_ansi(compact), "全球"
+      minimal = render_frame(zh_model, cols: 30, rows: 8)
+      assert_frame_geometry(minimal, 30, 8)
+      assert_includes strip_ansi(minimal), "情报流"
+      zh_ws.close
+
+      offline_payload = {
+        "items" => [],
+        "sources" => [
+          { "id" => "google_world", "category" => "world", "label" => "Google News · World", "status" => "offline", "count" => 0 }
+        ],
+        "fetched_at" => Time.utc(2026, 12, 21, 10, 30, 0).iso8601
+      }
+      offline_model, offline_ws, = new_model(File.join(dir, "offline"), live_fetcher: -> { offline_payload })
+      offline_model.handle_key("7")
+      settle_live!(offline_model)
+      offline_plain = strip_ansi(render_frame(offline_model))
+      assert_includes offline_plain, "Offline mode: cached signals only."
+      assert_includes offline_plain, "OFFLINE"
+      offline_ws.close
+
+      failing_model, failing_ws, = new_model(File.join(dir, "error"), live_fetcher: -> { raise "uplink down" })
+      failing_model.handle_key("7")
+      settle_live!(failing_model)
+      assert_equal "uplink down", failing_model.live_error
+      error_plain = strip_ansi(render_frame(failing_model))
+      assert_includes error_plain, "uplink down"
+      assert_includes error_plain, "ERROR"
+      failing_ws.close
+    end
+  end
+
   def test_responsive_layouts_fit_narrow_and_small_screens
     with_tmpdir do |dir|
       model, ws, = new_model(dir)
@@ -581,7 +735,7 @@ class TuiRendererTest < Minitest::Test
       model.refresh_runs!
 
       [[72, 56], [80, 24], [50, 16], [40, 12]].each do |cols, rows|
-        %i[results graph runs catalog settings scan].each do |tab|
+        %i[results graph runs catalog settings scan live].each do |tab|
           model.instance_variable_set(:@tab, tab)
           frame = render_frame(model, cols: cols, rows: rows)
           assert_frame_geometry(frame, cols, rows)
@@ -621,7 +775,7 @@ class TuiRendererTest < Minitest::Test
       frame = render_frame(model, cols: 76, rows: 57)
       assert_frame_geometry(frame, 76, 57)
       plain = strip_ansi(frame)
-      %w[1\ 扫描 2\ 结果 3\ 关系图 4\ 历史 5\ 工具目录 6\ 设置].each do |tab|
+      %w[1\ 扫描 2\ 结果 3\ 关系图 4\ 历史 5\ 工具目录 6\ 设置 7\ 情报流].each do |tab|
         assert_includes plain, tab
       end
       assert_includes plain, "新建被动调查"
@@ -687,7 +841,7 @@ class TuiRendererTest < Minitest::Test
       assert_includes stacked_results, "/ search"
       assert_includes stacked_results, "Finding detail"
       assert_includes stacked_results, "Blue Investigator"
-      %w[1\ Scan 2\ Results 3\ Graph 4\ Runs 5\ Catalog 6\ Settings].each { |tab| assert_includes stacked_results, tab }
+      %w[1\ Scan 2\ Results 3\ Graph 4\ Runs 5\ Catalog 6\ Settings 7\ Live].each { |tab| assert_includes stacked_results, tab }
       refute_includes stacked_results, "Tab switch · ? help"
 
       model.switch_tab(:graph)

@@ -363,7 +363,7 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 9l2.5 2.5L8 14M13 14h3"/><path d="M8 21h8"/></svg>
             </div>
             <h3>自适应全屏 TUI</h3>
-            <p>按窗口尺寸与当前页签动态布局：≥ 96×28 完整双栏，72–95 列使用精简页头并将结果/关系图自动切换为全宽上下堆叠，< 72 列或矮窗口使用可滚动紧凑布局与范围/工作区摘要卡，36×10 仍可操作，更小窗口输出极简信息帧；5 套可即时切换并持久化的配色主题。</p>
+            <p>按窗口尺寸与当前页签动态布局：≥ 96×28 完整双栏，72–95 列使用精简页头（保留 1–7 号页签）并将结果/关系图/实时情报流自动切换为全宽上下堆叠，< 72 列或矮窗口使用可滚动紧凑布局与范围/工作区摘要卡，36×10 仍可操作，更小窗口输出极简信息帧；5 套可即时切换并持久化的配色主题；第 7 页签提供赛博朋克风格的免密钥实时全球情报流。</p>
             <div class="theme-swatches" aria-label="五套 TUI 配色主题">
               <span class="swatch crimson" title="crimson"></span>
               <span class="swatch matrix" title="matrix"></span>
@@ -473,7 +473,7 @@
         <div class="section-head center reveal">
           <span class="eyebrow">TUI CONSOLE</span>
           <h2>终端里的完整调查控制台。</h2>
-          <p>纯 Ruby 全屏 TUI 采用高对比深色猩红主题：方角面板、条码品牌栏与分段进度条。结果默认只显示已确认发现，按 <kbd>f</kbd> 可切换受阻未判定、未找到、错误、已跳过与全部；按 <kbd>/</kbd> 实时搜索，按 <kbd>s</kbd> 切换排序，按 <kbd>e</kbd> 导出 Markdown + JSON。</p>
+          <p>纯 Ruby 全屏 TUI 采用高对比深色猩红主题：方角面板、条码品牌栏与分段进度条。结果默认只显示已确认发现，按 <kbd>f</kbd> 可切换受阻未判定、未找到、错误、已跳过与全部；按 <kbd>/</kbd> 实时搜索，按 <kbd>s</kbd> 切换排序，按 <kbd>e</kbd> 导出 Markdown + JSON。第 7 页签是赛博朋克风格的<strong>实时情报流（Live Feed）</strong>：免 API Key 聚合 Google News、Hacker News 与 USGS 地震信号，支持频道筛选、暂停与自动刷新。</p>
         </div>
 
         <div class="showcase-frame reveal" data-tabs>
@@ -482,6 +482,7 @@
             <button class="tab-btn" type="button" role="tab" id="tui-tab-2" aria-selected="false" aria-controls="tui-panel-2" data-tab="results" tabindex="-1"><span class="num">02</span> 结果详情</button>
             <button class="tab-btn" type="button" role="tab" id="tui-tab-3" aria-selected="false" aria-controls="tui-panel-3" data-tab="graph" tabindex="-1"><span class="num">03</span> 关系图谱</button>
             <button class="tab-btn" type="button" role="tab" id="tui-tab-4" aria-selected="false" aria-controls="tui-panel-4" data-tab="catalog" tabindex="-1"><span class="num">04</span> 工具目录</button>
+            <button class="tab-btn" type="button" role="tab" id="tui-tab-5" aria-selected="false" aria-controls="tui-panel-5" data-tab="live" tabindex="-1"><span class="num">05</span> 实时情报流</button>
           </div>
 
           <div class="tab-panel is-active" id="tui-panel-1" role="tabpanel" aria-labelledby="tui-tab-1" data-panel="scan">
@@ -525,6 +526,17 @@
             <div class="shot-caption">
               <div><strong>OSINT Framework 目录</strong> · 离线浏览 33 个分类与 1,168 个工具</div>
               <code>hongling catalog</code>
+            </div>
+          </div>
+
+          <div class="tab-panel" id="tui-panel-5" role="tabpanel" aria-labelledby="tui-tab-5" data-panel="live" hidden>
+            <div class="shot-wrap" data-lightbox data-caption="TUI 实时情报流：动态频谱、频道计数条、信号源在线状态、滚动头条 ticker 与实时信号列表 + 详情">
+              <img src="assets/live-zh.png" alt="HongLing TUI 实时情报流（中文）" width="1224" height="760" loading="lazy">
+              <span class="zoom-hint">点击放大</span>
+            </div>
+            <div class="shot-caption">
+              <div><strong>实时情报流（Live Feed）</strong> · Google News / Hacker News / USGS 免密钥信号，频道筛选与自动刷新</div>
+              <code>7 · f · r · Space · y</code>
             </div>
           </div>
         </div>

@@ -1,13 +1,17 @@
 # frozen_string_literal: true
 
 require "thread"
+require "time"
 
 module HongLing
   module TUI
     # 全屏 TUI 的纯状态模型：负责表单编辑、扫描线程与事件队列、结果筛选、历史加载、
-    # 目录浏览、设置持久化与帮助/提示状态。模型不直接读写终端，所有按键处理与渲染输入都可由测试驱动。
+    # 目录浏览、实时情报流、设置持久化与帮助/提示状态。模型不直接读写终端，所有按键处理与渲染输入都可由测试驱动。
     class Model
-      TABS = %i[scan results graph runs catalog settings].freeze
+      TABS = %i[scan results graph runs catalog settings live].freeze
+      LIVE_FILTERS = (["all"] + Services::LiveFeed::CATEGORIES).freeze
+      LIVE_REFRESH_SECONDS = 300
+      LIVE_ANIM_INTERVAL = 0.18
       FORM_FIELDS = %i[username domain email phone ic org asn].freeze
       FORM_CATEGORIES_INDEX = 7
       FORM_TOGGLES = { 8 => :cn_social, 9 => :global_social, 10 => :include_nsfw, 11 => :offline }.freeze
@@ -44,9 +48,11 @@ module HongLing
                   :form_cursor, :editing, :edit_buffer, :edit_cursor, :scanning, :scan_status, :scan_error,
                   :phase_stage, :phase_total, :tasks_done, :live_results, :live_counts, :current_run_id,
                   :spinner_index, :settings_cursor, :settings_editing, :catalog_cursor, :catalog_tool_scroll,
-                  :result_query, :searching, :search_buffer, :search_cursor, :result_sort_index
+                  :result_query, :searching, :search_buffer, :search_cursor, :result_sort_index,
+                  :live_items, :live_sources, :live_cursor, :live_filter_index, :live_fetched_at,
+                  :live_refreshing, :live_paused, :live_error, :live_tick, :live_last_refresh_mono
 
-      def initialize(config:, workspace:, lang: "en", env: ENV, cols: 108, rows: 32)
+      def initialize(config:, workspace:, lang: "en", env: ENV, cols: 108, rows: 32, live_fetcher: nil)
         @config = config
         @workspace = workspace
         @lang = lang
@@ -54,6 +60,7 @@ module HongLing
         @cols = cols
         @rows = rows
         @tabs = TABS
+        @live_fetcher = live_fetcher
         @dirty = true
         @quit = false
         @quit_after_scan = false
@@ -133,6 +140,24 @@ module HongLing
         @search_buffer = +""
         @search_cursor = 0
         @result_sort_index = 0
+        init_live_state
+      end
+
+      # 实时情报流状态：条目、来源状态、筛选、光标、刷新线程与滚动动画计时。
+      def init_live_state
+        @live_items = []
+        @live_sources = []
+        @live_fetched_at = nil
+        @live_cursor = 0
+        @live_filter_index = 0
+        @live_refreshing = false
+        @live_paused = false
+        @live_error = nil
+        @live_last_refresh_mono = nil
+        @live_tick = 0
+        @live_last_anim_mono = 0.0
+        @live_queue = nil
+        @live_thread = nil
       end
 
       def t(key, vars = {})
@@ -241,7 +266,7 @@ module HongLing
           switch_tab(TABS[next_index])
           return
         end
-        if key.is_a?(String) && key.match?(/\A[1-6]\z/)
+        if key.is_a?(String) && key.match?(/\A[1-7]\z/)
           switch_tab(TABS[key.to_i - 1])
           return
         end
@@ -253,6 +278,7 @@ module HongLing
         when :runs then handle_runs_key(key)
         when :catalog then handle_catalog_key(key)
         when :settings then handle_settings_key(key)
+        when :live then handle_live_key(key)
         end
       end
 
@@ -260,6 +286,7 @@ module HongLing
         @tab = target
         refresh_runs! if target == :runs
         refresh_stats! if target == :runs
+        ensure_live_feed! if target == :live
         @dirty = true
       end
 
@@ -286,15 +313,25 @@ module HongLing
             handle_event(event)
           end
         end
+        drain_live_queue!
         if @scanning
           @spinner_index = (@spinner_index + 1) % SPINNER.length
           @dirty = true
+        end
+        if @tab == :live && !@live_paused
+          refresh_live! if !@live_refreshing && @live_last_refresh_mono && now - @live_last_refresh_mono >= LIVE_REFRESH_SECONDS
+          if now - @live_last_anim_mono >= LIVE_ANIM_INTERVAL
+            @live_last_anim_mono = now
+            @live_tick += 1
+            @dirty = true
+          end
         end
         if @flash && now - @flash[:at] > 5.0
           @flash = nil
           @dirty = true
         end
         @scan_thread = nil if @scan_thread && !@scanning && !@scan_thread.alive?
+        @live_thread = nil if @live_thread && !@live_refreshing && !@live_thread.alive?
       end
 
       def set_flash(text, kind = :ok)
@@ -617,6 +654,93 @@ module HongLing
         else
           set_flash(t("tui.results.toast.copy_failed", message: "clipboard tool not found"), :error)
         end
+      end
+
+      # 切换到实时流且尚未抓取时启动后台线程；不阻塞 TUI 主循环。
+      def ensure_live_feed!
+        return if @live_paused || @live_refreshing
+        return unless @live_last_refresh_mono.nil?
+
+        refresh_live!
+      end
+
+      # 启动后台抓取实时流；测试可通过 live_fetcher 注入离线 payload 生成器。
+      def refresh_live!(force: false)
+        return if @live_refreshing
+        return if @live_paused && !force
+
+        @live_queue ||= Thread::Queue.new
+        queue = @live_queue
+        fetcher = @live_fetcher
+        config = @config
+        workspace = @workspace
+        env = @env
+        lang = @lang
+        @live_refreshing = true
+        @live_error = nil
+        @dirty = true
+        @live_thread = Thread.new do
+          begin
+            payload = if fetcher
+                        fetcher.call
+                      else
+                        http = Services::HttpClient.new(config: config, store: workspace, env: env)
+                        Services::LiveFeed.fetch(http, lang: lang)
+                      end
+            queue << [:live_done, payload]
+          rescue StandardError => e
+            queue << [:live_error, e]
+          end
+        end
+        nil
+      end
+
+      # 接收 LiveFeed 结果并刷新状态；供后台事件处理与测试直接调用。
+      def adopt_live_payload(payload)
+        data = payload.is_a?(Hash) ? payload : {}
+        raw_items = data["items"] || data[:items] || []
+        raw_sources = data["sources"] || data[:sources] || []
+        @live_items = Array(raw_items).select { |item| item.is_a?(Hash) }.map { |item| item.transform_keys(&:to_s) }
+        @live_sources = Array(raw_sources).select { |source| source.is_a?(Hash) }.map { |source| source.transform_keys(&:to_s) }
+        @live_fetched_at = parse_live_time(data["fetched_at"] || data[:fetched_at])
+        @live_last_refresh_mono = mono
+        @live_refreshing = false
+        @live_error = nil
+        clamp_live_cursor!
+        @dirty = true
+        @live_items
+      end
+
+      def live_filter
+        LIVE_FILTERS[@live_filter_index] || "all"
+      end
+
+      def live_filtered_items
+        filter = live_filter
+        filter == "all" ? @live_items : @live_items.select { |item| item["category"].to_s == filter }
+      end
+
+      def selected_live_item
+        live_filtered_items[@live_cursor]
+      end
+
+      def live_category_counts
+        counts = Services::LiveFeed::CATEGORIES.each_with_object({}) { |category, memo| memo[category] = 0 }
+        @live_items.each do |item|
+          category = item["category"].to_s
+          counts[category] = counts[category].to_i + 1 if counts.key?(category)
+        end
+        counts
+      end
+
+      def live_source_online_count
+        @live_sources.count { |source| %w[ok empty].include?(source["status"].to_s) }
+      end
+
+      def live_next_refresh_seconds
+        return nil if @live_paused || @live_last_refresh_mono.nil?
+
+        [LIVE_REFRESH_SECONDS - (mono - @live_last_refresh_mono), 0].max
       end
 
       private
@@ -1082,6 +1206,107 @@ module HongLing
         set_flash(t("tui.settings.theme_changed", theme: t("tui.themes.#{chosen}")), :ok)
       rescue ConfigError => e
         set_flash(t("tui.settings.invalid", message: e.message), :error)
+      end
+
+      def handle_live_key(key)
+        case key
+        when "r"
+          refresh_live!(force: true)
+          set_flash(t("tui.live.toast.refreshing"), :info)
+          return
+        when " "
+          toggle_live_pause
+          return
+        when "f"
+          cycle_live_filter
+          return
+        end
+
+        items = live_filtered_items
+        return if items.empty?
+
+        case key
+        when :up, "k" then @live_cursor = [@live_cursor - 1, 0].max
+        when :down, "j" then @live_cursor = [@live_cursor + 1, items.length - 1].min
+        when :home then @live_cursor = 0
+        when :end then @live_cursor = items.length - 1
+        when :pgup then @live_cursor = [@live_cursor - 8, 0].max
+        when :pgdn then @live_cursor = [@live_cursor + 8, items.length - 1].min
+        when :enter, "y" then copy_selected_live_link
+        end
+      end
+
+      def cycle_live_filter
+        @live_filter_index = (@live_filter_index + 1) % LIVE_FILTERS.length
+        @live_cursor = 0
+        @dirty = true
+      end
+
+      def toggle_live_pause
+        @live_paused = !@live_paused
+        if @live_paused
+          set_flash(t("tui.live.toast.paused"), :warn)
+        else
+          set_flash(t("tui.live.toast.resumed"), :ok)
+          stale = @live_last_refresh_mono.nil? || (mono - @live_last_refresh_mono >= LIVE_REFRESH_SECONDS)
+          refresh_live! if stale
+        end
+        @dirty = true
+      end
+
+      def copy_selected_live_link
+        item = selected_live_item
+        link = item ? item["url"].to_s : ""
+        if link.empty?
+          set_flash(t("tui.live.toast.no_link"), :warn)
+          return
+        end
+        if Services::Clipboard.copy(link, env: @env)
+          set_flash(t("tui.live.toast.copied"), :ok)
+        else
+          set_flash(t("tui.live.toast.copy_failed", message: "clipboard tool not found"), :error)
+        end
+      end
+
+      def clamp_live_cursor!
+        length = live_filtered_items.length
+        @live_cursor = length.zero? ? 0 : [[@live_cursor, length - 1].min, 0].max
+      end
+
+      def parse_live_time(value)
+        return Time.now.utc if value.nil? || value.to_s.strip.empty?
+
+        Time.iso8601(value.to_s).utc
+      rescue ArgumentError
+        Time.now.utc
+      end
+
+      def drain_live_queue!
+        return unless @live_queue
+
+        loop do
+          event = begin
+            @live_queue.pop(true)
+          rescue ThreadError
+            nil
+          end
+          break if event.nil?
+
+          handle_live_event(event)
+        end
+      end
+
+      def handle_live_event(event)
+        type, payload = event
+        case type
+        when :live_done
+          adopt_live_payload(payload)
+        when :live_error
+          @live_refreshing = false
+          @live_error = payload.respond_to?(:message) ? payload.message : payload.to_s
+          @live_last_refresh_mono = mono
+          @dirty = true
+        end
       end
 
       def localize_error(error)

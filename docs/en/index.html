@@ -363,7 +363,7 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 9l2.5 2.5L8 14M13 14h3"/><path d="M8 21h8"/></svg>
             </div>
             <h3>Adaptive full-screen TUI</h3>
-            <p>Layout adapts dynamically to window size and the active tab: full dual-column at ≥ 96×28; condensed header plus full-width stacked Results/Graph at 72–95 columns; scrollable compact layout with a Scope &amp; workspace summary card below 72 columns or short windows, usable down to 36×10; a minimal status frame for tiny windows; and five persisted colour themes.</p>
+            <p>Layout adapts dynamically to window size and the active tab: full dual-column at ≥ 96×28; condensed header (all 1–7 tabs kept) plus full-width stacked Results/Graph/Live Feed at 72–95 columns; scrollable compact layout with a Scope &amp; workspace summary card below 72 columns or short windows, usable down to 36×10; a minimal status frame for tiny windows; five persisted colour themes; and a cyberpunk-inspired keyless Live Feed on tab 7.</p>
             <div class="theme-swatches" aria-label="Five TUI colour themes">
               <span class="swatch crimson" title="crimson"></span>
               <span class="swatch matrix" title="matrix"></span>
@@ -473,7 +473,7 @@
         <div class="section-head center reveal">
           <span class="eyebrow">TUI CONSOLE</span>
           <h2>A complete investigation console in your terminal.</h2>
-          <p>A pure-Ruby full-screen TUI with a high-contrast dark crimson theme: square panels, a barcode brand row and segmented bars. Results show confirmed findings by default; press <kbd>f</kbd> to cycle blocked, not found, error, skipped and all, <kbd>/</kbd> to search live, <kbd>s</kbd> to cycle sorting and <kbd>e</kbd> to export Markdown + JSON.</p>
+          <p>A pure-Ruby full-screen TUI with a high-contrast dark crimson theme: square panels, a barcode brand row and segmented bars. Results show confirmed findings by default; press <kbd>f</kbd> to cycle blocked, not found, error, skipped and all, <kbd>/</kbd> to search live, <kbd>s</kbd> to cycle sorting and <kbd>e</kbd> to export Markdown + JSON. Tab 7 is a cyberpunk-inspired <strong>Live Feed</strong>: keyless Google News, Hacker News and USGS earthquake signals with channel filters, pause and auto-refresh.</p>
         </div>
 
         <div class="showcase-frame reveal" data-tabs>
@@ -482,6 +482,7 @@
             <button class="tab-btn" type="button" role="tab" id="tui-tab-2" aria-selected="false" aria-controls="tui-panel-2" data-tab="results" tabindex="-1"><span class="num">02</span> Results detail</button>
             <button class="tab-btn" type="button" role="tab" id="tui-tab-3" aria-selected="false" aria-controls="tui-panel-3" data-tab="graph" tabindex="-1"><span class="num">03</span> Graph</button>
             <button class="tab-btn" type="button" role="tab" id="tui-tab-4" aria-selected="false" aria-controls="tui-panel-4" data-tab="catalog" tabindex="-1"><span class="num">04</span> Catalog</button>
+            <button class="tab-btn" type="button" role="tab" id="tui-tab-5" aria-selected="false" aria-controls="tui-panel-5" data-tab="live" tabindex="-1"><span class="num">05</span> Live feed</button>
           </div>
 
           <div class="tab-panel is-active" id="tui-panel-1" role="tabpanel" aria-labelledby="tui-tab-1" data-panel="scan">
@@ -525,6 +526,17 @@
             <div class="shot-caption">
               <div><strong>OSINT Framework catalog</strong> · browse 33 categories and 1,168 tools offline</div>
               <code>hongling catalog</code>
+            </div>
+          </div>
+
+          <div class="tab-panel" id="tui-panel-5" role="tabpanel" aria-labelledby="tui-tab-5" data-panel="live" hidden>
+            <div class="shot-wrap" data-lightbox data-caption="TUI Live Feed: animated spectrum, channel count bars, source uplink status, scrolling headline ticker and live signal list + detail">
+              <img src="../assets/live-en.png" alt="HongLing TUI Live Feed (English)" width="1224" height="760" loading="lazy">
+              <span class="zoom-hint">Click to zoom</span>
+            </div>
+            <div class="shot-caption">
+              <div><strong>Live Feed</strong> · keyless Google News / Hacker News / USGS signals with channel filters and auto-refresh</div>
+              <code>7 · f · r · Space · y</code>
             </div>
           </div>
         </div>

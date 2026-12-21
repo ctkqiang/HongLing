@@ -2,6 +2,7 @@
 
 require "json"
 require "stringio"
+require "time"
 
 module HongLing
   module TUI
@@ -78,7 +79,15 @@ module HongLing
       WIDE_COLS = 96
       COMPACT_MIN_COLS = 36
       COMPACT_MIN_ROWS = 10
-      STACKED_TABS = %i[results graph].freeze
+      STACKED_TABS = %i[results graph live].freeze
+      LIVE_CATEGORY_COLORS = {
+        "all" => GOLD, "world" => GREEN, "cyber" => PINK, "tech" => CYAN, "quake" => AMBER
+      }.freeze
+      LIVE_CATEGORY_ICONS = { "all" => "◈", "world" => "◉", "cyber" => "◆", "tech" => "▲", "quake" => "≋" }.freeze
+      LIVE_SOURCE_STATUS_COLORS = {
+        "ok" => GREEN, "empty" => MUTED, "gated" => AMBER, "offline" => AMBER, "error" => ERROR_RED
+      }.freeze
+      LIVE_SPINNER = %w[⠋ ⠙ ⠹ ⠸ ⠼ ⠴ ⠦ ⠧ ⠇ ⠏].freeze
 
       STATUS_COLORS = {
         "FOUND" => [GREEN, :solid], "GATED_MANUAL" => [AMBER, :solid], "NOT_FOUND" => ["#334155", :solid],
@@ -134,7 +143,7 @@ module HongLing
       end
 
       # 中等宽度（72～95 列）的结果/关系图使用三行精简页头 + 全宽上下堆叠内容：
-      # 列表/图表与详情不再挤在 28～40 列的窄栏里，同时保留全部 1～6 号页签。
+      # 列表/图表与详情不再挤在 28～40 列的窄栏里，同时保留全部 1～7 号页签。
       def render_stacked
         header = render_header
         footer = render_footer
@@ -145,6 +154,7 @@ module HongLing
                  case @model.tab
                  when :results then render_results_compact(body_h)
                  when :graph then render_graph_compact(body_h)
+                 when :live then render_live_compact(body_h)
                  else render_tab(body_h)
                  end
                end
@@ -197,6 +207,8 @@ module HongLing
           t("tui.graph.nodes_total", count: @model.outcome.graph.nodes.size)
         when :scan
           @model.scanning ? t("tui.scan.progress.title") : t("tui.scan.form_title")
+        when :live
+          t("tui.live.minimal", count: @model.live_items.length)
         else
           ""
         end
@@ -223,6 +235,7 @@ module HongLing
         when :runs then render_runs_compact(body_h)
         when :catalog then render_catalog_compact(body_h)
         when :settings then render_settings(body_h)
+        when :live then render_live_compact(body_h)
         else blank_lines(body_h)
         end
       end
@@ -689,7 +702,7 @@ module HongLing
 
       def render_header
         # 72～95 列的中等宽度终端省略长副标题和冗长统计，保留品牌、状态胶囊与全部页签，
-        # 让 Termux/手机终端在双栏布局下也能完整看到 1～6 号页签。
+        # 页签之间不额外插入空格（未选中页签自带前导空格），让手机终端也能完整看到 1～7 号页签。
         medium = @cols < WIDE_COLS
         brand = "#{sgr('▌▌▌▌▌', fg: RED, bold: true)} #{sgr('红绫', fg: GOLD, bold: true)} #{sgr('//', fg: RED, bold: true)} #{sgr('HONGLING', fg: TEXT, bold: true)}"
         brand_left = medium ? brand : "#{brand}  #{sgr(t('app.tagline'), fg: MUTED)}"
@@ -709,7 +722,7 @@ module HongLing
           else
             sgr(" #{label}", fg: MUTED, bg: SURFACE)
           end
-        end.join(" ")
+        end.join(medium ? "" : " ")
         global_count = @model.manifest ? @model.manifest.size : 0
         cn_count = @model.cn_platforms.length
         tool_count = @model.catalog ? @model.catalog.tools.length : 0
@@ -759,6 +772,7 @@ module HongLing
           ["tui.help.nav_title", "tui.help.line.nav"],
           ["tui.help.scan_title", "tui.help.line.scan"],
           ["tui.help.results_title", "tui.help.line.results"],
+          ["tui.help.live_title", "tui.help.line.live"],
           ["tui.help.settings_title", "tui.help.line.settings"]
         ].each do |heading, body|
           lines << sgr(t(heading), fg: GOLD, bold: true)
@@ -793,6 +807,7 @@ module HongLing
         when :runs then render_runs(body_h)
         when :catalog then render_catalog(body_h)
         when :settings then render_settings(body_h)
+        when :live then render_live(body_h)
         else blank_lines(body_h)
         end
       end
@@ -1792,6 +1807,253 @@ module HongLing
         right_box = box(title: t("tui.catalog.tools_title", category: category ? category.name : ""), width: right_w, height: body_h,
                         lines: tool_lines, bg: SURFACE, extra: extra)
         hcat(left_box, right_box, left_w, right_w).first(body_h)
+      end
+
+      # 实时情报流（Live Feed）：赛博朋克风格的全屏全球信号面板。
+      # 宽屏为双栏：左侧信号矩阵（动态频谱、频道计数条、来源在线状态），右侧实时列表 + 选中信号详情；
+      # 中等/紧凑布局自动退化为单栏全宽列表 + 详情，窄屏仍保证几何尺寸与可读性。
+      def render_live(body_h)
+        return blank_lines(body_h) if body_h <= 0
+
+        ticker = fit(live_ticker_line(@cols - 2), @cols - 2)
+        columns_h = [body_h - 1, 4].max
+        left_w = [[(@cols * 0.36).round, 34].max, 46].min
+        right_w = [@cols - left_w - 2, 20].max
+        left_box = box(
+          title: t("tui.live.matrix_title"), width: left_w, height: columns_h,
+          lines: live_sidebar_lines(left_w - 4, columns_h - 2), active: true, bg: SURFACE
+        )
+        detail_h = [[columns_h / 3, 7].max, 9].min
+        detail_h = [columns_h - 4, detail_h].min
+        list_h = [columns_h - detail_h - 1, 3].max
+        list_box = box(
+          title: t("tui.live.feed_title"), width: right_w, height: list_h,
+          lines: live_list_lines(right_w - 4, list_h - 2), bg: SURFACE, extra: live_feed_counter
+        )
+        detail_box = box(
+          title: t("tui.live.detail_title"), width: right_w, height: detail_h,
+          lines: live_detail_lines(right_w - 4), bg: SURFACE
+        )
+        right = list_box + [""] + detail_box
+        columns = hcat(left_box, right, left_w, right_w).first(columns_h)
+        ([ticker] + columns).first(body_h)
+      end
+
+      def render_live_compact(body_h)
+        return blank_lines(body_h) if body_h <= 0
+
+        ticker = fit(live_ticker_line(@cols - 2), @cols - 2)
+        filter_line = fit(live_filter_bar(@cols - 2), @cols - 2)
+        remaining = [body_h - 2, 2].max
+        detail_h = remaining >= 15 ? [[remaining / 3, 6].max, 9].min : 0
+        list_h = detail_h.positive? ? [remaining - detail_h - 1, 3].max : remaining
+        list_box = box(
+          title: t("tui.live.feed_title"), width: @cols, height: list_h,
+          lines: live_list_lines(@cols - 4, list_h - 2), active: true, bg: SURFACE, extra: live_feed_counter
+        )
+        lines = [ticker, filter_line] + list_box
+        if detail_h.positive?
+          lines << ""
+          lines.concat(box(
+            title: t("tui.live.detail_title"), width: @cols, height: detail_h,
+            lines: live_detail_lines(@cols - 4), bg: SURFACE
+          ))
+        end
+        lines.first(body_h)
+      end
+
+      def live_ticker_line(width)
+        status = if @model.live_paused
+                   sgr("⏸ #{t('tui.live.paused')}", fg: AMBER, bold: true)
+                 elsif @model.live_refreshing
+                   sgr("#{live_spinner} #{t('tui.live.syncing')}", fg: CYAN, bold: true)
+                 else
+                   dot = @model.live_tick.even? ? "●" : "◉"
+                   sgr("#{dot} #{t('tui.live.live')}", fg: GREEN, bold: true)
+                 end
+        clock = sgr("UTC #{Time.now.utc.strftime('%H:%M:%S')}", fg: CYAN, bold: true)
+        countdown = if @model.live_paused
+                      sgr(t("tui.live.paused"), fg: AMBER)
+                    elsif (seconds = @model.live_next_refresh_seconds)
+                      sgr(t("tui.live.refresh_in", time: format("%02d:%02d", seconds.to_i / 60, seconds.to_i % 60)), fg: MUTED)
+                    else
+                      ""
+                    end
+        prefix = [status, clock, countdown, sgr("◈ #{@model.live_filtered_items.length}/#{@model.live_items.length}", fg: GOLD, bold: true)].reject(&:empty?).join("  ")
+        available = [width - visible_width(prefix) - 4, 8].max
+        headline = @model.live_items.first(12).map { |item| item["title"].to_s }.reject(&:empty?).join("  ◆  ")
+        headline = t("tui.live.loading") if headline.empty? && @model.live_refreshing
+        headline = t("tui.live.empty") if headline.empty?
+        span = [headline.length + 7, 1].max
+        offset = @model.live_items.empty? ? 0 : (@model.live_tick * 2) % span
+        scroll = (headline + "   ◆   " + headline)[offset, 600].to_s
+        fit("#{prefix}  #{sgr('▸', fg: RED, bold: true)} #{sgr(fit(scroll, available), fg: TEXT)}", width)
+      end
+
+      def live_clock_text
+        "UTC #{Time.now.utc.strftime('%H:%M:%S')}"
+      end
+
+      def live_spinner
+        LIVE_SPINNER[@model.live_tick % LIVE_SPINNER.length]
+      end
+
+      def live_feed_counter
+        "#{@model.live_filtered_items.length}/#{@model.live_items.length} · #{t("tui.live.cat.#{@model.live_filter}")}"
+      end
+
+      def live_filter_bar(width)
+        parts = Model::LIVE_FILTERS.map do |filter|
+          label = t("tui.live.cat.#{filter}")
+          if @model.live_filter == filter
+            sgr(" #{label} ", fg: BG, bg: LIVE_CATEGORY_COLORS.fetch(filter, GOLD), bold: true)
+          else
+            sgr(" #{label} ", fg: MUTED)
+          end
+        end.join(" ")
+        left = "#{sgr('▸', fg: RED, bold: true)} #{parts}"
+        right = sgr("#{@model.live_filtered_items.length}/#{@model.live_items.length}", fg: MUTED)
+        fit(left_right(left, right, width), width)
+      end
+
+      def live_sidebar_lines(width, height)
+        width = [width, 12].max
+        lines = []
+        lines << fit(sgr("▚▞▚▞  #{t('tui.live.stream_label')}  ▞▚▞▚", fg: GREEN, bold: true), width)
+        lines << live_spectrum_line(width)
+        lines << ""
+        lines << fit(sgr("▸ #{t('tui.live.channels')}", fg: CYAN, bold: true), width)
+        counts = @model.live_category_counts
+        total = [@model.live_items.length, 1].max
+        lines << live_channel_line("all", @model.live_items.length, total, @model.live_filter == "all", width)
+        Services::LiveFeed::CATEGORIES.each do |category|
+          lines << live_channel_line(category, counts[category].to_i, total, @model.live_filter == category, width)
+        end
+        lines << ""
+        lines << fit(sgr("▸ #{t('tui.live.sources')}", fg: CYAN, bold: true), width)
+        if @model.live_sources.empty?
+          lines << fit(sgr("  · #{t('tui.live.loading')}", fg: MUTED), width)
+        else
+          @model.live_sources.each do |source|
+            status = source["status"].to_s
+            color = LIVE_SOURCE_STATUS_COLORS.fetch(status, MUTED)
+            icon = status == "ok" ? "●" : (status == "empty" ? "○" : "◌")
+            label = source["label"].to_s
+            label_w = [width - 15, 8].max
+            line = " #{sgr(icon, fg: color, bold: true)} #{sgr(fit(label, label_w), fg: TEXT)} #{sgr(fit(source['count'].to_i.to_s, 3, align: :right), fg: MUTED)} #{sgr(live_status_label(status), fg: color, bold: status == "ok")}"
+            lines << fit(line, width)
+          end
+        end
+        lines << ""
+        if @model.live_paused
+          wrap_text(t("tui.live.paused_hint"), width).each { |part| lines << sgr(part, fg: AMBER, bold: true) }
+        elsif @model.live_error
+          wrap_text("#{live_status_label('error')}: #{@model.live_error}", width).each { |part| lines << sgr(part, fg: ERROR_RED) }
+        end
+        wrap_text(t("tui.live.filter_hint"), width).each { |part| lines << sgr(part, fg: MUTED) }
+        lines.first([height, 1].max)
+      end
+
+      def live_spectrum_line(width)
+        bars = %w[▁ ▂ ▃ ▄ ▅ ▆ ▇ █]
+        count = [width, 6].max
+        chars = Array.new(count) do |index|
+          phase = (@model.live_tick + (index * 3) + (@model.live_items.length % 5)) % 16
+          height_index = ((phase <= 7 ? phase : 15 - phase) * (bars.length - 1) / 7.0).round
+          bars[height_index]
+        end.join
+        sgr(chars, fg: @model.live_tick.even? ? GREEN : CYAN, bold: true)
+      end
+
+      def live_channel_line(category, count, total, selected, width)
+        color = LIVE_CATEGORY_COLORS.fetch(category, GOLD)
+        icon = LIVE_CATEGORY_ICONS.fetch(category, "◈")
+        label = t("tui.live.cat.#{category}")
+        label_w = 8
+        bar_w = [[width - 19, 5].max, 12].min
+        ratio = total.positive? ? (count.to_f / total) : 0.0
+        filled = (ratio * bar_w).round
+        bar = sgr("█" * filled, fg: color, bold: true) + sgr("░" * (bar_w - filled), fg: DIM)
+        prefix = selected ? sgr("▸ ", fg: RED, bold: true) : "  "
+        line = "#{prefix}#{sgr(icon, fg: color, bold: true)} #{sgr(fit(label, label_w), fg: selected ? color : TEXT, bold: selected)} #{sgr(fit(count.to_s, 3, align: :right), fg: TEXT)} #{bar}"
+        selected ? pane_line(SELECTED_BG, fit(line, width)) : fit(line, width)
+      end
+
+      def live_list_lines(width, height)
+        rows = [height, 1].max
+        items = @model.live_filtered_items
+        if items.empty?
+          lines = []
+          if @model.live_refreshing
+            lines << sgr("#{live_spinner} #{t('tui.live.loading')}", fg: CYAN, bold: true)
+          elsif @model.live_error
+            lines << fit(sgr("✖ #{@model.live_error}", fg: ERROR_RED), width)
+            lines << fit(sgr(t("tui.live.filter_hint"), fg: MUTED), width)
+          elsif @model.live_sources.any? { |source| source["status"].to_s == "offline" }
+            lines << fit(sgr(t("tui.live.offline"), fg: AMBER, bold: true), width)
+          elsif @model.live_paused
+            lines << fit(sgr(t("tui.live.paused_hint"), fg: AMBER, bold: true), width)
+          else
+            lines << fit(sgr(t("tui.live.empty"), fg: MUTED), width)
+          end
+          return lines.first(rows)
+        end
+
+        start = window_start(@model.live_cursor, items.length, rows)
+        items[start, rows].to_a.each_with_index.map do |item, offset|
+          index = start + offset
+          selected = index == @model.live_cursor
+          category = item["category"].to_s
+          color = LIVE_CATEGORY_COLORS.fetch(category, GOLD)
+          timestamp = item["timestamp"].to_i
+          time = timestamp.positive? ? Time.at(timestamp).utc.strftime("%H:%M") : "--:--"
+          badge = fit(t("tui.live.cat.#{category}").upcase, 8, align: :center)
+          prefix = selected ? sgr("▸ ", fg: RED, bold: true) : "  "
+          line = "#{prefix}#{sgr(time, fg: selected ? GOLD : MUTED, bold: selected)} #{sgr(badge, fg: BG, bg: color, bold: true)} #{sgr(item['title'].to_s, fg: TEXT, bold: selected)}"
+          fitted = fit(line, width)
+          selected ? pane_line(SELECTED_BG, fitted) : fitted
+        end
+      end
+
+      def live_detail_lines(width)
+        item = @model.selected_live_item
+        return [fit(sgr(t("tui.live.no_selection"), fg: MUTED), width)] unless item
+
+        category = item["category"].to_s
+        color = LIVE_CATEGORY_COLORS.fetch(category, GOLD)
+        lines = []
+        badge = sgr(" #{t("tui.live.cat.#{category}")} ", fg: BG, bg: color, bold: true)
+        time = item["published_at"].to_s.empty? ? "—" : format_live_time(item["published_at"])
+        lines << fit("#{badge} #{sgr(item['source'].to_s, fg: CYAN, bold: true)} #{sgr("· #{time}", fg: MUTED)}", width)
+        wrap_text(item["title"].to_s, width).first(2).each { |part| lines << sgr(part, fg: TEXT, bold: true) }
+        summary = item["summary"].to_s
+        unless summary.empty?
+          lines << fit(sgr(summary, fg: MUTED), width)
+        end
+        tags = Array(item["tags"]).map(&:to_s).reject(&:empty?)
+        unless tags.empty?
+          lines << fit("#{sgr("#{t('tui.live.tag')}:", fg: MUTED)} #{sgr(tags.map { |tag| "##{tag}" }.join(' '), fg: VIOLET)}", width)
+        end
+        url = item["url"].to_s
+        unless url.empty?
+          lines << fit("#{sgr('↗', fg: GREEN, bold: true)} #{sgr(url, fg: CYAN)}", width)
+        end
+        if @model.live_fetched_at
+          lines << fit(sgr(t("tui.live.updated", time: @model.live_fetched_at.utc.strftime("%H:%M:%S")), fg: MUTED), width)
+        end
+        lines
+      end
+
+      def format_live_time(value)
+        Time.iso8601(value.to_s).utc.strftime("%m-%d %H:%M UTC")
+      rescue ArgumentError
+        value.to_s
+      end
+
+      def live_status_label(status)
+        key = "tui.live.status.#{status}"
+        label = t(key)
+        label == key ? status.to_s.upcase : label
       end
 
       def render_settings(body_h)

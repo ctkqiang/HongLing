@@ -81,6 +81,48 @@ def demo_outcome(lang)
   HongLing::Pipeline::Outcome.new(run: run, results: results, graph: graph, diff: diff, correlations: correlations, previous_run: nil, categories: run.categories, reports: {})
 end
 
+def demo_live_payload(lang)
+  base = Time.utc(2026, 12, 21, 10, 30, 0)
+  zh = lang == "zh"
+  items = [
+    { "id" => "rss:world-1", "category" => "world",
+      "title" => zh ? "全球峰会在新加坡开幕，聚焦 AI 治理与供应链安全" : "Global summit opens in Singapore as leaders debate AI governance",
+      "url" => "https://news.example/summit", "source" => "Reuters", "source_id" => "google_world",
+      "published_at" => (base - 120).iso8601, "timestamp" => (base - 120).to_i,
+      "summary" => zh ? "由 Reuters 报道" : "Reported by Reuters", "tags" => ["world"] },
+    { "id" => "rss:cyber-1", "category" => "cyber",
+      "title" => zh ? "VPN 设备零日漏洞遭在野利用，厂商发布紧急补丁" : "Critical zero-day exploited in widely used VPN appliances",
+      "url" => "https://news.example/zero-day", "source" => "BleepingComputer", "source_id" => "google_cyber",
+      "published_at" => (base - 300).iso8601, "timestamp" => (base - 300).to_i,
+      "summary" => zh ? "由 BleepingComputer 报道" : "Reported by BleepingComputer", "tags" => ["cyber"] },
+    { "id" => "hn:42", "category" => "tech",
+      "title" => zh ? "Show HN: 本地优先的 OSINT 终端情报面板" : "Show HN: A local-first terminal dashboard for OSINT feeds",
+      "url" => "https://news.ycombinator.com/item?id=42", "source" => "Hacker News", "source_id" => "hn_front",
+      "published_at" => (base - 600).iso8601, "timestamp" => (base - 600).to_i,
+      "summary" => "814 points · 334 comments · by alice", "points" => 814, "comments" => 334, "tags" => ["front_page", "hn"] },
+    { "id" => "usgs:quake-1", "category" => "quake",
+      "title" => zh ? "M5.2 · 示例城市西南 45 公里" : "M5.2 · 45 km SSW of Example City",
+      "url" => "https://earthquake.usgs.gov/earthquakes/eventpage/quake-1", "source" => "USGS Earthquake Hazards", "source_id" => "usgs_quake",
+      "published_at" => (base - 900).iso8601, "timestamp" => (base - 900).to_i,
+      "summary" => zh ? "震级 5.2 · 深度 10.0 公里" : "Magnitude 5.2 · depth 10.0 km", "magnitude" => 5.2, "place" => "Example City", "depth_km" => 10.0, "tags" => ["M5.2"] },
+    { "id" => "rss:world-2", "category" => "world",
+      "title" => zh ? "央行释放暂停加息信号，全球市场走高" : "Markets rally after central bank signals rate pause",
+      "url" => "https://news.example/markets", "source" => "Financial Times", "source_id" => "google_world",
+      "published_at" => (base - 1200).iso8601, "timestamp" => (base - 1200).to_i,
+      "summary" => zh ? "由 Financial Times 报道" : "Reported by Financial Times", "tags" => ["world"] }
+  ]
+  {
+    "items" => items,
+    "sources" => [
+      { "id" => "google_world", "category" => "world", "label" => "Google News · World", "status" => "ok", "count" => 2 },
+      { "id" => "google_cyber", "category" => "cyber", "label" => "Google News · Cyber", "status" => "ok", "count" => 1 },
+      { "id" => "hn_front", "category" => "tech", "label" => "Hacker News · Front", "status" => "ok", "count" => 1 },
+      { "id" => "usgs_quake", "category" => "quake", "label" => "USGS · M2.5+", "status" => "ok", "count" => 1 }
+    ],
+    "fetched_at" => base.iso8601, "locale" => lang
+  }
+end
+
 manifest = []
 %w[en zh].each do |lang|
   Dir.mktmpdir("hongling-preview") do |dir|
@@ -111,6 +153,12 @@ manifest = []
     model.switch_tab(:catalog)
     model.instance_variable_set(:@catalog_cursor, 2)
     capture.call("catalog-#{lang}", lang == "zh" ? "hongling tui · 红绫 · OSINT Framework 工具目录" : "hongling tui · HongLing · OSINT Framework catalog")
+
+    # 实时情报流使用赛博朋克风格截图：注入演示信号并切换 terminal green 主题。
+    model.adopt_live_payload(demo_live_payload(lang))
+    model.config.set!("ui.theme", "matrix")
+    model.switch_tab(:live)
+    capture.call("live-#{lang}", lang == "zh" ? "hongling tui · 红绫 · 全球实时情报流" : "hongling tui · HongLing · live global signal feed")
     workspace.close
   end
 end
