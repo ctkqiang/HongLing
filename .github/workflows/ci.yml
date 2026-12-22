@@ -12,8 +12,10 @@ jobs:
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
+      # macOS 源码测试由 release.yml 的 macos-15 / macos-15-intel 二进制构建与冒烟覆盖；
+      # 主分支 CI 不依赖 macOS Hosted Runner 队列，避免 runner 排队超时取消阻塞自动打标。
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest]
         ruby: ["3.2", "3.3", "3.4"]
     steps:
       - uses: actions/checkout@v4

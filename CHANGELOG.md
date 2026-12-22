@@ -6,7 +6,7 @@
 
 ### 自动化发布
 
-- GitHub Actions 主分支自动打标与发布：`.github/workflows/ci.yml` 新增 `auto-tag` 作业，在 `main` 的测试矩阵与 `.deb` 构建全部通过后读取 `lib/hongling/version.rb`；当对应 `vX.Y.Z` 标签尚不存在时创建并推送附注标签，并通过 `workflow_dispatch` 触发 `release.yml`（已存在则跳过，避免重复发布；不依赖额外 PAT）。`release.yml` 新增 `workflow_dispatch` 入口，Homebrew 公式更新前会切换到最新 `main` 并对源码包下载增加重试，避免发布期间主分支前进或归档短暂不可用导致失败；同时修正公式类名为 `Hongling`。当前版本升至 `0.2.0`。
+- GitHub Actions 主分支自动打标与发布：`.github/workflows/ci.yml` 新增 `auto-tag` 作业，在 `main` 的测试矩阵与 `.deb` 构建全部通过后读取 `lib/hongling/version.rb`；当对应 `vX.Y.Z` 标签尚不存在时创建并推送附注标签，并通过 `workflow_dispatch` 触发 `release.yml`（已存在则跳过，避免重复发布；不依赖额外 PAT）。`release.yml` 新增 `workflow_dispatch` 入口，Homebrew 公式更新前会切换到最新 `main` 并对源码包下载增加重试，避免发布期间主分支前进或归档短暂不可用导致失败；同时修正公式类名为 `Hongling` 与首次发布占位校验和替换逻辑。主分支 CI 测试矩阵调整为 Ubuntu / Windows × Ruby 3.2 / 3.3 / 3.4（macOS 由 release 工作流在 `macos-15` / `macos-15-intel` 上构建并冒烟二进制），避免 GitHub Hosted macOS Runner 排队超时取消导致自动打标永久阻塞。当前版本升至 `0.2.0`。
 
 ### 新增
 
