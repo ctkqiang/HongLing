@@ -251,9 +251,10 @@ module HongLingGitee
     end
 
     # 幂等同步附件：同名且大小一致则跳过；同名但大小变化则先删除旧附件再上传。
+    # 小文件优先、其余附件并发上传（默认 3 路），避免 Gitee 单连接限速导致串行等待过久。
     def sync_attachments(release_id, assets)
       existing = list_attachments(release_id).to_h { |attachment| [attachment["name"], attachment] }
-      # 先上传小文件（gem/deb/SHA256SUMS），再传大二进制，便于尽快确认令牌与上传通道正常。
+      pending = []
       assets.sort_by { |asset| [asset[:size], asset[:name]] }.each do |asset|
         name = asset[:name]
         remote = existing[name]
@@ -266,9 +267,33 @@ module HongLingGitee
           api_request(:delete, "/repos/#{repo}/releases/#{release_id}/attach_files/#{remote.fetch('id')}")
           existing.delete(name)
         end
-        upload_attachment(release_id, asset)
-        existing[name] = { "name" => name, "size" => asset[:size] }
+        pending << asset
       end
+      return if pending.empty?
+
+      errors = []
+      errors_mutex = Mutex.new
+      queue = Queue.new
+      pending.each { |asset| queue << asset }
+      workers = [3, pending.length].min
+      threads = Array.new(workers) do
+        Thread.new do
+          loop do
+            asset = begin
+              queue.pop(true)
+            rescue ThreadError
+              break
+            end
+            begin
+              upload_attachment(release_id, asset)
+            rescue StandardError => e
+              errors_mutex.synchronize { errors << e }
+            end
+          end
+        end
+      end
+      threads.each(&:join)
+      raise errors.first if errors.any?
     end
 
     def list_attachments(release_id)
