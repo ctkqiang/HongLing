@@ -167,9 +167,7 @@ jobs:
     name: Gitee Release mirror
     needs: [release]
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    # Gitee 为可选镜像；配额、限流或网络异常不应把已完成的 GitHub Release 流水线标记为失败。
-    continue-on-error: true
+    timeout-minutes: 60
     env:
       GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
       GITEE_REPO: ${{ vars.GITEE_REPO }}
@@ -203,3 +201,24 @@ jobs:
       - name: Skip Gitee Release without token
         if: env.GITEE_TOKEN == ''
         run: echo "::notice::GITEE_TOKEN secret is not configured; skipping Gitee Release mirror. Add a Gitee personal access token as GITEE_TOKEN to enable it (see packaging/gitee/README.md)."
+
+  gitlab:
+    name: GitLab Release sync
+    needs: [release]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
+      GITLAB_REPO: ${{ vars.GITLAB_REPO }}
+      RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref_name }}
+          fetch-depth: 0
+      - name: Skip GitLab sync without token
+        if: env.GITLAB_TOKEN == ''
+        run: echo "::notice::GITLAB_TOKEN secret is not configured; skipping GitLab Release sync. Add a GitLab personal access token (api + write_repository) as GITLAB_TOKEN to enable it (see packaging/gitlab/README.md)."
+      - name: Sync GitLab Release
+        if: env.GITLAB_TOKEN != ''
+        run: bash packaging/gitlab/sync_release.sh

@@ -286,13 +286,19 @@ module HongLingGitee
     end
 
     # 通过 curl 的 multipart 上传附件；curl 配置通过 stdin 传入，避免 token 出现在进程参数中。
+    def upload_config(token_value)
+      escaped = token_value.to_s.gsub("\\", "\\\\\\\\").gsub('"', "\\\\\"")
+      "header = \"Authorization: Bearer #{escaped}\"\nform-string = \"access_token=#{escaped}\"\n"
+    end
+
     def upload_attachment(release_id, asset)
       log format("上传附件 %s（%.1f MiB）", asset[:name], asset[:size] / 1024.0 / 1024.0)
       url = "#{api_base}/repos/#{repo}/releases/#{release_id}/attach_files"
-      curl_config = "header = \"Authorization: Bearer #{token}\"\n"
+      curl_config = upload_config(token)
       command = [
         "curl", "--fail", "--silent", "--show-error",
-        "--connect-timeout", "30", "--max-time", "1800",
+        "--connect-timeout", "30", "--max-time", "900",
+        "--retry", "2", "--retry-delay", "5", "--retry-all-errors",
         "--config", "-",
         "-F", "file=@#{asset[:path]}",
         url

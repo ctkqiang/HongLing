@@ -7,12 +7,13 @@
 ### 新增
 
 - 新增 6 个中国平台处理器（中国平台处理器总数 10 → 16，平台清单 492 → 498 条）：`v2ex`（公开会员 API）、`cnblogs`（博客园公开主页）、`douban`（豆瓣公开个人主页）、`ximalaya`（喜马拉雅主播数字 UID 公开 API，昵称走人工搜索）、`kuaishou`（快手不透明 ID 主页探测 + 登录壳门禁，昵称人工搜索）与 `toutiao`（今日头条 token/UID 主页探测 + 前端渲染壳门禁，昵称人工搜索）。全部 URL 模板、标记与 dork 声明在 `data/platforms.yaml`，新增 `test/cn_social_more_test.rb` 覆盖归一化、FOUND / NOT_FOUND / GATED_MANUAL / ERROR 与零探测昵称路径；TUI、CLI、MCP、文档与截图同步更新。同步修正 `data/README.md` 中 OSINT Framework 工具数为 1,167。
+- 跨平台发布同步（GitHub + GitLab + Gitee）：`.github/workflows/release.yml` 新增 `gitlab` 作业，配置 `GITLAB_TOKEN` 后自动推送同标签并按需触发 GitLab tag pipeline，等待 `release:gitlab` 创建同标签 GitLab Release；新增 `.github/workflows/sync-releases.yml` 支持 `main` 变更自动检查与手动回填 GitLab/Gitee；修复 Gitee 附件上传未携带 `access_token` 表单字段导致上传挂起/0 附件的问题并增加重试与 60 分钟超时；新增 `packaging/gitlab/` 说明与同步脚本。
 - 员工/团队线索自动后续调查（`person_followup`）：首轮公司调查发现 `employee_lead` 后自动进入后续阶段，按姓名精确匹配 GitHub 公开用户档案、按“姓名 + 公司”检索 Google News RSS 公开报道，输出 `person_profile` / `person_media_mention` 并连入图谱（`public_person_profile` / `possible_same_person`）；名额由 `scan.max_employee_followups` 控制（默认 5，0 关闭）。TUI 员工线索详情新增“进一步调查”区块，列出自动发现的公开档案/报道和 Google/Bing/百度/搜狗/LinkedIn/GitHub/Google News 继续搜索入口；同时过滤团队页中的奖项/商业机构标题避免误报人名。新增 `test/person_followup_test.rb` 与 TUI 详情测试，实时验证 GrandPine Capital 员工线索自动发现 GitHub 档案。
 - 扩展国际与中国平台覆盖：新增 3 个中国平台处理器 `baijiahao`（百家号）、`segmentfault`（SegmentFault 思否）与 `oschina`（开源中国），中国平台处理器 16 → 19；新增 1 个全球平台规则 `sourcehut`（`https://sr.ht/~{}/`），全球规则 482 → 483；平台清单共 502 条（483 全球 + 19 中国）。新增平台继续全部免 API Key、无登录绕过，同时提供百度/必应/搜狗/Google dork 以便中国境内与国际环境人工核验；`test/cn_social_more_test.rb` 扩展至 23 个用例，文档、MCP 描述与截图同步更新。
 
 ### 变更
 
-- 单元测试详细输出：`make test` 与 `bundle exec rake test` 默认启用 Minitest `-v`，逐条显示全部 302 个用例名、耗时与 5,593 个断言结果；`make test-file` 默认同样详细输出并支持 `TEST_ARGS` 追加参数，`QUIET=1 make test` 可切回紧凑点号输出。清理 `company_relations` 中未使用变量警告，pre-push 钩子改用 `QUIET=1` 保持推送检查输出简洁。
+- 单元测试详细输出：`make test` 与 `bundle exec rake test` 默认启用 Minitest `-v`，逐条显示全部 303 个用例名、耗时与 5,597 个断言结果；`make test-file` 默认同样详细输出并支持 `TEST_ARGS` 追加参数，`QUIET=1 make test` 可切回紧凑点号输出。清理 `company_relations` 中未使用变量警告，pre-push 钩子改用 `QUIET=1` 保持推送检查输出简洁。
 
 - 实时情报流离线模式修复与引导：Live Feed 现在遵循 TUI 离线开关（通过有效配置覆盖 `network.offline`，扫描表单关闭离线后实时流也会实时刷新）；新增 `o` 快捷键在离线缓存与实时模式间切换并立即刷新，`r` 在离线模式下给出仅读缓存提示；离线状态下顶部状态显示 `OFFLINE`、面板显示“离线模式：仅显示缓存信号 · 按 o 切换实时”，页脚/帮助/中英文文案同步补充 `o` 提示。修复前若设置页持久化 `network.offline: true`（或本地配置为离线），首次进入实时情报流会显示 0 条信号且所有来源离线。新增 TUI 测试覆盖离线切换、配置持久化与实时刷新。
 

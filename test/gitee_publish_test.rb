@@ -64,6 +64,12 @@ class GiteePublishTest < Minitest::Test
     end
   end
 
+  def test_upload_config_sends_access_token_as_multipart_form_field
+    config = publisher("src", "work").send(:upload_config, "secret-token")
+    assert_includes config, 'header = "Authorization: Bearer secret-token"'
+    assert_includes config, 'form-string = "access_token=secret-token"'
+  end
+
   def test_prepare_assets_rejects_missing_asset_and_invalid_tag
     with_tmpdir do |dir|
       source = File.join(dir, "source")

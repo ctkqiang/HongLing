@@ -6,7 +6,7 @@ HongLing（红绫）提供两条把同一份 `v*` 跨平台构建产物发布到
 
 | 路径 | 触发方式 | 前置配置 | 适用场景 |
 | --- | --- | --- | --- |
-| A. GitHub Actions 镜像（推荐） | GitHub 推送 `v*` 标签自动执行；或手动运行 `Gitee Release Sync` | 在 GitHub 仓库 Secrets 添加 `GITEE_TOKEN` | 无需开通 Gitee Go，完整复用五个平台的原生产物 |
+| A. GitHub Actions 镜像（推荐） | GitHub 推送 `v*` 标签/auto-tag 自动执行；或用 **Sync Releases (GitLab & Gitee)** 回填 | 在 GitHub 仓库 Secrets 添加 `GITEE_TOKEN` | 无需开通 Gitee Go，完整复用五个平台的原生产物 |
 | B. Gitee Go 原生流水线 | Gitee 推送 `v*` 标签自动执行 | 在 Gitee 仓库开通 Gitee Go 并启用 `.workflow/release.yml` | 不配置 GitHub secret，CICD 完全在 Gitee 侧完成 |
 
 ## Gitee 附件与 100MB 限制
@@ -43,11 +43,11 @@ sha256sum -c SHA256SUMS
 2. 在 GitHub 仓库 **Settings → Secrets and variables → Actions** 新建 Secret：`GITEE_TOKEN`，值为刚生成的 Gitee 私人令牌。
 3. 可选：新建仓库 Variable `GITEE_REPO` 覆盖默认的 `ctkqiang/hongling`。
 4. 以后推送 `v*` 标签时，`.github/workflows/release.yml` 的 `gitee` 作业会在 GitHub Release 完成后自动下载资产、压缩、生成校验和并同步到 Gitee 发行版；未配置 `GITEE_TOKEN` 时该作业会跳过并输出 notice，不影响 GitHub/GitLab 发布。
-5. 回填已有版本（例如 `v0.2.0`）：打开 **Actions → Gitee Release Sync → Run workflow**，输入标签 `v0.2.0` 运行。该手动工作流同样需要 `GITEE_TOKEN`。
+5. 回填已有版本（例如 `v0.2.0`）：打开 **Actions → Sync Releases (GitLab & Gitee) → Run workflow**，输入标签 `v0.2.0` 运行（会同时同步 GitLab 与 Gitee）；旧的手动工作流 `Gitee Release Sync` 仍可单独回填 Gitee。手动/自动同步均需要 `GITEE_TOKEN`。
 
 底层脚本为 `packaging/gitee/publish_release.rb`：
 
-- 使用 `Authorization: Bearer $GITEE_TOKEN` 调用 Gitee OpenAPI v5；
+- 使用 `Authorization: Bearer $GITEE_TOKEN` 调用 Gitee OpenAPI v5，上传附件时同时以 multipart `access_token` 表单字段提交令牌（兼容 Gitee attach_files 接口要求），并为大文件上传设置重试；
 - 创建或更新同标签发行版，按附件名+大小幂等上传；同名但大小变化时先删除旧附件再上传；
 - gzip 使用纯 Ruby 实现并固定 `mtime=0`，相同输入产出完全一致的字节与 `SHA256SUMS`；
 - 上传前检查单附件不超过 100,000,000 字节；

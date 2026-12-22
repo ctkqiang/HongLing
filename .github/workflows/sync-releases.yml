@@ -1,0 +1,181 @@
+name: Sync Releases (GitLab & Gitee)
+
+# 把已有 GitHub Release 同步到 GitLab 与 Gitee：
+# * push main（修改版本或同步脚本/工作流时）自动检查并按需回填最新版本标签；
+# * 手动运行可指定任意标签（默认使用 lib/hongling/version.rb 对应的 vX.Y.Z）。
+# 需要 GitHub 仓库 Secrets：GITEE_TOKEN、GITLAB_TOKEN；未配置对应 token 时仅跳过该平台并输出 notice。
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/sync-releases.yml"
+      - "packaging/gitee/publish_release.rb"
+      - "packaging/gitlab/**"
+      - "lib/hongling/version.rb"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing GitHub Release tag to sync (for example v0.2.0); defaults to v + version.rb"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  resolve:
+    name: Resolve release tag
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Determine release tag
+        id: meta
+        shell: bash
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          tag="${INPUT_TAG}"
+          if [ -z "$tag" ]; then
+            version="$(sed -n 's/.*VERSION = "\([^"]*\)".*/\1/p' lib/hongling/version.rb | head -n 1)"
+            tag="v${version}"
+          fi
+          if ! [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Invalid release tag: ${tag}"
+            exit 1
+          fi
+          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+          echo "Resolved release tag: ${tag}"
+
+  gitee:
+    name: Sync Gitee Release
+    needs: [resolve]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
+      GITEE_REPO: ${{ vars.GITEE_REPO }}
+      RELEASE_TAG: ${{ needs.resolve.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.resolve.outputs.tag }}
+      - name: Wait for GitHub Release and check Gitee attachments
+        id: check
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 80); do
+            if gh release view "${RELEASE_TAG}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+              break
+            fi
+            if [ "${attempt}" = "80" ]; then
+              echo "::error::GitHub Release ${RELEASE_TAG} was not found"
+              exit 1
+            fi
+            echo "Waiting for GitHub Release ${RELEASE_TAG} (${attempt}/80)…"
+            sleep 15
+          done
+          result="$(python3 - "${GITEE_REPO:-ctkqiang/hongling}" "${RELEASE_TAG}" <<'PY'
+          import json, sys, urllib.request
+          repo, tag = sys.argv[1], sys.argv[2]
+          expected = {
+              "hongling-linux-x86_64.gz", "hongling-linux-arm64.gz",
+              "hongling-macos-x86_64.gz", "hongling-macos-arm64.gz",
+              "hongling-windows-x86_64.exe.gz", "hongling.gem",
+              "hongling.deb", "SHA256SUMS"
+          }
+          try:
+              with urllib.request.urlopen(f"https://gitee.com/api/v5/repos/{repo}/releases?per_page=100", timeout=30) as resp:
+                  releases = json.load(resp)
+              release = next((item for item in releases if item.get("tag_name") == tag), None)
+              if not release:
+                  print("missing")
+                  sys.exit(0)
+              with urllib.request.urlopen(f"https://gitee.com/api/v5/repos/{repo}/releases/{release['id']}/attach_files?per_page=100", timeout=30) as resp:
+                  attachments = json.load(resp)
+              names = {item.get("name") for item in attachments if isinstance(item, dict)}
+              print("complete" if expected <= names else "missing")
+          except Exception as exc:
+              print("missing")
+              print(f"Gitee attachment check failed: {exc}", file=sys.stderr)
+          PY
+          )"
+          echo "status=${result}" >> "$GITHUB_OUTPUT"
+          echo "Gitee attachment status for ${RELEASE_TAG}: ${result}"
+      - name: Skip Gitee sync when already complete
+        if: steps.check.outputs.status == 'complete'
+        run: echo "Gitee Release attachments for ${RELEASE_TAG} are already complete."
+      - name: Skip Gitee sync without token
+        if: steps.check.outputs.status != 'complete' && env.GITEE_TOKEN == ''
+        run: echo "::notice::GITEE_TOKEN secret is not configured; skipping Gitee Release sync."
+      - name: Download GitHub Release assets
+        if: steps.check.outputs.status != 'complete' && env.GITEE_TOKEN != ''
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist/github-release
+          gh release download "${RELEASE_TAG}" --repo "${GITHUB_REPOSITORY}" --dir dist/github-release --clobber
+          ls -lh dist/github-release
+      - uses: ruby/setup-ruby@v1
+        if: steps.check.outputs.status != 'complete' && env.GITEE_TOKEN != ''
+        with:
+          ruby-version: "3.4"
+      - name: Publish Gitee Release
+        if: steps.check.outputs.status != 'complete' && env.GITEE_TOKEN != ''
+        run: |
+          set -euo pipefail
+          ruby packaging/gitee/publish_release.rb \
+            --repo "${GITEE_REPO:-ctkqiang/hongling}" \
+            --tag "${RELEASE_TAG}" \
+            --source-dir dist/github-release \
+            --work-dir dist/gitee \
+            --github-repo "${GITHUB_REPOSITORY}" \
+            --skip-version-check
+
+  gitlab:
+    name: Sync GitLab Release
+    needs: [resolve]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
+      GITLAB_REPO: ${{ vars.GITLAB_REPO }}
+      RELEASE_TAG: ${{ needs.resolve.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.resolve.outputs.tag }}
+          fetch-depth: 0
+      - name: Wait for GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 80); do
+            if gh release view "${RELEASE_TAG}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+              exit 0
+            fi
+            if [ "${attempt}" = "80" ]; then
+              echo "::error::GitHub Release ${RELEASE_TAG} was not found"
+              exit 1
+            fi
+            echo "Waiting for GitHub Release ${RELEASE_TAG} (${attempt}/80)…"
+            sleep 15
+          done
+      - name: Skip GitLab sync without token
+        if: env.GITLAB_TOKEN == ''
+        run: echo "::notice::GITLAB_TOKEN secret is not configured; skipping GitLab Release sync."
+      - name: Sync GitLab Release
+        if: env.GITLAB_TOKEN != ''
+        run: bash packaging/gitlab/sync_release.sh
