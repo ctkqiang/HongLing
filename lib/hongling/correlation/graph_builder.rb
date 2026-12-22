@@ -56,6 +56,7 @@ module HongLing
         when "profile", "org_profile" then add_profile(result)
         when "company_info", "company_record" then add_company_info(result)
         when "employee_lead" then add_employee_lead(result)
+        when "person_profile" then add_person_profile(result)
         when "brand_entity" then add_brand_entity(result)
         when "related_domain" then add_related_domain(result)
         when "social_profile" then add_social_profile(result)
@@ -172,6 +173,48 @@ module HongLing
         @graph.add_edge(
           src: pid, dst: oid, type: "RELATED_TO", label: "public_employee_lead", confidence: confidence,
           evidence: { "source" => result.source, "platform" => platform }.merge(evidence.slice("role", "job_title", "company")).compact
+        )
+      end
+
+      # 员工线索后续调查发现的公开档案：建立 Profile 节点并连接到公司 Org，若存在同名员工线索则补充可能同一人边。
+      def add_person_profile(result)
+        evidence = result.evidence || {}
+        company = evidence["company"].to_s.strip
+        company = result.target_value.to_s.strip if company.empty?
+        url = result.profile_url.to_s.empty? ? result.url.to_s : result.profile_url.to_s
+        return if url.empty?
+
+        platform = result.platform.to_s.empty? ? "web" : result.platform.to_s.downcase
+        pid = "profile:#{platform}:#{Services::Canonicalizer.normalize_profile_url(url)}"
+        lead_name = evidence["lead_name"].to_s.strip
+        lead_name = result.title.to_s.strip if lead_name.empty?
+        @graph.add_node(
+          id: pid, type: "Profile", label: lead_name,
+          attributes: {
+            "platform" => platform, "url" => url, "kind" => result.kind, "source" => result.source,
+            "company" => company, "role" => evidence["job_title"], "lead_name" => lead_name,
+            "affiliation" => "person_followup"
+          }.compact
+        )
+        company_id = ensure_org!(company)
+        if company_id
+          @graph.add_edge(
+            src: company_id, dst: pid, type: "RELATED_TO", label: "public_person_profile",
+            confidence: result.confidence,
+            evidence: { "source" => result.source, "lead_name" => lead_name, "role" => evidence["job_title"], "url" => url, "query" => evidence["query"] }.compact
+          )
+        end
+        lead_node = @graph.nodes.values.find do |node|
+          next false unless node.type == "Profile" && node.attributes["affiliation"] == "public_employee_lead"
+          next false unless Services::PersonFollowup.same_name?(node.label.to_s, lead_name)
+
+          company.empty? || node.attributes["company"].to_s.empty? || Services::PersonFollowup.same_name?(node.attributes["company"].to_s, company)
+        end
+        return unless lead_node
+
+        @graph.add_edge(
+          src: lead_node.id, dst: pid, type: "RELATED_TO", label: "possible_same_person",
+          confidence: 0.65, evidence: { "lead_name" => lead_name, "url" => url }
         )
       end
 

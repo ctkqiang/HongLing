@@ -104,7 +104,7 @@
 
 ![TUI 结果页（中文）](docs/assets/results-zh.png)
 
-结果页顶部是运行编号、种子、新增徽标与上一运行，以及按语言显示的状态计数与筛选器。**默认筛选为「已确认」（仅 FOUND）**，不会把 `GATED_MANUAL`（登录墙/反爬导致的受阻未判定状态，不是发现结果）或数百条 `NOT_FOUND`（站点返回 404/410、用户名未注册的正常否定结果）混进结果列表；按 `f` 依次切换 `已确认 → 受阻未判定 → 未找到 → 错误 → 已跳过 → 全部`（空筛选时仍可继续按 `f` 切走）。左侧结果列表用语义色区分状态；右侧详情展示状态、平台（内部来源统一显示为 `platform`，不再追加旧来源后缀）、链接、类型、置信度条、证据字段、最近动态（最新 5 条，含日期、标题、摘要与链接）与原始 HTTP 元数据；TUI 不再展示人工核验 dork 列表，自动关联的产品/品牌/域名/社交账号直接进入结果与图谱。查看「受阻未判定」会明确说明该项未确认且工具不绕过访问控制，查看「未找到」会说明这是 404 否定结果而非请求失败；详情超过一屏时标题栏显示滚动位置（如 `profile · 8/42`）。`y` 复制当前主链接到剪贴板。结果页支持按 `/` 实时搜索（匹配平台、标题、目标、类型、分类、证据与最近动态，支持中文与多关键词，Enter 提交、Esc 取消或清除）、按 `s` 在默认 / 置信度 / 平台排序间循环、按 `e` 直接把当前运行导出为 Markdown + JSON 报告；搜索编辑期间边输入边过滤且保留状态筛选条件。
+结果页顶部是运行编号、种子、新增徽标与上一运行，以及按语言显示的状态计数与筛选器。**默认筛选为「已确认」（仅 FOUND）**，不会把 `GATED_MANUAL`（登录墙/反爬导致的受阻未判定状态，不是发现结果）或数百条 `NOT_FOUND`（站点返回 404/410、用户名未注册的正常否定结果）混进结果列表；按 `f` 依次切换 `已确认 → 受阻未判定 → 未找到 → 错误 → 已跳过 → 全部`（空筛选时仍可继续按 `f` 切走）。左侧结果列表用语义色区分状态；右侧详情展示状态、平台（内部来源统一显示为 `platform`，不再追加旧来源后缀）、链接、类型、置信度条、证据字段、最近动态（最新 5 条，含日期、标题、摘要与链接）与原始 HTTP 元数据；TUI 不再展示人工核验 dork 列表，自动关联的产品/品牌/域名/社交账号直接进入结果与图谱；员工线索（`employee_lead`）详情会显示基于姓名/公司/职位自动发现的后续公开档案与报道，并列出 Google / Bing / 百度 / 搜狗 / LinkedIn / GitHub / Google News 继续搜索入口。查看「受阻未判定」会明确说明该项未确认且工具不绕过访问控制，查看「未找到」会说明这是 404 否定结果而非请求失败；详情超过一屏时标题栏显示滚动位置（如 `profile · 8/42`）。`y` 复制当前主链接到剪贴板。结果页支持按 `/` 实时搜索（匹配平台、标题、目标、类型、分类、证据与最近动态，支持中文与多关键词，Enter 提交、Esc 取消或清除）、按 `s` 在默认 / 置信度 / 平台排序间循环、按 `e` 直接把当前运行导出为 Markdown + JSON 报告；搜索编辑期间边输入边过滤且保留状态筛选条件。
 
 ### 身份聚类与实体关系
 
@@ -480,7 +480,7 @@ hongling graph <run_id> --format dot | dot -Tsvg > graph.svg
 
 **马来西亚公开记录规则**：`--ic` / MCP `ic` / TUI 的“IC”字段必须为 12 位数字（可含连字符）；`my_mykad` 与 `my_ssm` 全程离线，其余收集器只访问公开页面或公开接口。Semak Mule 直接抓取官网公开查询接口（无需 API Key），电话种子自动匹配本地前导 0 格式与国际格式，机构种子查询公司名称分类；所有公开页面遇到验证码、Cloudflare、403/429、404 改版或无法解析的结构时统一返回 `GATED_MANUAL`，绝不尝试绕过。行业目录、BNM 名单与法庭检索的命中结果仍需人工在官方来源复核。
 
-**公司调查规则**：`--company NAME` 是 `--org` 的别名；也可用 `--org`、TUI 的“公司/机构”字段或 MCP 的 `company` / `org` 参数，配合 `--categories company` 运行。全部 9 个收集器都只访问免密钥公开页面或公开接口，不需要任何 API Token。Google 使用公开网页搜索与官方 Google News RSS（无 API Key，遇 JS/consent/验证码不绕过）；外部资产检查使用 HackerTarget、crt.sh、urlscan.io 与 Shodan InternetDB 免密钥官方端点，不进行端口扫描或漏洞利用。LinkedIn 自动读取访客态公司页成员、成员公开档案及同公司推荐卡片（不是完整员工名册；完整 People 标签页需登录，本工具不自动化登录）；GitHub 组织成员是用户主动公开的成员；Wikidata P108 雇主声明可能包含前员工；公司官网人物来自公开团队页面的 JSON-LD/微数据/嵌入 JSON/HTML 卡片；Companies House 只列出法定董事/秘书。所有 `employee_lead` 都属于“公开员工线索”而非完整员工名单，图谱以 `RELATED_TO(public_employee_lead)` 连接到种子 Org，需要人工核验当前职位。`company_relations` 会把产品/品牌/关联机构建立为带 `entity_role=brand_or_product` 属性的 Org 节点、把经验证的相关域名/子域名建立为 Domain 节点、把官方社交账号建立为 Profile 节点，并分别以 `RELATED_TO`（product/brand/joint_venture 等关系）、`related_domain`/`official_subdomain`、`official_social_account` 连接到种子公司；例如搜索公司名时会自动发现并关联其官网导航/文本中的产品品牌与独立产品站点、关联机构缩写、官方社交账号与子域名，不依赖任何硬编码映射。
+**公司调查规则**：`--company NAME` 是 `--org` 的别名；也可用 `--org`、TUI 的“公司/机构”字段或 MCP 的 `company` / `org` 参数，配合 `--categories company` 运行。全部 9 个收集器都只访问免密钥公开页面或公开接口，不需要任何 API Token。Google 使用公开网页搜索与官方 Google News RSS（无 API Key，遇 JS/consent/验证码不绕过）；外部资产检查使用 HackerTarget、crt.sh、urlscan.io 与 Shodan InternetDB 免密钥官方端点，不进行端口扫描或漏洞利用。LinkedIn 自动读取访客态公司页成员、成员公开档案及同公司推荐卡片（不是完整员工名册；完整 People 标签页需登录，本工具不自动化登录）；GitHub 组织成员是用户主动公开的成员；Wikidata P108 雇主声明可能包含前员工；公司官网人物来自公开团队页面的 JSON-LD/微数据/嵌入 JSON/HTML 卡片；Companies House 只列出法定董事/秘书。所有 `employee_lead` 都属于“公开员工线索”而非完整员工名单，图谱以 `RELATED_TO(public_employee_lead)` 连接到种子 Org，需要人工核验当前职位。`company_relations` 会把产品/品牌/关联机构建立为带 `entity_role=brand_or_product` 属性的 Org 节点、把经验证的相关域名/子域名建立为 Domain 节点、把官方社交账号建立为 Profile 节点，并分别以 `RELATED_TO`（product/brand/joint_venture 等关系）、`related_domain`/`official_subdomain`、`official_social_account` 连接到种子公司；例如搜索公司名时会自动发现并关联其官网导航/文本中的产品品牌与独立产品站点、关联机构缩写、官方社交账号与子域名，不依赖任何硬编码映射。首轮发现 `employee_lead` 后流水线会自动进入 `person_followup` 阶段（默认最多 5 条，`scan.max_employee_followups` 可调整，设为 0 关闭）：按姓名精确匹配 GitHub 公开用户档案、按“姓名 + 公司”检索 Google News RSS 公开报道，并输出 `person_profile` / `person_media_mention` 结果与图谱边 `public_person_profile` / `possible_same_person`。
 
 **电话号码规则**：`--phone` / MCP `phone` / TUI/行式向导的“电话号码”字段都会先经 `Services::PhoneNumber.normalize` 校验并写入 E.164。中国大陆手机号识别中国移动、中国联通、中国电信、中国广电与虚拟运营商号段；座机识别北京（010）、上海（021）、广州（020）、深圳（0755）等 40 个主要城市区号；国际号码按 205 个主区号识别国家/地区与 ISO2。未知区号、长度不符或含多余字符的输入会直接作为种子校验错误拒绝（CLI 退出码 2）；离线元数据不包含机主姓名或实名信息。
 
@@ -720,7 +720,7 @@ HongLing/
 | `network.cache_ttl` | `43200` | 响应缓存有效期（秒） |
 | `network.max_body_bytes` | `2097152` | 响应正文读取上限（超出标记 `truncated`） |
 | `scan.categories` / `cn_social` / `global_social` / `include_nsfw` | `all` / `true` / `true` / `false` | 扫描默认开关 |
-| `scan.max_ct_subdomains` / `max_subdomain_resolves` / `max_passive_dns` / `max_ips` / `max_archive_urls` / `max_repos` | `80` / `25` / `20` / `8` / `20` / `8` | 各阶段结果上限 |
+| `scan.max_ct_subdomains` / `max_subdomain_resolves` / `max_passive_dns` / `max_ips` / `max_archive_urls` / `max_repos` / `max_employee_followups` | `80` / `25` / `20` / `8` / `20` / `8` / `5` | 各阶段结果上限；`max_employee_followups=0` 关闭员工线索后续调查 |
 | `scan.sites_filter` | `[]` | 全球站点名称/URL 子串过滤 |
 | `scope.allow_*` / `deny_*` | 见示例 | 允许/拒绝域名、用户名（支持通配符）、ASN |
 | `scope.excluded_saas_domains` | 27 个共享托管根域 | 默认排除的第三方 SaaS 根域 |
@@ -822,7 +822,7 @@ Claude Desktop / Cursor 配置示例（完整文件见 [`mcp/config/`](mcp/confi
 
 ```bash
 bundle install
-make test                      # 详细模式运行全部离线单元测试：逐条输出每个用例名与耗时，共 294 个用例、5,516 个断言
+make test                      # 详细模式运行全部离线单元测试：逐条输出每个用例名与耗时，共 300 个用例、5,587 个断言
 QUIET=1 make test              # 同一测试套件的紧凑点号输出
 make test-file FILE=test/tui_test.rb  # 单个测试文件默认详细输出（可用 TEST_ARGS 追加参数）
 make hooks                     # 启用仓库内置 Git hooks（pre-commit 语法/YAML/空白检查、pre-push 离线测试）

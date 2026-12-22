@@ -52,6 +52,7 @@ scan:
   max_ips: 8                 # 进入 ip_infra 阶段的公网 IP 数量上限
   max_archive_urls: 20       # Wayback CDX 归档 URL 上限
   max_repos: 8               # GitHub / GitLab / Gitee 仓库结果上限
+  max_employee_followups: 5  # 对员工/团队公开线索做后续公开调查（GitHub/新闻）的数量上限，0 关闭
   sites_filter: []           # 只检查名称或 URL 包含这些子串的全球站点，例如 ["GitHub", "GitLab"]
 
 scope:

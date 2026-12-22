@@ -768,6 +768,51 @@ class TuiRendererTest < Minitest::Test
     end
   end
 
+  def test_employee_lead_detail_shows_followup_results_and_search_pivots
+    with_tmpdir do |dir|
+      model, ws, = new_model(dir, lang: "en")
+      outcome = demo_outcome(lang: "en")
+      lead = HongLing::Models::Result.new(
+        status: "FOUND", kind: "employee_lead", source: "official_website", category: "company", platform: "company_website",
+        target_type: "org", target_value: "Acme Labs", title: "Eason Chong",
+        url: "https://acme.example/team-profile/", profile_url: "https://acme.example/team-profile/", confidence: 0.75,
+        evidence: {
+          "company" => "Acme Labs", "job_title" => "Chief Operating Officer",
+          "source_page" => "https://acme.example/team-profile/", "extraction" => "html_team_card"
+        }
+      )
+      profile = HongLing::Models::Result.new(
+        status: "FOUND", kind: "person_profile", source: "person_followup", category: "company", platform: "github",
+        target_type: "org", target_value: "Acme Labs", title: "Eason Chong",
+        url: "https://github.com/Eason-Chong", profile_url: "https://github.com/Eason-Chong", confidence: 0.84,
+        evidence: { "lead_name" => "Eason Chong", "company" => "Acme Labs", "job_title" => "Chief Operating Officer", "github_login" => "Eason-Chong" }
+      )
+      mention = HongLing::Models::Result.new(
+        status: "FOUND", kind: "person_media_mention", source: "person_followup", category: "company", platform: "google_news",
+        target_type: "org", target_value: "Acme Labs", title: "Eason Chong named COO at Acme Labs",
+        url: "https://news.example/eason", profile_url: "https://news.example/eason", confidence: 0.65,
+        evidence: { "lead_name" => "Eason Chong", "company" => "Acme Labs", "job_title" => "Chief Operating Officer" }
+      )
+      outcome.results = [lead, profile, mention]
+      model.adopt_outcome(outcome)
+      renderer = HongLing::TUI::Renderer.new(model, cols: 112, rows: 34, color: true)
+      detail = renderer.send(:detail_lines_for, lead, 84).map { |line| strip_ansi(line) }.join("
+")
+      assert_includes detail, "Further investigation · 2 auto lead(s)"
+      assert_includes detail, "public profile"
+      assert_includes detail, "https://github.com/Eason-Chong"
+      assert_includes detail, "public coverage"
+      assert_includes detail, "https://news.example/eason"
+      assert_includes detail, "Continue searching"
+      assert_includes detail, "Google:"
+      assert_includes detail, "Baidu:"
+      assert_includes detail, "LinkedIn people:"
+      assert_includes detail, "GitHub users:"
+      refute_includes detail, "No additional public profiles"
+      ws.close
+    end
+  end
+
   def test_responsive_layouts_fit_narrow_and_small_screens
     with_tmpdir do |dir|
       model, ws, = new_model(dir)

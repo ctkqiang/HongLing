@@ -21,7 +21,7 @@ module HongLing
     end
 
     # 引擎调度的一个工作单元：某个收集器针对一个具体目标（用户名、域名、IP、邮箱、ASN 等）的一次执行。
-    Job = Struct.new(:collector, :target_type, :target_value, :phase, :label, keyword_init: true) do
+    Job = Struct.new(:collector, :target_type, :target_value, :phase, :label, :context, keyword_init: true) do
       def key
         "#{collector.name}:#{target_type}:#{target_value}"
       end

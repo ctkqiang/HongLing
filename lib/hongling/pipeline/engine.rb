@@ -123,6 +123,7 @@ module HongLing
         start_workers
 
         run_phase(jobs, stage: "collect")
+        enrich_employee_leads unless cancelled?
         enrich_subdomains(seed) unless cancelled?
         enrich_ip_infrastructure unless cancelled?
         stop_workers
@@ -294,6 +295,7 @@ module HongLing
         return if cancelled?
 
         target = { type: job.target_type.to_sym, value: job.target_value.to_s }
+        target[:context] = job.context if job.respond_to?(:context) && job.context
         emitted = 0
         emitter = lambda do |result|
           next if cancelled?
@@ -394,6 +396,49 @@ module HongLing
           tags: ["error"]
         )
         record_result(job, result)
+      end
+
+      # 对首轮公司调查发现的员工/团队公开线索继续做被动后续调查：
+      # 使用姓名、公司、职位与来源页面作为上下文，自动调度 PersonFollowup 收集器
+      # （GitHub 公开用户搜索精确匹配 + Google News RSS 公开提及）；数量受 scan.max_employee_followups 限制。
+      def enrich_employee_leads
+        return unless @run.categories.include?("company")
+
+        limit = @config.scan["max_employee_followups"].to_i
+        return if limit <= 0
+
+        leads = @state_mutex.synchronize do
+          @results.select { |result| result.found? && result.kind == "employee_lead" }
+        end
+        leads = leads.uniq do |result|
+          evidence = result.evidence || {}
+          company = evidence["company"].to_s.strip.empty? ? result.target_value.to_s : evidence["company"].to_s
+          [Services::PersonFollowup.normalize_name(result.title), Services::PersonFollowup.normalize_name(company)]
+        end
+        leads = leads.reject { |result| Services::PersonFollowup.normalize_name(result.title).empty? }.first(limit)
+        return if leads.empty?
+
+        collector = Collectors::Company::PersonFollowup.new
+        jobs = leads.map do |result|
+          evidence = result.evidence || {}
+          company = evidence["company"].to_s.strip
+          company = result.target_value.to_s.strip if company.empty?
+          context = {
+            "name" => result.title.to_s.strip,
+            "company" => company,
+            "job_title" => (evidence["job_title"] || evidence["role"] || evidence["title"]).to_s.strip,
+            "lead_url" => (result.profile_url.to_s.empty? ? result.url.to_s : result.profile_url.to_s),
+            "source_lead_url" => result.url.to_s,
+            "lead_platform" => result.platform.to_s,
+            "lead_source" => result.source.to_s,
+            "lead_evidence" => evidence.slice("name", "job_title", "role", "email", "linkedin_url", "same_as", "github_login", "wikidata_id", "url", "profile_url", "source_page", "extraction")
+          }
+          Collectors::Job.new(
+            collector: collector, target_type: "org", target_value: company.empty? ? result.title.to_s : company,
+            phase: :person_followup, label: "person:#{result.title}", context: context
+          )
+        end
+        run_phase(jobs, stage: "person_followup")
       end
 
       # 对 Phase 1 中发现的子域名做一轮受限的公共 DNS 解析，为图谱补充 Subdomain -> IP 的 RESOLVES_TO 边，

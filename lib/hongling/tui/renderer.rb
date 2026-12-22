@@ -1368,6 +1368,8 @@ module HongLing
           end
         end
 
+        lines.concat(further_investigation_lines(result, width)) if result.kind == "employee_lead"
+
         posts = recent_posts_for(result)
         unless posts.empty?
           lines << ""
@@ -1400,6 +1402,51 @@ module HongLing
           end
         end
         lines
+      end
+
+      def further_investigation_lines(result, width)
+        evidence = result.evidence || {}
+        company = evidence["company"].to_s
+        job_title = (evidence["job_title"] || evidence["role"]).to_s
+        followups = followup_results_for(result)
+        lines = []
+        lines << ""
+        lines << sgr(t("tui.results.further_heading", count: followups.length), fg: GOLD, bold: true)
+        if followups.empty?
+          wrap_text(t("tui.results.further_empty"), width).first(2).each { |part| lines << sgr(part, fg: MUTED) }
+        else
+          followups.first(6).each do |item|
+            kind_label = item.kind == "person_profile" ? t("tui.results.further_profile") : t("tui.results.further_mention")
+            lines << fit("#{sgr('•', fg: RED, bold: true)} #{sgr(kind_label, fg: CYAN)} #{sgr(item.title.to_s, fg: TEXT, bold: true)}", width)
+            url = item.profile_url.to_s.empty? ? item.url.to_s : item.profile_url.to_s
+            wrap_text("  #{url}", width).first(2).each { |part| lines << sgr(part, fg: CYAN) } unless url.empty?
+          end
+          lines << sgr(t("tui.results.further_more", count: followups.length - 6), fg: MUTED) if followups.length > 6
+        end
+        lines << sgr(t("tui.results.further_links"), fg: GOLD, bold: true)
+        Services::PersonFollowup.search_links(name: result.title.to_s, company: company, title: job_title, locale: @model.lang).first(6).each do |entry|
+          wrapped = wrap_text("#{entry['label']}: #{entry['url']}", [width - 2, 10].max).first(2)
+          wrapped.each_with_index do |part, index|
+            prefix = index.zero? ? "  " : "    "
+            lines << fit("#{sgr(prefix, fg: MUTED)}#{sgr(part, fg: index.zero? ? TEXT : CYAN)}", width)
+          end
+        end
+        lines
+      end
+
+      def followup_results_for(result)
+        outcome = @model.outcome
+        return [] unless outcome && result.kind == "employee_lead"
+
+        company = result.evidence["company"].to_s
+        outcome.results.select do |item|
+          next false if item.equal?(result)
+          next false unless %w[person_profile person_media_mention].include?(item.kind)
+
+          evidence = item.evidence || {}
+          Services::PersonFollowup.same_name?(evidence["lead_name"], result.title) &&
+            (company.empty? || evidence["company"].to_s.empty? || Services::PersonFollowup.same_name?(evidence["company"], company))
+        end
       end
 
       def recent_posts_for(result)

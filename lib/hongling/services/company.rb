@@ -32,7 +32,7 @@ module HongLing
         team leadership management people staff employees directors board company about contact careers
         news blog events resources support login signin home our meet values mission story culture
         benefits offices locations partners customers solutions products services pricing demo
-        privacy terms cookies policy sitemap search menu close open
+        privacy terms cookies policy sitemap search menu close open awards award winner winners business
       ].freeze
       PEOPLE_PATH_PATTERN = /(?:team|people|staff|leadership|employees|executives|members|persons|founders|bios?|directory)/i
       HONORIFICS = %w[dr mr mrs ms prof sir].freeze

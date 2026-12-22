@@ -57,6 +57,7 @@ module HongLing
         "max_ips" => 8,
         "max_archive_urls" => 20,
         "max_repos" => 8,
+        "max_employee_followups" => 5,
         "sites_filter" => [],
         "social_sites" => []
       },
@@ -107,6 +108,7 @@ module HongLing
       "scan.max_passive_dns" => :integer,
       "scan.max_archive_urls" => :integer,
       "scan.max_repos" => :integer,
+      "scan.max_employee_followups" => :integer,
       "scope.allow_domains" => :list,
       "scope.deny_domains" => :list,
       "scope.allow_usernames" => :list,
@@ -366,7 +368,7 @@ module HongLing
         value = network[key]
         errors << "network.#{key} must be numeric" unless value.is_a?(Numeric)
       end
-      %w[max_ct_subdomains max_subdomain_resolves max_passive_dns max_ips max_archive_urls max_repos].each do |key|
+      %w[max_ct_subdomains max_subdomain_resolves max_passive_dns max_ips max_archive_urls max_repos max_employee_followups].each do |key|
         value = scan[key]
         errors << "scan.#{key} must be a non-negative integer" unless value.is_a?(Integer) && value >= 0
       end
