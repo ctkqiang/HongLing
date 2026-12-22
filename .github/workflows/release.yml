@@ -214,8 +214,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.tag || github.ref_name }}
+          ref: main
           fetch-depth: 0
+      - name: Fetch release tags
+        run: git fetch --tags --force origin
       - name: Skip GitLab sync without token
         if: env.GITLAB_TOKEN == ''
         run: echo "::notice::GITLAB_TOKEN secret is not configured; skipping GitLab Release sync. Add a GitLab personal access token (api + write_repository) as GITLAB_TOKEN to enable it (see packaging/gitlab/README.md)."

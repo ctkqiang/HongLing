@@ -54,8 +54,12 @@ if tag_exists; then
   fi
 else
   echo "[gitlab] Pushing tag ${TAG} to https://gitlab.com/${REPO}.git"
+  refspec="refs/tags/${TAG}"
+  if ! git rev-parse -q --verify "refs/tags/${TAG}" >/dev/null; then
+    refspec="HEAD:refs/tags/${TAG}"
+  fi
   git -c credential.helper='!f() { echo username=oauth2; echo "password=${GITLAB_TOKEN}"; }; f' \
-    push "https://gitlab.com/${REPO}.git" "HEAD:refs/tags/${TAG}"
+    push "https://gitlab.com/${REPO}.git" "${refspec}"
 fi
 
 ATTEMPTS="${GITLAB_WAIT_ATTEMPTS:-90}"

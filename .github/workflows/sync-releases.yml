@@ -64,7 +64,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ needs.resolve.outputs.tag }}
+          ref: main
       - name: Wait for GitHub Release and check Gitee attachments
         id: check
         shell: bash
@@ -154,8 +154,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ needs.resolve.outputs.tag }}
+          ref: main
           fetch-depth: 0
+      - name: Fetch release tags
+        run: git fetch --tags --force origin
       - name: Wait for GitHub Release
         shell: bash
         env:
