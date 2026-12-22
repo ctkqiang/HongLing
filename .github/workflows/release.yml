@@ -168,6 +168,8 @@ jobs:
     needs: [release]
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # Gitee 为可选镜像；配额、限流或网络异常不应把已完成的 GitHub Release 流水线标记为失败。
+    continue-on-error: true
     env:
       GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
       GITEE_REPO: ${{ vars.GITEE_REPO }}
