@@ -301,3 +301,152 @@ class ToutiaoTest < Minitest::Test
     assert_equal "ERROR", result_from(@toutiao, { type: "username", value: @token }, http: down_http).first.status
   end
 end
+
+class BaijiahaoTest < Minitest::Test
+  def setup
+    @baijiahao = HongLing::Collectors::CnSocial::Baijiahao.new
+  end
+
+  def test_reference_normalization
+    ref = @baijiahao.normalize_reference("https://author.baidu.com/home?from=bjh_article&app_id=1621571524526929")
+    assert_equal "1621571524526929", ref[:app_id]
+    assert_equal "https://author.baidu.com/home?from=bjh_article&app_id=1621571524526929", ref[:profile_url]
+    assert_equal "1621571524526929", @baijiahao.normalize_reference("baijiahao:1621571524526929")[:app_id]
+    assert_equal "1621571524526929", @baijiahao.normalize_reference("1621571524526929")[:app_id]
+    keyword = @baijiahao.normalize_reference("测试作者")
+    assert_nil keyword[:app_id]
+    assert_equal "keyword", keyword[:mode]
+  end
+
+  def test_nickname_is_gated_without_probe
+    http = FakeHttp.new { |_m, _url, _b| raise "nickname must not trigger a probe" }
+    gated = result_from(@baijiahao, { type: "username", value: "测试作者" }, http: http).first
+    assert_equal "GATED_MANUAL", gated.status
+    assert_equal "baijiahao_search_requires_manual_verification", gated.evidence["gate_reason"]
+    refute gated.raw_meta["probe_performed"]
+    assert_empty http.requests
+    assert_includes gated.dorks.map { |dork| dork["engine"] }, "baijiahao_search"
+  end
+
+  def test_structured_profile_shell_gate_missing_and_error
+    app_id = "1621571524526929"
+    structured_http = FakeHttp.new do |_m, url, _b|
+      http_response(status: 200, url: url, body: %(<html><title>百家号</title><script>{"author_name":"测试作者","app_id":"#{app_id}"}</script></html>))
+    end
+    found = result_from(@baijiahao, { type: "username", value: app_id }, http: structured_http).first
+    assert_equal "FOUND", found.status
+    assert_equal "https://author.baidu.com/home?from=bjh_article&app_id=#{app_id}", found.profile_url
+    assert_equal "测试作者", found.evidence["author_name"]
+
+    shell_http = FakeHttp.new { |_m, url, _b| http_response(status: 200, url: url, body: "<html><title></title><div id=root></div></html>") }
+    shell = result_from(@baijiahao, { type: "username", value: app_id }, http: shell_http).first
+    assert_equal "GATED_MANUAL", shell.status
+    assert_equal "baijiahao_requires_manual_verification", shell.evidence["gate_reason"]
+
+    missing_http = FakeHttp.new { |_m, url, _b| http_response(status: 404, url: url) }
+    assert_equal "NOT_FOUND", result_from(@baijiahao, { type: "username", value: app_id }, http: missing_http).first.status
+
+    gate_http = FakeHttp.new { |_m, url, _b| http_response(status: 403, url: url, body: "<title>百度安全验证</title>") }
+    gated = result_from(@baijiahao, { type: "username", value: app_id }, http: gate_http).first
+    assert_equal "GATED_MANUAL", gated.status
+    assert_equal "baidu_captcha_wall", gated.evidence["gate_reason"]
+
+    down_http = FakeHttp.new { |_m, url, _b| http_response(status: 503, url: url) }
+    assert_equal "ERROR", result_from(@baijiahao, { type: "username", value: app_id }, http: down_http).first.status
+  end
+end
+
+class SegmentfaultTest < Minitest::Test
+  def setup
+    @sf = HongLing::Collectors::CnSocial::Segmentfault.new
+  end
+
+  def test_reference_normalization
+    ref = @sf.normalize_reference("https://segmentfault.com/u/alice")
+    assert_equal "alice", ref[:slug]
+    assert_equal "https://segmentfault.com/u/alice", ref[:profile_url]
+    assert_equal "https://segmentfault.com/search?q=alice", ref[:search_url]
+    assert_equal "alice", @sf.normalize_reference("sf:alice")[:slug]
+    assert_equal "alice", @sf.normalize_reference("segmentfault:alice")[:slug]
+  end
+
+  def test_profile_found_missing_gate_and_error
+    profile_http = FakeHttp.new do |_m, url, _b|
+      http_response(status: 200, url: url, body: "<html><head><title>Alice - SegmentFault 思否</title></head><body><div class=\"profile-card\">segmentfault.com/u/alice</div></body></html>")
+    end
+    found = result_from(@sf, { type: "username", value: "alice" }, http: profile_http).first
+    assert_equal "FOUND", found.status
+    assert_equal "https://segmentfault.com/u/alice", found.profile_url
+    assert_equal "Alice - SegmentFault 思否", found.evidence["page_title"]
+    assert_equal 0.78, found.confidence
+
+    missing_http = FakeHttp.new { |_m, url, _b| http_response(status: 404, url: url) }
+    assert_equal "NOT_FOUND", result_from(@sf, { type: "username", value: "nobody" }, http: missing_http).first.status
+
+    antibot_http = FakeHttp.new { |_m, url, _b| http_response(status: 468, url: url, body: "") }
+    gated = result_from(@sf, { type: "username", value: "alice" }, http: antibot_http).first
+    assert_equal "GATED_MANUAL", gated.status
+    assert_equal "segmentfault_antibot_gate", gated.evidence["gate_reason"]
+    assert_includes gated.dorks.map { |dork| dork["engine"] }, "segmentfault_search"
+
+    marker_http = FakeHttp.new { |_m, url, _b| http_response(status: 200, url: url, body: "<html><body>安全验证</body></html>") }
+    assert_equal "GATED_MANUAL", result_from(@sf, { type: "username", value: "alice" }, http: marker_http).first.status
+
+    down_http = FakeHttp.new { |_m, url, _b| http_response(status: 503, url: url) }
+    assert_equal "ERROR", result_from(@sf, { type: "username", value: "alice" }, http: down_http).first.status
+  end
+end
+
+class OschinaTest < Minitest::Test
+  def setup
+    @oschina = HongLing::Collectors::CnSocial::Oschina.new
+  end
+
+  def test_reference_normalization
+    ref = @oschina.normalize_reference("https://my.oschina.net/u/1")
+    assert_equal "1", ref[:user_id]
+    assert_equal "https://my.oschina.net/u/1", ref[:profile_url]
+    assert_equal "https://www.oschina.net/search?scope=user&q=1", ref[:search_url]
+    assert_equal "1", @oschina.normalize_reference("oschina:1")[:user_id]
+    assert_equal "1", @oschina.normalize_reference("1")[:user_id]
+    keyword = @oschina.normalize_reference("开源用户")
+    assert_nil keyword[:user_id]
+    assert_equal "keyword", keyword[:mode]
+  end
+
+  def test_nickname_is_gated_without_probe
+    http = FakeHttp.new { |_m, _url, _b| raise "username must not trigger a probe" }
+    gated = result_from(@oschina, { type: "username", value: "开源用户" }, http: http).first
+    assert_equal "GATED_MANUAL", gated.status
+    assert_equal "oschina_search_requires_manual_verification", gated.evidence["gate_reason"]
+    refute gated.raw_meta["probe_performed"]
+    assert_empty http.requests
+    assert_includes gated.dorks.map { |dork| dork["engine"] }, "oschina_search"
+  end
+
+  def test_structured_profile_shell_gate_missing_and_error
+    structured_http = FakeHttp.new do |_m, url, _b|
+      http_response(status: 200, url: url, body: %(<html><title>开源中国</title><script>{"nickname":"开源用户","id":"1"}</script></html>))
+    end
+    found = result_from(@oschina, { type: "username", value: "1" }, http: structured_http).first
+    assert_equal "FOUND", found.status
+    assert_equal "https://my.oschina.net/u/1", found.profile_url
+    assert_equal "开源用户", found.evidence["nickname"]
+
+    shell_http = FakeHttp.new { |_m, url, _b| http_response(status: 200, url: url, body: "<html><title>OSCHINA</title><div id=app></div></html>") }
+    shell = result_from(@oschina, { type: "username", value: "1" }, http: shell_http).first
+    assert_equal "GATED_MANUAL", shell.status
+    assert_equal "oschina_requires_manual_verification", shell.evidence["gate_reason"]
+
+    missing_http = FakeHttp.new { |_m, url, _b| http_response(status: 404, url: url) }
+    assert_equal "NOT_FOUND", result_from(@oschina, { type: "username", value: "1" }, http: missing_http).first.status
+
+    gate_http = FakeHttp.new { |_m, url, _b| http_response(status: 403, url: url, body: "<title>安全验证</title>") }
+    gated = result_from(@oschina, { type: "username", value: "1" }, http: gate_http).first
+    assert_equal "GATED_MANUAL", gated.status
+    assert_equal "oschina_gate", gated.evidence["gate_reason"]
+
+    down_http = FakeHttp.new { |_m, url, _b| http_response(status: 503, url: url) }
+    assert_equal "ERROR", result_from(@oschina, { type: "username", value: "1" }, http: down_http).first.status
+  end
+end

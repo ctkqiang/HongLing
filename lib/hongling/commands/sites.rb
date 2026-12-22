@@ -5,7 +5,7 @@ require "optparse"
 
 module HongLing
   module Commands
-    # `hongling sites`：检查统一平台清单中的全球站点规则与 16 个中国平台处理器。
+    # `hongling sites`：检查统一平台清单中的全球站点规则与 19 个中国平台处理器。
     class Sites < Base
       def run(argv)
         opts = { search: nil, global: false, cn: false, json: false, limit: 60 }

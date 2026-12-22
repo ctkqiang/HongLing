@@ -732,6 +732,150 @@ platforms:
   - engine: google
     label: Google
     query: 'site:toutiao.com/c/user "{username}"'
+- id: baijiahao
+  name: baijiahao
+  group: cn_social
+  handler: baijiahao
+  platform: baijiahao
+  enabled: true
+  display_name: Baijiahao 百家号
+  strategy: opaque app_id profile probe with Baidu gate handling; nickname manual search
+  handle_note: numeric Baijiahao app_id or author page URL
+  description_en: Baijiahao public author page probe by app_id with Baidu security gating; nicknames require manual search
+  description_zh: 百家号按数字 app_id 探测公开作者主页，遇到百度安全验证时降级为人工核验；昵称直接给出人工搜索链接
+  urls:
+    profile: https://author.baidu.com/home?from=bjh_article&app_id={app_id}
+    search: https://baijiahao.baidu.com/s?word={query}
+  markers:
+    not_found:
+    - 页面不存在
+    - 作者不存在
+    - 用户不存在
+    - 内容不存在
+    gate:
+    - 百度安全验证
+    - 请输入验证码
+    - 访问受限
+    - wappass.baidu.com
+    profile:
+    - '"author_name":"'
+    - '"authorName":"'
+    - '"app_id":"'
+  dorks:
+  - engine: baijiahao_search
+    label: 百家号搜索
+    url: "{search_url}"
+  - engine: baidu
+    label: 百度
+    query: 'site:author.baidu.com "{username}"'
+  - engine: bing
+    label: Bing
+    query: 'site:author.baidu.com "{username}"'
+  - engine: sogou
+    label: 搜狗
+    query: 'site:author.baidu.com "{username}"'
+  - engine: google
+    label: Google
+    query: 'site:author.baidu.com "{username}"'
+- id: segmentfault
+  name: segmentfault
+  group: cn_social
+  handler: segmentfault
+  platform: segmentfault
+  enabled: true
+  display_name: SegmentFault 思否
+  strategy: public web probe with anti-bot gating
+  handle_note: SegmentFault profile slug or /u/{slug} URL
+  description_en: SegmentFault public profile probe; 403/429/468 or anti-bot verification becomes GATED_MANUAL
+  description_zh: SegmentFault 思否公开主页探测；遇到 403/429/468 或反爬验证时降级为人工核验
+  urls:
+    profile: https://segmentfault.com/u/{handle_path}
+    search: https://segmentfault.com/search?q={query}
+  markers:
+    not_found:
+    - 页面不存在
+    - 用户不存在
+    - 该用户不存在
+    - 404 Not Found
+    gate:
+    - 安全验证
+    - 请输入验证码
+    - 访问受限
+    profile:
+    - SegmentFault
+    - 思否
+    - segmentfault.com/u/
+    - profile-card
+    - user-profile
+  dorks:
+  - engine: segmentfault_search
+    label: 思否搜索
+    url: "{search_url}"
+  - engine: baidu
+    label: 百度
+    query: 'site:segmentfault.com/u "{username}"'
+  - engine: bing
+    label: Bing
+    query: 'site:segmentfault.com/u "{username}"'
+  - engine: sogou
+    label: 搜狗
+    query: 'site:segmentfault.com/u "{username}"'
+  - engine: google
+    label: Google
+    query: 'site:segmentfault.com/u "{username}"'
+- id: oschina
+  name: oschina
+  group: cn_social
+  handler: oschina
+  platform: oschina
+  enabled: true
+  display_name: OSChina 开源中国
+  strategy: numeric ID profile probe with client-shell gating; username manual search
+  handle_note: numeric OSChina user ID or my.oschina.net/u/{id} URL
+  description_en: OSChina personal space probe by numeric user ID with client-shell gating; usernames require manual search
+  description_zh: 开源中国按数字用户 ID 探测个人空间，前端渲染壳降级为人工核验；用户名直接给出人工搜索链接
+  urls:
+    profile: https://my.oschina.net/u/{user_id}
+    search: https://www.oschina.net/search?scope=user&q={query}
+  markers:
+    not_found:
+    - 页面不存在
+    - 用户不存在
+    - 该用户不存在
+    gate:
+    - 安全验证
+    - 访问受限
+    - 验证码
+    profile:
+    - '"nickname":"'
+    - '"userName":"'
+    - '"user_name":"'
+    - oschina-user
+  dorks:
+  - engine: oschina_search
+    label: 开源中国搜索
+    url: "{search_url}"
+  - engine: baidu
+    label: 百度
+    query: 'site:my.oschina.net/u "{username}"'
+  - engine: bing
+    label: Bing
+    query: 'site:my.oschina.net/u "{username}"'
+  - engine: sogou
+    label: 搜狗
+    query: 'site:my.oschina.net/u "{username}"'
+  - engine: google
+    label: Google
+    query: 'site:my.oschina.net/u "{username}"'
+- id: sourcehut
+  name: SourceHut
+  group: global
+  enabled: true
+  url: https://sr.ht/~{}/
+  url_main: https://sr.ht/
+  error_type:
+  - status_code
+  source: builtin
 - id: 1337x
   name: 1337x
   group: global

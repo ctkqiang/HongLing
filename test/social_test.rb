@@ -5,13 +5,13 @@ require "test_helper"
 class SocialManifestTest < Minitest::Test
   def test_embedded_manifest_matches_platform_snapshot
     manifest = HongLing::Collectors::Social::Manifest.load_default
-    assert_equal 482, manifest.size
+    assert_equal 483, manifest.size
     stats = manifest.stats
     assert_equal 19, stats[:nsfw]
     assert_equal 0, stats[:regex_errors]
     assert_equal 127, manifest.sites.values.count { |site| site.error_types.include?("message") }
     assert_equal 27, manifest.sites.values.count { |site| site.error_types.include?("response_url") }
-    assert_equal 327, manifest.sites.values.count { |site| site.error_types.include?("status_code") }
+    assert_equal 328, manifest.sites.values.count { |site| site.error_types.include?("status_code") }
     github = manifest.find("GitHub")
     assert_equal "https://www.github.com/{}", github.url
     assert_equal "status_code", github.error_types.first

@@ -25,7 +25,7 @@ module HongLing
           "name" => "hongling_scan",
           "title" => "HongLing passive OSINT scan",
           "description" => "Run a strictly passive HongLing (红绫) OSINT investigation for username, domain, email, phone, IC, company/organisation or ASN seeds. " \
-                           "Combines OSINT Framework categories (domain/DNS, IP/ASN, archives, public code, email metadata, phone metadata, malaysia public-record checks, company & public employee leads), the unified platforms.yaml manifest (482 global platform rules including manual-gated Facebook, plus 16 China platform handlers and any user-added platforms). " \
+                           "Combines OSINT Framework categories (domain/DNS, IP/ASN, archives, public code, email metadata, phone metadata, malaysia public-record checks, company & public employee leads), the unified platforms.yaml manifest (483 global platform rules including manual-gated Facebook, plus 19 China platform handlers and any user-added platforms). " \
                            "Phone seeds are parsed offline into E.164, country, Chinese carrier/city and manual lookup links; IC seeds can run offline MyKad parsing and Malaysian public-record lookups; org/company seeds can run Malaysian company/SSM/BNM/E-Judgment checks and keyless public company checks (LinkedIn guest company page with public profile enrichment and same-company recommendations, GitHub public organisation members, Wikidata executives/directors and SPARQL employer statements, GLEIF LEI registry, official website team pages parsed from JSON-LD/microdata/embedded JSON/HTML cards, UK Companies House officers, keyless Google web/News RSS checks, keyless FOFA/Shodan-style external asset checks via HackerTarget/crt.sh/urlscan.io/Shodan InternetDB, plus manual employee search links). No API token is ever required. Confirmed social profiles may include recent_posts (latest 5 public posts with title, date, url and summary). " \
                            "Returns a compact summary, FOUND/GATED_MANUAL findings, errors, identity clusters, graph statistics and optional report paths. " \
                            "GATED_MANUAL means a login wall, anti-bot gate or link-only platform: never present it as a confirmed finding; give the user the manual links. " \
@@ -45,7 +45,7 @@ module HongLing
                 "type" => "array", "items" => { "type" => "string", "enum" => CATEGORY_ENUM },
                 "description" => "Subset of stages to run. Omit to run all nine categories. Smaller subsets finish faster."
               },
-              "platform_handlers" => { "type" => "boolean", "description" => "Enable platform handlers (weibo, wechat, xiaohongshu, douyin, bilibili, zhihu, tieba, juejin, csdn, gitee, v2ex, cnblogs, douban, ximalaya, kuaishou, toutiao, plus custom platforms). Defaults to config." },
+              "platform_handlers" => { "type" => "boolean", "description" => "Enable platform handlers (weibo, wechat, xiaohongshu, douyin, bilibili, zhihu, tieba, juejin, csdn, gitee, v2ex, cnblogs, douban, ximalaya, kuaishou, toutiao, baijiahao, segmentfault, oschina, plus custom platforms). Defaults to config." },
               "global_platforms" => { "type" => "boolean", "description" => "Enable global platform checks from platforms.yaml (hundreds of HTTP requests). Defaults to config." },
               "include_nsfw" => { "type" => "boolean", "description" => "Include manifest sites marked isNSFW (default false)." },
               "sites" => {
@@ -117,7 +117,7 @@ module HongLing
         {
           "name" => "hongling_sites",
           "title" => "HongLing social site manifest",
-          "description" => "Inspect the platforms.yaml manifest: 482 global platform rules (481 public profile sites plus manual-gated Facebook) and the enabled China/custom platform handlers (the 16 built-ins: Weibo, WeChat, Xiaohongshu, Douyin, Bilibili, Zhihu, Tieba, Juejin, CSDN, Gitee, V2EX, CNBlogs, Douban, Ximalaya, Kuaishou, Toutiao, plus user-added entries). Global entries include search_url and manual_gated when declared. Supports scope, substring search and limits. Read-only.",
+          "description" => "Inspect the platforms.yaml manifest: 483 global platform rules (482 public profile sites plus manual-gated Facebook) and the enabled China/custom platform handlers (the 19 built-ins: Weibo, WeChat, Xiaohongshu, Douyin, Bilibili, Zhihu, Tieba, Juejin, CSDN, Gitee, V2EX, CNBlogs, Douban, Ximalaya, Kuaishou, Toutiao, Baijiahao, SegmentFault, OSChina, plus user-added entries). Global entries include search_url and manual_gated when declared. Supports scope, substring search and limits. Read-only.",
           "inputSchema" => {
             "type" => "object",
             "properties" => {

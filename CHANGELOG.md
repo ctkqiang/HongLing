@@ -7,10 +7,11 @@
 ### 新增
 
 - 新增 6 个中国平台处理器（中国平台处理器总数 10 → 16，平台清单 492 → 498 条）：`v2ex`（公开会员 API）、`cnblogs`（博客园公开主页）、`douban`（豆瓣公开个人主页）、`ximalaya`（喜马拉雅主播数字 UID 公开 API，昵称走人工搜索）、`kuaishou`（快手不透明 ID 主页探测 + 登录壳门禁，昵称人工搜索）与 `toutiao`（今日头条 token/UID 主页探测 + 前端渲染壳门禁，昵称人工搜索）。全部 URL 模板、标记与 dork 声明在 `data/platforms.yaml`，新增 `test/cn_social_more_test.rb` 覆盖归一化、FOUND / NOT_FOUND / GATED_MANUAL / ERROR 与零探测昵称路径；TUI、CLI、MCP、文档与截图同步更新。同步修正 `data/README.md` 中 OSINT Framework 工具数为 1,167。
+- 扩展国际与中国平台覆盖：新增 3 个中国平台处理器 `baijiahao`（百家号）、`segmentfault`（SegmentFault 思否）与 `oschina`（开源中国），中国平台处理器 16 → 19；新增 1 个全球平台规则 `sourcehut`（`https://sr.ht/~{}/`），全球规则 482 → 483；平台清单共 502 条（483 全球 + 19 中国）。新增平台继续全部免 API Key、无登录绕过，同时提供百度/必应/搜狗/Google dork 以便中国境内与国际环境人工核验；`test/cn_social_more_test.rb` 扩展至 23 个用例，文档、MCP 描述与截图同步更新。
 
 ### 变更
 
-- 单元测试详细输出：`make test` 与 `bundle exec rake test` 默认启用 Minitest `-v`，逐条显示全部 285 个用例名、耗时与 5,388 个断言结果；`make test-file` 默认同样详细输出并支持 `TEST_ARGS` 追加参数，`QUIET=1 make test` 可切回紧凑点号输出。清理 `company_relations` 中未使用变量警告，pre-push 钩子改用 `QUIET=1` 保持推送检查输出简洁。
+- 单元测试详细输出：`make test` 与 `bundle exec rake test` 默认启用 Minitest `-v`，逐条显示全部 293 个用例名、耗时与 5,497 个断言结果；`make test-file` 默认同样详细输出并支持 `TEST_ARGS` 追加参数，`QUIET=1 make test` 可切回紧凑点号输出。清理 `company_relations` 中未使用变量警告，pre-push 钩子改用 `QUIET=1` 保持推送检查输出简洁。
 
 ## [0.2.0] - 2026-12-22
 

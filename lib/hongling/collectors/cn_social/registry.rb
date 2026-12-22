@@ -20,7 +20,10 @@ module HongLing
         "douban" => Douban,
         "ximalaya" => Ximalaya,
         "kuaishou" => Kuaishou,
-        "toutiao" => Toutiao
+        "toutiao" => Toutiao,
+        "baijiahao" => Baijiahao,
+        "segmentfault" => Segmentfault,
+        "oschina" => Oschina
       }.freeze
 
       # 中国平台与自定义平台的注册入口。启用的平台列表来自 platforms.yaml（按 YAML 中的顺序）：

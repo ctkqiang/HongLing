@@ -4,7 +4,7 @@ module HongLing
   module Report
     # 终端摘要：顶部是运行面板与状态徽章，随后按 FOUND、GATED_MANUAL、ERROR、SKIPPED、NOT_FOUND
     # 分组展示。FOUND/GATED/ERROR 使用表格，长列表默认展示前 30 行并提示完整结果在导出报告中；
-    # NOT_FOUND 与 SKIPPED 用紧凑网格列出平台名，避免 482 个全球平台规则把终端刷屏。
+    # NOT_FOUND 与 SKIPPED 用紧凑网格列出平台名，避免 483 个全球平台规则把终端刷屏。
     class TerminalReport
       MAX_ROWS = 30
 

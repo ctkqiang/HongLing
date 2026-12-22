@@ -163,7 +163,7 @@ class TuiRendererTest < Minitest::Test
       assert_includes plain, "Workspace"
       assert_includes plain, "OSINT Framework tools"
       assert_includes plain, "1167"
-      assert_includes plain, "482"
+      assert_includes plain, "483"
       assert_includes plain, "红绫"
 
       zh_model, zh_ws, = new_model(File.join(dir, "zh"), lang: "zh")
@@ -808,7 +808,7 @@ class TuiRendererTest < Minitest::Test
       assert_frame_geometry(compact_frame, 50, 40)
       compact_plain = strip_ansi(compact_frame)
       assert_includes compact_plain, "范围与工作区"
-      assert_includes compact_plain, "中国平台处理器: 16"
+      assert_includes compact_plain, "中国平台处理器: 19"
       assert_includes compact_plain, "OSINT Framework 工具: 1167"
       assert_includes compact_plain, "仅查询公开来源"
       hint_lines = compact_plain.split(/\r?\n/).select { |line| line.include?("编辑文本或切换选项") }
