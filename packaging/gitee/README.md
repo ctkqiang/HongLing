@@ -43,7 +43,7 @@ sha256sum -c SHA256SUMS
 2. 在 GitHub 仓库 **Settings → Secrets and variables → Actions** 新建 Secret：`GITEE_TOKEN`，值为刚生成的 Gitee 私人令牌。
 3. 可选：新建仓库 Variable `GITEE_REPO` 覆盖默认的 `ctkqiang/hongling`。
 4. 以后推送 `v*` 标签时，`.github/workflows/release.yml` 的 `gitee` 作业会在 GitHub Release 完成后自动下载资产、压缩、生成校验和并同步到 Gitee 发行版；未配置 `GITEE_TOKEN` 时该作业会跳过并输出 notice，不影响 GitHub/GitLab 发布。
-5. 回填已有版本（例如 `v0.1.0`）：打开 **Actions → Gitee Release Sync → Run workflow**，输入标签 `v0.1.0` 运行。该手动工作流同样需要 `GITEE_TOKEN`。
+5. 回填已有版本（例如 `v0.2.0`）：打开 **Actions → Gitee Release Sync → Run workflow**，输入标签 `v0.2.0` 运行。该手动工作流同样需要 `GITEE_TOKEN`。
 
 底层脚本为 `packaging/gitee/publish_release.rb`：
 
@@ -57,12 +57,12 @@ sha256sum -c SHA256SUMS
 
 ```bash
 # 先准备一个与 GitHub Release 资产同名的目录，例如用 gh release download 下载到 dist/github-release
-ruby packaging/gitee/publish_release.rb --tag v0.1.0 --source-dir dist/github-release --work-dir dist/gitee --dry-run
+ruby packaging/gitee/publish_release.rb --tag v0.2.0 --source-dir dist/github-release --work-dir dist/gitee --dry-run
 
 # 本地正式发布（需要 Gitee 私人令牌）
 GITEE_TOKEN=... ruby packaging/gitee/publish_release.rb \
   --repo ctkqiang/hongling \
-  --tag v0.1.0 \
+  --tag v0.2.0 \
   --source-dir dist/github-release \
   --work-dir dist/gitee \
   --github-repo ctkqiang/HongLing

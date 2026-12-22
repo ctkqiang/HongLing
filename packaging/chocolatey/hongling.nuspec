@@ -2,7 +2,7 @@
 <package xmlns="http://schemas.microsoft.com/packaging/2015/06/nuspec.xsd">
   <metadata>
     <id>hongling</id>
-    <version>0.1.0</version>
+    <version>0.2.0</version>
     <title>HongLing (红绫)</title>
     <authors>哪吒网络安全的钟智强</authors>
     <projectUrl>https://github.com/ctkqiang/HongLing</projectUrl>

@@ -4,7 +4,7 @@
 
 ```bash
 bash packaging/debian/build.sh
-sudo apt install ./dist/hongling_0.1.0_all.deb
+sudo apt install ./dist/hongling_0.2.0_all.deb
 hongling init
 hongling tui
 ```

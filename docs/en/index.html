@@ -693,7 +693,7 @@
 hongling init
 hongling tui</pre>
             </div>
-            <p class="install-note">Before the first release, use the source method or local <code>make install</code>. The release workflow builds the gem and Debian package when a <code>v*</code> tag is pushed.</p>
+            <p class="install-note">Before the first release, use the source method or local <code>make install</code>. After the <code>main</code> CI passes, if no <code>vX.Y.Z</code> tag exists for <code>lib/hongling/version.rb</code>, CI creates and pushes the tag and dispatches the release workflow to build the gem, Debian package and cross-platform binaries; pushing a <code>v*</code> tag triggers it as well.</p>
           </div>
 
           <div class="tab-panel install-panel" id="install-panel-2" role="tabpanel" aria-labelledby="install-tab-2" data-panel="source" hidden>
@@ -731,7 +731,7 @@ brew install hongling</pre>
               </div>
               <pre>sudo apt-get install -y ruby ruby-bundler dpkg-dev
 bash packaging/debian/build.sh
-sudo apt install ./dist/hongling_0.1.0_all.deb
+sudo apt install ./dist/hongling_0.2.0_all.deb
 hongling init</pre>
             </div>
             <p class="install-note">The build script vendors runtime gems into <code>/usr/lib/hongling/vendor/bundle</code>; <code>/usr/bin/hongling</code> launches through Bundler.</p>
@@ -745,7 +745,7 @@ hongling init</pre>
               </div>
               <pre>choco install ruby
 choco pack packaging/chocolatey/hongling.nuspec
-choco install hongling -s . --version 0.1.0</pre>
+choco install hongling -s . --version 0.2.0</pre>
             </div>
             <p class="install-note">Package definitions live under <code>packaging/chocolatey</code>; update the nuspec and install script version before publishing a new release.</p>
           </div>

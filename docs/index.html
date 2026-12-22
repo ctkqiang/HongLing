@@ -693,7 +693,7 @@
 hongling init
 hongling tui</pre>
             </div>
-            <p class="install-note">首次发布前可使用下方的源码构建或本地 <code>make install</code>。发布流水线会在推送 <code>v*</code> 标签后构建 gem 与 Debian 包。</p>
+            <p class="install-note">首次发布前可使用下方的源码构建或本地 <code>make install</code>。<code>main</code> 分支 CI 全部通过后，若 <code>lib/hongling/version.rb</code> 对应的 <code>vX.Y.Z</code> 标签尚不存在，会自动创建并推送标签、触发发布流水线构建 gem、Debian 包与跨平台二进制；推送 <code>v*</code> 标签同样触发。</p>
           </div>
 
           <div class="tab-panel install-panel" id="install-panel-2" role="tabpanel" aria-labelledby="install-tab-2" data-panel="source" hidden>
@@ -731,7 +731,7 @@ brew install hongling</pre>
               </div>
               <pre>sudo apt-get install -y ruby ruby-bundler dpkg-dev
 bash packaging/debian/build.sh
-sudo apt install ./dist/hongling_0.1.0_all.deb
+sudo apt install ./dist/hongling_0.2.0_all.deb
 hongling init</pre>
             </div>
             <p class="install-note">构建脚本把运行时 gem 安装到 <code>/usr/lib/hongling/vendor/bundle</code>，<code>/usr/bin/hongling</code> 通过 Bundler 启动。</p>
@@ -745,7 +745,7 @@ hongling init</pre>
               </div>
               <pre>choco install ruby
 choco pack packaging/chocolatey/hongling.nuspec
-choco install hongling -s . --version 0.1.0</pre>
+choco install hongling -s . --version 0.2.0</pre>
             </div>
             <p class="install-note">包定义位于 <code>packaging/chocolatey</code>；首次发布前请按本地版本号打包，发布新版本时同步更新 nuspec 与安装脚本。</p>
           </div>

@@ -238,7 +238,7 @@ make install
 hongling --help
 # or build and install manually
 make build
-gem install ./hongling-0.1.0.gem
+gem install ./hongling-0.2.0.gem
 ```
 
 ### RubyGems (`gem install`)
@@ -248,7 +248,7 @@ gem install hongling
 hongling init
 ```
 
-`.github/workflows/release.yml` runs tests on a `v*` tag, builds the gem, performs `gem push` when `RUBYGEMS_API_KEY` is configured, and creates a GitHub Release carrying the `.gem`, `.deb`, cross-platform binaries and `SHA256SUMS`; GitLab and Gitee releases then mirror the same cross-platform assets. Until the first maintainer release is published, use `gem build && gem install ./hongling-*.gem` from the checkout.
+`.github/workflows/release.yml` runs tests on a `v*` tag (or after the `main` auto-tag job dispatches it through `workflow_dispatch`), builds the gem, performs `gem push` when `RUBYGEMS_API_KEY` is configured, and creates a GitHub Release carrying the `.gem`, `.deb`, cross-platform binaries and `SHA256SUMS`; GitLab and Gitee releases then mirror the same cross-platform assets. After every successful `main` push (test matrix + `.deb`), the `auto-tag` job in `ci.yml` reads `lib/hongling/version.rb`: if the matching `vX.Y.Z` tag does not exist it creates and pushes an annotated tag and dispatches `release.yml`, otherwise it skips without creating duplicate releases; no extra PAT is required.
 
 ### Prebuilt binaries (GitHub / GitLab / Gitee Releases)
 
@@ -256,31 +256,31 @@ On a `v*` tag push, GitHub Releases, GitLab Releases and Gitee Releases all carr
 
 | Platform | Example asset name |
 | --- | --- |
-| Linux x86_64 (glibc) | `hongling-0.1.0-linux-x86_64` |
-| Linux arm64 (glibc) | `hongling-0.1.0-linux-arm64` |
-| macOS Apple Silicon | `hongling-0.1.0-macos-arm64` |
-| macOS Intel | `hongling-0.1.0-macos-x86_64` |
-| Windows x86_64 | `hongling-0.1.0-windows-x86_64.exe` |
+| Linux x86_64 (glibc) | `hongling-0.2.0-linux-x86_64` |
+| Linux arm64 (glibc) | `hongling-0.2.0-linux-arm64` |
+| macOS Apple Silicon | `hongling-0.2.0-macos-arm64` |
+| macOS Intel | `hongling-0.2.0-macos-x86_64` |
+| Windows x86_64 | `hongling-0.2.0-windows-x86_64.exe` |
 
 ```bash
 # Linux / macOS: make executable and run (CLI / TUI / MCP all work)
-chmod +x hongling-0.1.0-linux-x86_64
-./hongling-0.1.0-linux-x86_64 --help
+chmod +x hongling-0.2.0-linux-x86_64
+./hongling-0.2.0-linux-x86_64 --help
 
 # macOS
-xattr -dr com.apple.quarantine ./hongling-0.1.0-macos-arm64 2>/dev/null || true
-./hongling-0.1.0-macos-arm64 --help
+xattr -dr com.apple.quarantine ./hongling-0.2.0-macos-arm64 2>/dev/null || true
+./hongling-0.2.0-macos-arm64 --help
 ```
 
 ```powershell
 # Windows PowerShell
-.\hongling-0.1.0-windows-x86_64.exe --help
+.\hongling-0.2.0-windows-x86_64.exe --help
 ```
 
 - **GitHub Release**: the `binaries` matrix builds natively with Tebako and smoke-tests (version, help, offline `phone_metadata` scan and JSON export) on five runners — Linux x86_64, Linux arm64, macOS x86_64, macOS arm64 and Windows x86_64 — then uploads the binaries, gem, `.deb` and `SHA256SUMS`.
 - **GitLab Release**: GitLab.com shared runners do not provide native macOS/Windows/ARM64 hosts, so `build:binary:linux-x86_64` builds and smoke-tests the Linux x86_64 binary natively on GitLab, while `release:gitlab` collects the local gem, `.deb` and Linux binary and downloads the other four platform binaries from the **GitHub Release for the same `v*` tag** (waiting up to 15 minutes), generates `SHA256SUMS`, uploads everything to the GitLab Generic Package Registry and creates a GitLab Release linking all assets. Push the same tag to both GitHub and GitLab; override the GitHub repository with the GitLab CI variable `GITHUB_RELEASE_REPO` (default `ctkqiang/HongLing`).
-- **Gitee Release**: after the GitHub Release completes, the `gitee` job in `.github/workflows/release.yml` mirrors every asset to the Gitee release (<https://gitee.com/ctkqiang/hongling/releases>, overridable with the repository variable `GITEE_REPO`) using the repository secret `GITEE_TOKEN` (a Gitee personal access token with `projects` scope). Because Gitee limits each attachment to 100MB, the five platform binaries are gzip-compressed as `hongling-<target>.gz`, while the gem and deb are uploaded as `hongling.gem` and `hongling.deb`, together with a matching `SHA256SUMS` (run `gzip -d <file>.gz` then `chmod +x` after downloading). If `GITEE_TOKEN` is not configured the job is skipped with a notice and does not affect other platforms. Backfill an existing release by running the **Gitee Release Sync** workflow manually (for example with `v0.1.0`). An optional `.workflow/release.yml` Gitee Go native pipeline is also included (enable Gitee Go and the pipeline to publish via the `release@gitee` plugin without a token). See [`packaging/gitee/README.md`](packaging/gitee/README.md) for setup, asset lists and local `--dry-run` usage.
-- Tags must match `lib/hongling/version.rb` (`v0.1.0` ↔ `0.1.0`); every platform's release job verifies this first. Binaries are not OpenPGP-signed; verify downloads with `SHA256SUMS`. See [`packaging/binary/README.md`](packaging/binary/README.md) for build and smoke-test details.
+- **Gitee Release**: after the GitHub Release completes, the `gitee` job in `.github/workflows/release.yml` mirrors every asset to the Gitee release (<https://gitee.com/ctkqiang/hongling/releases>, overridable with the repository variable `GITEE_REPO`) using the repository secret `GITEE_TOKEN` (a Gitee personal access token with `projects` scope). Because Gitee limits each attachment to 100MB, the five platform binaries are gzip-compressed as `hongling-<target>.gz`, while the gem and deb are uploaded as `hongling.gem` and `hongling.deb`, together with a matching `SHA256SUMS` (run `gzip -d <file>.gz` then `chmod +x` after downloading). If `GITEE_TOKEN` is not configured the job is skipped with a notice and does not affect other platforms. Backfill an existing release by running the **Gitee Release Sync** workflow manually (for example with `v0.2.0`). An optional `.workflow/release.yml` Gitee Go native pipeline is also included (enable Gitee Go and the pipeline to publish via the `release@gitee` plugin without a token). See [`packaging/gitee/README.md`](packaging/gitee/README.md) for setup, asset lists and local `--dry-run` usage.
+- Tags must match `lib/hongling/version.rb` (`v0.2.0` ↔ `0.2.0`); every platform's release job verifies this first. Binaries are not OpenPGP-signed; verify downloads with `SHA256SUMS`. See [`packaging/binary/README.md`](packaging/binary/README.md) for build and smoke-test details.
 
 ### Homebrew (macOS / Linuxbrew)
 
@@ -298,7 +298,7 @@ Before the first release, replace the checksum placeholder and run `brew install
 ```bash
 sudo apt-get install -y ruby ruby-bundler dpkg-dev
 bash packaging/debian/build.sh
-sudo apt install ./dist/hongling_0.1.0_all.deb
+sudo apt install ./dist/hongling_0.2.0_all.deb
 hongling init
 ```
 
@@ -311,7 +311,7 @@ The script vendors runtime gems into `/usr/lib/hongling/vendor/bundle`; `/usr/bi
 ```powershell
 choco install ruby
 choco pack packaging/chocolatey/hongling.nuspec
-choco install hongling -s . --version 0.1.0
+choco install hongling -s . --version 0.2.0
 # once published: choco install hongling
 ```
 
@@ -831,9 +831,9 @@ Coverage includes canonicalisation/seeds (including Chinese mainland/internation
 ## Packaging and release
 
 - **gem**: `hongling.gemspec` uses `git ls-files` and falls back to a filesystem scan when built from a source archive, excluding tests, docs, packaging scripts and screenshots. Runtime dependencies: `sqlite3`, `csv`, `socksify`, `tty-reader`, `tty-screen`, `tty-cursor`.
-- **CI/CD** (`.github/workflows/ci.yml`, `.github/workflows/pages.yml` + `.gitlab-ci.yml`): GitHub Actions runs the offline suite, gem build and CLI smoke tests on Ubuntu / macOS / Windows × Ruby 3.2 / 3.3 / 3.4, builds a `.deb` artifact on Ubuntu and deploys GitHub Pages. GitLab CI runs Ruby syntax and docs asset checks, the offline test matrix on `ruby:3.2-bookworm` / `ruby:3.3-bookworm` / `ruby:3.4-bookworm`, gem build, CLI smoke, `.deb` packaging and a `pages` job that deploys GitLab Pages on the default branch. Both pipelines trigger on merge requests, pushes and tags and match the local offline test suite.
+- **CI/CD** (`.github/workflows/ci.yml`, `.github/workflows/pages.yml` + `.gitlab-ci.yml`): GitHub Actions runs the offline suite, gem build and CLI smoke tests on Ubuntu / macOS / Windows × Ruby 3.2 / 3.3 / 3.4, builds a `.deb` artifact on Ubuntu and deploys GitHub Pages. GitLab CI runs Ruby syntax and docs asset checks, the offline test matrix on `ruby:3.2-bookworm` / `ruby:3.3-bookworm` / `ruby:3.4-bookworm`, gem build, CLI smoke, `.deb` packaging and a `pages` job that deploys GitLab Pages on the default branch. Both pipelines trigger on merge requests, pushes and tags and match the local offline test suite. On GitHub, once the `main` test matrix and `.deb` build pass, the `auto-tag` job reads `lib/hongling/version.rb`: if `vX.Y.Z` does not exist it creates and pushes an annotated tag and dispatches `release.yml` through `workflow_dispatch`; if the tag exists it skips (so `GITHUB_TOKEN` tag pushes never cause recursive runs).
 - **GitLab Observability (pipeline telemetry)**: `.gitlab-ci.yml` sets `GITLAB_OBSERVABILITY_EXPORT=traces,metrics,logs`, so once Observability is enabled for the GitLab project, CI/CD traces, metrics and logs are exported automatically with no extra job or application code changes. The endpoint and ingestion settings are managed from [GitLab Observability setup](https://gitlab.com/ctkqiang/hongling/-/observability/setup). If the instance enforces ingest tokens, add a Masked `GITLAB_OBSERVABILITY_TOKEN` under **Settings → CI/CD → Variables**; no token is ever stored in the repository. This telemetry covers the CI/CD pipeline only — the HongLing CLI/TUI runtime remains zero-telemetry.
-- **Release** (`.github/workflows/release.yml`, `.github/workflows/gitee-sync.yml`, `.gitlab-ci.yml` and `.workflow/release.yml`): on `v*` tags runs tests, builds and smoke-tests Tebako self-contained binaries on five platforms, builds the gem and `.deb`, runs `gem push` when `RUBYGEMS_API_KEY` is set, creates a GitHub Release with the gem, `.deb`, five platform binaries and `SHA256SUMS`, computes the source-tarball `sha256` and updates `Formula/hongling.rb`; the GitLab Release builds Linux x86_64 natively, mirrors the other four binaries from the same GitHub tag, uploads all assets to the GitLab Generic Package Registry and creates a GitLab Release; the Gitee Release mirrors the GitHub assets from the `gitee` job when `GITEE_TOKEN` is configured (gzip-compressing platform binaries for Gitee's 100MB limit), with the manual `Gitee Release Sync` workflow for backfilling and the optional `.workflow/release.yml` Gitee Go pipeline.
+- **Release** (`.github/workflows/release.yml`, `.github/workflows/gitee-sync.yml`, `.gitlab-ci.yml` and `.workflow/release.yml`): when dispatched by the `main` auto-tag job or on `v*` tags, runs tests, builds and smoke-tests Tebako self-contained binaries on five platforms, builds the gem and `.deb`, runs `gem push` when `RUBYGEMS_API_KEY` is set, creates a GitHub Release with the gem, `.deb`, five platform binaries and `SHA256SUMS`, computes the source-tarball `sha256` and updates `Formula/hongling.rb`; the GitLab Release builds Linux x86_64 natively, mirrors the other four binaries from the same GitHub tag, uploads all assets to the GitLab Generic Package Registry and creates a GitLab Release; the Gitee Release mirrors the GitHub assets from the `gitee` job when `GITEE_TOKEN` is configured (gzip-compressing platform binaries for Gitee's 100MB limit), with the manual `Gitee Release Sync` workflow for backfilling and the optional `.workflow/release.yml` Gitee Go pipeline.
 - **Homebrew / Chocolatey / Termux**: formulas and scripts are included in the repository. Use local builds before the first release; publishing to public registries requires maintainer accounts/tokens.
 
 ---

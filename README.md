@@ -238,7 +238,7 @@ make install
 hongling --help
 # 也可以手动构建后安装
 make build
-gem install ./hongling-0.1.0.gem
+gem install ./hongling-0.2.0.gem
 ```
 
 ### RubyGems（`gem install`）
@@ -248,7 +248,7 @@ gem install hongling
 hongling init
 ```
 
-发布流水线 `.github/workflows/release.yml` 会在推送 `v*` 标签后运行测试、构建 gem、在配置了 `RUBYGEMS_API_KEY` 时执行 `gem push`，并创建附带 `.gem`、`.deb` 与跨平台二进制和 `SHA256SUMS` 的 GitHub Release；GitLab 与 Gitee 发行版随后镜像同一份跨平台资产。在维护者完成首次发布前，请使用上面的本地 `gem build && gem install ./hongling-*.gem`。
+发布流水线 `.github/workflows/release.yml` 会在推送 `v*` 标签后（或由 `main` 分支自动打标作业通过 `workflow_dispatch` 触发后）运行测试、构建 gem、在配置了 `RUBYGEMS_API_KEY` 时执行 `gem push`，并创建附带 `.gem`、`.deb` 与跨平台二进制和 `SHA256SUMS` 的 GitHub Release；GitLab 与 Gitee 发行版随后镜像同一份跨平台资产。`main` 分支 push 的测试矩阵与 `.deb` 构建全部通过后，`ci.yml` 的 `auto-tag` 作业会读取 `lib/hongling/version.rb`：若对应的 `vX.Y.Z` 标签尚不存在则自动创建并推送附注标签且触发 `release.yml`，已存在则跳过；不需要额外 PAT。
 
 ### 预编译二进制（GitHub / GitLab / Gitee Releases）
 
@@ -256,31 +256,31 @@ hongling init
 
 | 平台 | 资产文件名示例 |
 | --- | --- |
-| Linux x86_64 (glibc) | `hongling-0.1.0-linux-x86_64` |
-| Linux arm64 (glibc) | `hongling-0.1.0-linux-arm64` |
-| macOS Apple Silicon | `hongling-0.1.0-macos-arm64` |
-| macOS Intel | `hongling-0.1.0-macos-x86_64` |
-| Windows x86_64 | `hongling-0.1.0-windows-x86_64.exe` |
+| Linux x86_64 (glibc) | `hongling-0.2.0-linux-x86_64` |
+| Linux arm64 (glibc) | `hongling-0.2.0-linux-arm64` |
+| macOS Apple Silicon | `hongling-0.2.0-macos-arm64` |
+| macOS Intel | `hongling-0.2.0-macos-x86_64` |
+| Windows x86_64 | `hongling-0.2.0-windows-x86_64.exe` |
 
 ```bash
 # Linux / macOS：下载后加执行权限并直接运行（CLI / TUI / MCP 均可使用）
-chmod +x hongling-0.1.0-linux-x86_64
-./hongling-0.1.0-linux-x86_64 --help
+chmod +x hongling-0.2.0-linux-x86_64
+./hongling-0.2.0-linux-x86_64 --help
 
 # macOS
-xattr -dr com.apple.quarantine ./hongling-0.1.0-macos-arm64 2>/dev/null || true
-./hongling-0.1.0-macos-arm64 --help
+xattr -dr com.apple.quarantine ./hongling-0.2.0-macos-arm64 2>/dev/null || true
+./hongling-0.2.0-macos-arm64 --help
 ```
 
 ```powershell
 # Windows PowerShell
-.\hongling-0.1.0-windows-x86_64.exe --help
+.\hongling-0.2.0-windows-x86_64.exe --help
 ```
 
 - **GitHub Release**：`binaries` 矩阵在 Linux x86_64 / Linux arm64 / macOS x86_64 / macOS arm64 / Windows x86_64 五个 Runner 上分别用 Tebako 原生构建并执行二进制冒烟测试（版本、帮助、离线 `phone_metadata` 扫描与 JSON 导出），随后与 gem、`.deb` 一起上传，并发布 `SHA256SUMS`。
 - **GitLab Release**：GitLab.com 共享 Runner 不提供 macOS/Windows/ARM64 原生环境，因此 `build:binary:linux-x86_64` 在 GitLab 上原生构建并冒烟测试 Linux x86_64 二进制；`release:gitlab` 汇总本地 gem、`.deb`、Linux 二进制，并等待/下载**同一 `v*` 标签 GitHub Release** 的其余四个平台二进制（最多等待 15 分钟），生成 `SHA256SUMS`、上传到 GitLab Generic Package Registry，并创建附带全部资产的 GitLab Release 链接。发布时请把同一标签同时推送到 GitHub 和 GitLab；可用 GitLab CI 变量 `GITHUB_RELEASE_REPO` 覆盖 GitHub 仓库（默认 `ctkqiang/HongLing`）。
-- **Gitee Release**：`.github/workflows/release.yml` 的 `gitee` 作业在 GitHub Release 完成后，使用仓库 Secret `GITEE_TOKEN`（Gitee 私人令牌，至少具备 `projects` 权限）把全部资产同步到 Gitee 发行版（<https://gitee.com/ctkqiang/hongling/releases>，可用仓库变量 `GITEE_REPO` 覆盖默认仓库）。受 Gitee 单附件 100MB 限制，五个平台二进制统一 gzip 压缩为 `hongling-<target>.gz`，gem/deb 为 `hongling.gem`/`hongling.deb`，并生成对应 `SHA256SUMS`（下载后 `gzip -d <文件名>.gz` 再 `chmod +x`）；未配置 `GITEE_TOKEN` 时该作业跳过并输出提示，不影响其他平台。回填已有版本可在 GitHub Actions 手动运行 **Gitee Release Sync** 工作流（如输入 `v0.1.0`）。仓库同时提供 `.workflow/release.yml` Gitee Go 原生流水线作为备选（开通 Gitee Go 并启用后由 `release@gitee` 插件创建发行版，无需 token）。配置步骤、附件清单与本地 `--dry-run` 说明见 [`packaging/gitee/README.md`](packaging/gitee/README.md)。
-- 标签必须与 `lib/hongling/version.rb` 一致（`v0.1.0` ↔ `0.1.0`），各平台的 release 作业都会提前校验；二进制未做 OpenPGP 签名，请用发布页的 `SHA256SUMS` 校验完整性。打包脚本、本机构建与冒烟测试说明见 [`packaging/binary/README.md`](packaging/binary/README.md)。
+- **Gitee Release**：`.github/workflows/release.yml` 的 `gitee` 作业在 GitHub Release 完成后，使用仓库 Secret `GITEE_TOKEN`（Gitee 私人令牌，至少具备 `projects` 权限）把全部资产同步到 Gitee 发行版（<https://gitee.com/ctkqiang/hongling/releases>，可用仓库变量 `GITEE_REPO` 覆盖默认仓库）。受 Gitee 单附件 100MB 限制，五个平台二进制统一 gzip 压缩为 `hongling-<target>.gz`，gem/deb 为 `hongling.gem`/`hongling.deb`，并生成对应 `SHA256SUMS`（下载后 `gzip -d <文件名>.gz` 再 `chmod +x`）；未配置 `GITEE_TOKEN` 时该作业跳过并输出提示，不影响其他平台。回填已有版本可在 GitHub Actions 手动运行 **Gitee Release Sync** 工作流（如输入 `v0.2.0`）。仓库同时提供 `.workflow/release.yml` Gitee Go 原生流水线作为备选（开通 Gitee Go 并启用后由 `release@gitee` 插件创建发行版，无需 token）。配置步骤、附件清单与本地 `--dry-run` 说明见 [`packaging/gitee/README.md`](packaging/gitee/README.md)。
+- 标签必须与 `lib/hongling/version.rb` 一致（`v0.2.0` ↔ `0.2.0`），各平台的 release 作业都会提前校验；二进制未做 OpenPGP 签名，请用发布页的 `SHA256SUMS` 校验完整性。打包脚本、本机构建与冒烟测试说明见 [`packaging/binary/README.md`](packaging/binary/README.md)。
 
 ### Homebrew（macOS / Linuxbrew）
 
@@ -297,8 +297,8 @@ brew install hongling
 
 ```bash
 sudo apt-get install -y ruby ruby-bundler dpkg-dev   # 构建依赖
-bash packaging/debian/build.sh                        # 生成 dist/hongling_0.1.0_all.deb
-sudo apt install ./dist/hongling_0.1.0_all.deb
+bash packaging/debian/build.sh                        # 生成 dist/hongling_0.2.0_all.deb
+sudo apt install ./dist/hongling_0.2.0_all.deb
 hongling init
 ```
 
@@ -311,7 +311,7 @@ hongling init
 ```powershell
 choco install ruby
 choco pack packaging/chocolatey/hongling.nuspec
-choco install hongling -s . --version 0.1.0
+choco install hongling -s . --version 0.2.0
 # 社区仓库上架后可直接：choco install hongling
 ```
 
@@ -831,9 +831,9 @@ bundle exec ruby -Ilib exe/hongling --lang en --no-color doctor
 ## 打包与发布
 
 - **gem**：`hongling.gemspec` 通过 `git ls-files` 收集文件；从源码压缩包构建时自动退回文件系统扫描，排除测试、文档、打包脚本与截图。运行时依赖：`sqlite3`、`csv`、`socksify`、`tty-reader`、`tty-screen`、`tty-cursor`。
-- **CI/CD**（`.github/workflows/ci.yml`、`.github/workflows/pages.yml` + `.gitlab-ci.yml`）：GitHub Actions 在 Ubuntu / macOS / Windows × Ruby 3.2 / 3.3 / 3.4 运行离线测试、gem build 与 CLI 冒烟，Ubuntu 额外构建 `.deb` 工件并部署 GitHub Pages；GitLab CI 在 `ruby:3.2-bookworm` / `ruby:3.3-bookworm` / `ruby:3.4-bookworm` 上执行 Ruby 语法与文档资产检查、离线测试矩阵、gem build、CLI 冒烟、`.deb` 打包，并在默认分支通过 `pages` 作业发布 GitLab Pages。两套流水线都在 MR / push / tag 时触发并与本地离线测试保持一致。
+- **CI/CD**（`.github/workflows/ci.yml`、`.github/workflows/pages.yml` + `.gitlab-ci.yml`）：GitHub Actions 在 Ubuntu / macOS / Windows × Ruby 3.2 / 3.3 / 3.4 运行离线测试、gem build 与 CLI 冒烟，Ubuntu 额外构建 `.deb` 工件并部署 GitHub Pages；GitLab CI 在 `ruby:3.2-bookworm` / `ruby:3.3-bookworm` / `ruby:3.4-bookworm` 上执行 Ruby 语法与文档资产检查、离线测试矩阵、gem build、CLI 冒烟、`.deb` 打包，并在默认分支通过 `pages` 作业发布 GitLab Pages。两套流水线都在 MR / push / tag 时触发并与本地离线测试保持一致。GitHub `main` 分支在测试与 `.deb` 全部通过后自动执行 `auto-tag`：读取 `lib/hongling/version.rb`，若 `vX.Y.Z` 标签不存在则创建附注标签并通过 `workflow_dispatch` 触发 `release.yml`（标签已存在时跳过，不递归触发 push 事件）。
 - **GitLab Observability（流水线遥测）**：`.gitlab-ci.yml` 设置 `GITLAB_OBSERVABILITY_EXPORT=traces,metrics,logs`，当 GitLab 项目启用 Observability 后自动导出 CI/CD 流水线的 traces / metrics / logs，无需额外 job 或应用代码改动；观测配置与 OTLP 端点由 [GitLab Observability setup](https://gitlab.com/ctkqiang/hongling/-/observability/setup) 管理。若实例开启 ingest token 强制校验，在项目 **Settings → CI/CD → Variables** 添加 Masked 的 `GITLAB_OBSERVABILITY_TOKEN` 即可（仓库内绝不保存 token）。该遥测只针对 CI/CD 流水线，红绫 CLI / TUI 运行时仍保持零遥测。
-- **Release**（`.github/workflows/release.yml`、`.github/workflows/gitee-sync.yml`、`.gitlab-ci.yml` 与 `.workflow/release.yml`）：推送 `v*` 标签后运行测试，在五个平台构建 Tebako 自包含二进制并冒烟测试，构建 gem 与 `.deb`；配置 `RUBYGEMS_API_KEY` 时执行 `gem push`；GitHub Release 附带 gem、`.deb`、五个平台的二进制与 `SHA256SUMS`，并计算源码包 `sha256` 更新 `Formula/hongling.rb`；GitLab Release 原生构建 Linux x86_64 二进制、镜像同标签 GitHub Release 的其余四个平台二进制，上传 GitLab Generic Package Registry 并创建带全部资产的 GitLab Release；Gitee Release 在配置 `GITEE_TOKEN` 时由 GitHub Actions 的 `gitee` 作业压缩 Linux 等全部平台二进制并创建/更新 Gitee 发行版（也可用 `Gitee Release Sync` 手动回填，或开通 Gitee Go 后使用 `.workflow/release.yml` 原生流水线）。
+- **Release**（`.github/workflows/release.yml`、`.github/workflows/gitee-sync.yml`、`.gitlab-ci.yml` 与 `.workflow/release.yml`）：由 `main` 自动打标触发或推送 `v*` 标签后运行测试，在五个平台构建 Tebako 自包含二进制并冒烟测试，构建 gem 与 `.deb`；配置 `RUBYGEMS_API_KEY` 时执行 `gem push`；GitHub Release 附带 gem、`.deb`、五个平台的二进制与 `SHA256SUMS`，并计算源码包 `sha256` 更新 `Formula/hongling.rb`；GitLab Release 原生构建 Linux x86_64 二进制、镜像同标签 GitHub Release 的其余四个平台二进制，上传 GitLab Generic Package Registry 并创建带全部资产的 GitLab Release；Gitee Release 在配置 `GITEE_TOKEN` 时由 GitHub Actions 的 `gitee` 作业压缩 Linux 等全部平台二进制并创建/更新 Gitee 发行版（也可用 `Gitee Release Sync` 手动回填，或开通 Gitee Go 后使用 `.workflow/release.yml` 原生流水线）。
 - **Homebrew / Chocolatey / Termux**：公式与脚本已随仓库提供，首次发布前请按上文使用本地构建；发布到公共仓库需要维护者账号与 token，不依赖任何 AI 生成或自动署名。
 
 ---
