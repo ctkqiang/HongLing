@@ -679,12 +679,14 @@ module HongLing
         @live_refreshing = true
         @live_error = nil
         @dirty = true
+        offline = @toggles[:offline] == true
         @live_thread = Thread.new do
           begin
             payload = if fetcher
                         fetcher.call
                       else
-                        http = Services::HttpClient.new(config: config, store: workspace, env: env)
+                        effective = config.with({ "network" => { "offline" => offline } }, env: env)
+                        http = Services::HttpClient.new(config: effective, store: workspace, env: env)
                         Services::LiveFeed.fetch(http, lang: lang)
                       end
             queue << [:live_done, payload]
@@ -709,6 +711,10 @@ module HongLing
         clamp_live_cursor!
         @dirty = true
         @live_items
+      end
+
+      def offline_mode?
+        @toggles[:offline] == true
       end
 
       def live_filter
@@ -1212,7 +1218,14 @@ module HongLing
         case key
         when "r"
           refresh_live!(force: true)
-          set_flash(t("tui.live.toast.refreshing"), :info)
+          if offline_mode?
+            set_flash(t("tui.live.toast.offline_cached_only"), :warn)
+          else
+            set_flash(t("tui.live.toast.refreshing"), :info)
+          end
+          return
+        when "o"
+          toggle_live_offline
           return
         when " "
           toggle_live_pause
@@ -1234,6 +1247,24 @@ module HongLing
         when :pgdn then @live_cursor = [@live_cursor + 8, items.length - 1].min
         when :enter, "y" then copy_selected_live_link
         end
+      end
+
+      def toggle_live_offline
+        new_state = !offline_mode?
+        @config.set!("network.offline", new_state)
+        @config.save!
+        @toggles[:offline] = new_state
+        @live_error = nil
+        if new_state
+          set_flash(t("tui.live.toast.offline_on"), :warn)
+        else
+          @live_last_refresh_mono = nil
+          refresh_live!(force: true)
+          set_flash(t("tui.live.toast.offline_off"), :info)
+        end
+        @dirty = true
+      rescue ConfigError => e
+        set_flash(t("tui.settings.invalid", message: e.message), :error)
       end
 
       def cycle_live_filter

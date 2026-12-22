@@ -1858,12 +1858,16 @@ module HongLing
                    sgr("⏸ #{t('tui.live.paused')}", fg: AMBER, bold: true)
                  elsif @model.live_refreshing
                    sgr("#{live_spinner} #{t('tui.live.syncing')}", fg: CYAN, bold: true)
+                 elsif @model.offline_mode?
+                   sgr("◌ #{t('tui.live.status.offline')}", fg: AMBER, bold: true)
                  else
                    dot = @model.live_tick.even? ? "●" : "◉"
                    sgr("#{dot} #{t('tui.live.live')}", fg: GREEN, bold: true)
                  end
         clock = sgr("UTC #{Time.now.utc.strftime('%H:%M:%S')}", fg: CYAN, bold: true)
-        countdown = if @model.live_paused
+        countdown = if @model.offline_mode?
+                      ""
+                    elsif @model.live_paused
                       sgr(t("tui.live.paused"), fg: AMBER)
                     elsif (seconds = @model.live_next_refresh_seconds)
                       sgr(t("tui.live.refresh_in", time: format("%02d:%02d", seconds.to_i / 60, seconds.to_i % 60)), fg: MUTED)
@@ -1980,7 +1984,7 @@ module HongLing
           elsif @model.live_error
             lines << fit(sgr("✖ #{@model.live_error}", fg: ERROR_RED), width)
             lines << fit(sgr(t("tui.live.filter_hint"), fg: MUTED), width)
-          elsif @model.live_sources.any? { |source| source["status"].to_s == "offline" }
+          elsif @model.offline_mode? || @model.live_sources.any? { |source| source["status"].to_s == "offline" }
             lines << fit(sgr(t("tui.live.offline"), fg: AMBER, bold: true), width)
           elsif @model.live_paused
             lines << fit(sgr(t("tui.live.paused_hint"), fg: AMBER, bold: true), width)

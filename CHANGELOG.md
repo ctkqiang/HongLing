@@ -11,7 +11,9 @@
 
 ### 变更
 
-- 单元测试详细输出：`make test` 与 `bundle exec rake test` 默认启用 Minitest `-v`，逐条显示全部 293 个用例名、耗时与 5,497 个断言结果；`make test-file` 默认同样详细输出并支持 `TEST_ARGS` 追加参数，`QUIET=1 make test` 可切回紧凑点号输出。清理 `company_relations` 中未使用变量警告，pre-push 钩子改用 `QUIET=1` 保持推送检查输出简洁。
+- 单元测试详细输出：`make test` 与 `bundle exec rake test` 默认启用 Minitest `-v`，逐条显示全部 294 个用例名、耗时与 5,516 个断言结果；`make test-file` 默认同样详细输出并支持 `TEST_ARGS` 追加参数，`QUIET=1 make test` 可切回紧凑点号输出。清理 `company_relations` 中未使用变量警告，pre-push 钩子改用 `QUIET=1` 保持推送检查输出简洁。
+
+- 实时情报流离线模式修复与引导：Live Feed 现在遵循 TUI 离线开关（通过有效配置覆盖 `network.offline`，扫描表单关闭离线后实时流也会实时刷新）；新增 `o` 快捷键在离线缓存与实时模式间切换并立即刷新，`r` 在离线模式下给出仅读缓存提示；离线状态下顶部状态显示 `OFFLINE`、面板显示“离线模式：仅显示缓存信号 · 按 o 切换实时”，页脚/帮助/中英文文案同步补充 `o` 提示。修复前若设置页持久化 `network.offline: true`（或本地配置为离线），首次进入实时情报流会显示 0 条信号且所有来源离线。新增 TUI 测试覆盖离线切换、配置持久化与实时刷新。
 
 ## [0.2.0] - 2026-12-22
 

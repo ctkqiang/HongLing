@@ -709,7 +709,7 @@ class TuiRendererTest < Minitest::Test
       offline_model.handle_key("7")
       settle_live!(offline_model)
       offline_plain = strip_ansi(render_frame(offline_model))
-      assert_includes offline_plain, "Offline mode: cached signals only."
+      assert_includes offline_plain, "Offline mode: cached signals only"
       assert_includes offline_plain, "OFFLINE"
       offline_ws.close
 
@@ -721,6 +721,50 @@ class TuiRendererTest < Minitest::Test
       assert_includes error_plain, "uplink down"
       assert_includes error_plain, "ERROR"
       failing_ws.close
+    end
+  end
+
+  def test_live_offline_toggle_key_switches_to_live_refresh_and_persists
+    with_tmpdir do |dir|
+      config = build_config(dir, data: { "network" => { "offline" => true } })
+      workspace = HongLing::Store::Workspace.new(config).open
+      live_payload = demo_live_payload(lang: "en")
+      offline_payload = {
+        "items" => [],
+        "sources" => [
+          { "id" => "google_world", "category" => "world", "label" => "Google News · World", "status" => "offline", "count" => 0 }
+        ],
+        "fetched_at" => Time.utc(2026, 12, 21, 10, 30, 0).iso8601
+      }
+      fetcher = -> { config.get("network.offline") == true ? offline_payload : live_payload }
+      model = HongLing::TUI::Model.new(config: config, workspace: workspace, lang: "en", env: {}, cols: 112, rows: 34, live_fetcher: fetcher)
+      model.handle_key("7")
+      settle_live!(model)
+      assert model.offline_mode?
+      plain = strip_ansi(render_frame(model))
+      assert_includes plain, "Offline mode: cached signals only"
+      assert_includes plain, "press o for live"
+
+      model.handle_key("r")
+      assert_includes model.flash[:text], "Offline mode reads cache only"
+
+      model.handle_key("o")
+      refute model.offline_mode?
+      assert_equal false, config.get("network.offline")
+      settle_live!(model)
+      assert_equal 5, model.live_items.length
+      assert_includes model.flash[:text], "Offline cache disabled"
+      live_plain = strip_ansi(render_frame(model))
+      assert_includes live_plain, "Live feed"
+      refute_includes live_plain, "Offline mode: cached signals only"
+
+      reloaded = HongLing::Config.new(path: config.path, env: {})
+      assert_equal false, reloaded.get("network.offline")
+
+      model.handle_key("o")
+      assert model.offline_mode?
+      assert_equal true, HongLing::Config.new(path: config.path, env: {}).get("network.offline")
+      workspace.close
     end
   end
 
