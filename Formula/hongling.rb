@@ -7,7 +7,7 @@ class Hongling < Formula
   desc "Passive OSINT investigation pipeline with bilingual CLI and TUI"
   homepage "https://github.com/ctkqiang/HongLing"
   url "https://github.com/ctkqiang/HongLing/archive/refs/tags/v0.2.0.tar.gz"
-  sha256 "REPLACE_WITH_RELEASE_TARBALL_SHA256"
+  sha256 "5dd5c5904c9e2561f0fe25c4a11914c0ba18e129f8d7d112877d5b70526a035a"
   license "MIT"
 
   depends_on "ruby"
