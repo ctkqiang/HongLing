@@ -253,7 +253,8 @@ module HongLingGitee
     # 幂等同步附件：同名且大小一致则跳过；同名但大小变化则先删除旧附件再上传。
     def sync_attachments(release_id, assets)
       existing = list_attachments(release_id).to_h { |attachment| [attachment["name"], attachment] }
-      assets.each do |asset|
+      # 先上传小文件（gem/deb/SHA256SUMS），再传大二进制，便于尽快确认令牌与上传通道正常。
+      assets.sort_by { |asset| [asset[:size], asset[:name]] }.each do |asset|
         name = asset[:name]
         remote = existing[name]
         if remote && remote["size"].to_i == asset[:size]
