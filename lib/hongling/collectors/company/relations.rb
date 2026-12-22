@@ -29,7 +29,6 @@ module HongLing
 
         def collect(env, target, emit)
           org = target[:value].to_s.strip
-          tags = %w[company relations graph]
           site = Support.resolve_website(env, target)
           return unless site["status"] == "FOUND"
 

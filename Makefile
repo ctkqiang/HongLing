@@ -9,6 +9,7 @@ BUNDLE ?= bundle
 GEM    ?= gem
 GEMSPEC := hongling.gemspec
 ARGS   ?= --help
+TEST_ARGS ?= -v
 RUN    := $(BUNDLE) exec $(RUBY) -Ilib exe/hongling
 
 COLOR := $(shell [ -t 2 ] && [ -z "$${NO_COLOR:-}" ] && printf 'yes')
@@ -46,7 +47,7 @@ help: ## 显示本帮助（默认目标）。
 	@grep -E '^[A-Za-z0-9_-]+:.*## ' $(MAKEFILE_LIST) | while IFS= read -r line; do \
 	  printf '  $(C_CYAN)%-16s$(C_OFF) %s\n' "$${line%%:*}" "$${line#*## }"; \
 	done
-	@printf '\n%b\n' '$(C_YELLOW)常用变量$(C_OFF)  $(C_GREEN)ARGS$(C_OFF)="scan --username blue"  $(C_GREEN)FILE$(C_OFF)=test/cli_test.rb  $(C_GREEN)COLOR$(C_OFF)=1'
+	@printf '\n%b\n' '$(C_YELLOW)常用变量$(C_OFF)  $(C_GREEN)ARGS$(C_OFF)="scan --username blue"  $(C_GREEN)FILE$(C_OFF)=test/cli_test.rb  $(C_GREEN)TEST_ARGS$(C_OFF)="-v"  $(C_GREEN)COLOR$(C_OFF)=1'
 
 .PHONY: help setup hooks test test-file run scan tui build install install-gem lint preview smoke check clean
 
@@ -58,14 +59,14 @@ hooks: ## 启用仓库内置 Git hooks（pre-commit / pre-push）。
 	@$(call banner,启用 Git hooks)
 	@$(call exec,bash tools/install_git_hooks.sh)
 
-test: ## 运行完整 Minitest 测试套件（全部离线，不需要网络）。
-	@$(call banner,运行完整测试套件（离线）)
-	@$(call exec,$(BUNDLE) exec rake test)
+test: ## 运行完整 Minitest 详细单元测试（逐条输出用例名与耗时；QUIET=1 可切换紧凑点号）。
+	@$(call banner,运行完整单元测试（离线 · 详细输出）)
+	@$(call exec,$(if $(QUIET),QUIET="$(QUIET)" ,)$(BUNDLE) exec rake test)
 
-test-file: ## 运行单个测试文件：make test-file FILE=test/cli_test.rb
+test-file: ## 运行单个测试文件（默认详细输出）：make test-file FILE=test/cli_test.rb
 	@test -n "$(FILE)" || { printf '%b\n' '$(C_RED)用法：make test-file FILE=test/<name>_test.rb$(C_OFF)' >&2; exit 2; }
 	@$(call banner,运行单个测试文件 $(FILE))
-	@$(call exec,$(BUNDLE) exec $(RUBY) -Ilib -Itest $(FILE))
+	@$(call exec,$(BUNDLE) exec $(RUBY) -Ilib -Itest $(FILE) $(TEST_ARGS))
 
 run: ## 从源码运行 CLI：make run ARGS="scan --username blue --help"
 	@$(call banner,从源码运行 hongling $(ARGS))

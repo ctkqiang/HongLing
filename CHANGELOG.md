@@ -2,6 +2,12 @@
 
 本项目遵循语义化版本；所有说明以中文为主，英文版见 `README_EN.md`。
 
+## [Unreleased]
+
+### 变更
+
+- 单元测试详细输出：`make test` 与 `bundle exec rake test` 默认启用 Minitest `-v`，逐条显示全部 270 个用例名、耗时与 5,166 个断言结果；`make test-file` 默认同样详细输出并支持 `TEST_ARGS` 追加参数，`QUIET=1 make test` 可切回紧凑点号输出。清理 `company_relations` 中未使用变量警告，pre-push 钩子改用 `QUIET=1` 保持推送检查输出简洁。
+
 ## [0.2.0] - 2026-12-22
 
 ### 自动化发布

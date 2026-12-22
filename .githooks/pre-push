@@ -20,8 +20,8 @@ if ! command -v ruby >/dev/null 2>&1; then
   exit 1
 fi
 
-echo "[pre-push] 运行离线测试套件：bundle exec rake test"
-bundle exec rake test
+echo "[pre-push] 运行离线测试套件：QUIET=1 bundle exec rake test"
+QUIET=1 bundle exec rake test
 
 count=0
 while IFS= read -r -d '' file; do

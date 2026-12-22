@@ -813,9 +813,10 @@ Claude Desktop / Cursor 配置示例（完整文件见 [`mcp/config/`](mcp/confi
 
 ```bash
 bundle install
-bundle exec rake test          # 全部离线 Minitest：270 个用例、5,166 个断言
+make test                      # 详细模式运行全部离线单元测试：逐条输出每个用例名与耗时，共 270 个用例、5,166 个断言
+QUIET=1 make test              # 同一测试套件的紧凑点号输出
+make test-file FILE=test/tui_test.rb  # 单个测试文件默认详细输出（可用 TEST_ARGS 追加参数）
 make hooks                     # 启用仓库内置 Git hooks（pre-commit 语法/YAML/空白检查、pre-push 离线测试）
-make test-file FILE=test/tui_test.rb
 make lint                      # 对 lib/exe/tools/test 全部 Ruby 文件执行 ruby -c
 make check                     # 语法 + 测试 + gem build
 make preview                   # 用真实 TUI / CLI 渲染器重新生成 docs/assets/*.png（需要 Chrome/Chromium）
