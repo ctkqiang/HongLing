@@ -1170,6 +1170,25 @@ class CompanyAttackSurfaceCollectorTest < Minitest::Test
     assert requests.any? { |url| url.include?("internetdb.shodan.io") }
   end
 
+  def test_internetdb_record_without_ports_or_hostnames_does_not_crash
+    http = FakeHttp.new do |_m, url, _b|
+      case url
+      when %r{\Ahttps://api\.hackertarget\.com/hostsearch/} then text_response(HACKERTARGET_CSV, url: url)
+      when %r{\Ahttps://crt\.sh/} then json_response(CRTSH_JSON, url: url)
+      when %r{\Ahttps://urlscan\.io/api/v1/search/} then json_response({ "results" => [] }, url: url)
+      when %r{\Ahttps://internetdb\.shodan\.io/93\.184\.216\.34\z} then json_response({}, url: url)
+      when %r{\Ahttps://internetdb\.shodan\.io/} then http_response(status: 404, body: "{}", url: url, headers: { "content-type" => "application/json" })
+      else http_response(status: 404, body: "", url: url)
+      end
+    end
+    results = result_from(HongLing::Collectors::Company::AttackSurface.new, { type: :domain, value: "acme.example" }, http: http, dns: FakeDns.new)
+    exposure = results.find { |result| result.kind == "host_exposure" }
+    refute_nil exposure
+    assert_equal "FOUND", exposure.status
+    assert_equal "93.184.216.34", exposure.title
+    assert results.none? { |result| result.status == "ERROR" }
+  end
+
   def test_org_name_resolves_domain_via_wikidata
     http = FakeHttp.new do |_m, url, _b|
       case url

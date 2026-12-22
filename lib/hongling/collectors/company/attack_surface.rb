@@ -155,7 +155,8 @@ module HongLing
             ip = asset["ip"].to_s
             next if ip.empty?
 
-            title = [ip, asset["ports"].empty? ? nil : "ports #{asset['ports'].join(',')}"].compact.join(" · ")
+            ports = Array(asset["ports"])
+            title = [ip, ports.empty? ? nil : "ports #{ports.join(',')}"].compact.join(" · ")
             emit.call(build_result(
               target, status: "FOUND", kind: "host_exposure", title: title,
               url: "https://www.shodan.io/host/#{ip}", profile_url: "https://www.shodan.io/host/#{ip}",

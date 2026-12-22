@@ -27,6 +27,7 @@ class PersonFollowupTeamFilterTest < Minitest::Test
     html = <<~HTML
       <html><head><title>Our Team</title></head><body>
       <h2>Asean Business Awards</h2><p>Winner 2025</p>
+      <h2>What's New</h2><p>Chief Operating Officer</p>
       <h2>Eason Chong</h2><p>Chief Operating Officer</p>
       </body></html>
     HTML

@@ -300,4 +300,24 @@ class CompanyRelationsGraphTest < Minitest::Test
     assert graph.edges.values.any? { |edge| edge.src == company_id && edge.dst == "domain:valuefarm.com" && edge.label == "related_domain" }
     assert graph.edges.values.any? { |edge| edge.src == company_id && edge.dst.start_with?("profile:linkedin:") && edge.label == "official_social_account" }
   end
+
+  def test_graph_tolerates_brand_entity_without_url_and_web_asset_without_host
+    seed = HongLing::Models::Seed.new(org: "Acme Labs")
+    results = [
+      HongLing::Models::Result.new(
+        status: "FOUND", kind: "brand_entity", source: "website_relations", category: "company", platform: "official_website",
+        target_type: "org", target_value: "Acme Labs", title: "Algobox", profile_url: nil, url: nil,
+        confidence: 0.72, slug: "brand:algobox",
+        evidence: { "name" => "Algobox", "display_name" => "Algobox", "relation" => "associated_entity", "aliases" => [], "extractions" => ["text_pattern"] }
+      ),
+      HongLing::Models::Result.new(
+        status: "FOUND", kind: "web_asset", source: "urlscan", category: "company", platform: "urlscan",
+        target_type: "org", target_value: "Acme Labs", title: "Broken asset", profile_url: nil, url: "",
+        confidence: 0.8, slug: "urlscan:broken", evidence: { "company" => "Acme Labs" }
+      )
+    ]
+    graph = HongLing::Correlation::GraphBuilder.new(seed: seed, results: results).build
+    assert_equal "Algobox", graph.node("org:algobox").label
+    assert graph.edges.values.none? { |edge| edge.src == "org:algobox" && edge.type == "MENTIONS" }
+  end
 end

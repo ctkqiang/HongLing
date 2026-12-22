@@ -822,7 +822,7 @@ Claude Desktop / Cursor configuration example (more in [`mcp/config/`](mcp/confi
 
 ```bash
 bundle install
-make test                      # verbose offline unit tests: prints every test name and timing (300 tests, 5,587 assertions)
+make test                      # verbose offline unit tests: prints every test name and timing (302 tests, 5,593 assertions)
 QUIET=1 make test              # compact dot output for the same suite
 make test-file FILE=test/tui_test.rb  # one test file in verbose mode by default (use TEST_ARGS to add flags)
 make hooks                     # enable repo Git hooks (pre-commit syntax/YAML/whitespace, pre-push offline tests)

@@ -492,6 +492,7 @@ module HongLing
 
         normalized = value.downcase.gsub(/[^\p{L}\p{N}]+/u, " ").strip
         return false if normalized.empty? || normalized.split.any? { |token| NAME_STOPWORDS.include?(token) }
+        return false if normalized.match?(/\A(?:what s|whats) new\z/)
         return false if value.match?(ROLE_TITLE_PATTERN)
         return true if value.match?(/\A\p{Han}{2,4}\z/)
 

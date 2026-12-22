@@ -258,7 +258,7 @@ module HongLing
 
         url = result.profile_url.to_s.empty? ? result.url.to_s : result.profile_url.to_s
         host = Services::Canonicalizer.domain(url)
-        return if host.empty?
+        return if host.to_s.empty?
 
         did = ensure_domain!(host)
         @graph.add_edge(
@@ -388,7 +388,7 @@ module HongLing
       def add_web_asset(result)
         url = result.url.to_s.empty? ? result.profile_url.to_s : result.url.to_s
         host = Services::Canonicalizer.domain(url)
-        return if host.empty?
+        return if host.to_s.empty?
 
         company_id = ensure_org!(result.target_value)
         did = ensure_domain!(host)
