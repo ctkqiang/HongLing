@@ -10,7 +10,7 @@ module HongLing
       #
       # 所有平台元数据（显示名、说明、处理策略、账号形式）以及 URL 模板、搜索链接、门禁/不存在标记、
       # dork 模板都来自 data/platforms.yaml（可被用户 ~/.config/hongling/platforms.yaml 覆盖）。
-      # 子类只保留平台特有的解析与状态判断逻辑；内置 10 个平台各自对应一个 handler，
+      # 子类只保留平台特有的解析与状态判断逻辑；内置 16 个平台各自对应一个 handler，
       # 用户新增的 cn_social/custom 平台如果没有专用 handler，会由 GenericPlatform 按 YAML 策略执行。
       #
       # 每个处理器只负责实现 run_check，并返回一条 Models::Result：

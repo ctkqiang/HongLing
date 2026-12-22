@@ -6,9 +6,9 @@ require "yaml"
 class PlatformsManifestTest < Minitest::Test
   def test_bundled_manifest_contains_facebook_and_all_builtin_platforms
     manifest = HongLing::Collectors::Platforms::Manifest.load_bundled
-    assert_equal 492, manifest.entries.length
+    assert_equal 498, manifest.entries.length
     assert_equal 482, manifest.global_entries.length
-    assert_equal 10, manifest.cn_entries.length
+    assert_equal 16, manifest.cn_entries.length
 
     facebook = manifest.find("facebook")
     assert_equal "global", facebook["group"]
@@ -17,7 +17,7 @@ class PlatformsManifestTest < Minitest::Test
     assert_equal true, facebook["manual_gated"]
 
     cn_ids = manifest.cn_entries.map { |entry| entry["id"] }
-    assert_equal %w[weibo wechat xiaohongshu douyin bilibili zhihu tieba juejin csdn gitee], cn_ids
+    assert_equal %w[weibo wechat xiaohongshu douyin bilibili zhihu tieba juejin csdn gitee v2ex cnblogs douban ximalaya kuaishou toutiao], cn_ids
     manifest.cn_entries.each do |entry|
       assert_equal entry["id"], entry["handler"]
       refute_empty entry["urls"]
@@ -145,7 +145,7 @@ class PlatformsManifestTest < Minitest::Test
       keys = platforms.map(&:key)
       refute_includes keys, "xiaohongshu"
       %w[weibo linkhub probenet apinet].each { |key| assert_includes keys, key }
-      assert_equal 12, keys.length
+      assert_equal 18, keys.length
 
       weibo = platforms.find { |platform| platform.key == "weibo" }
       assert_equal "https://weibo.example.test/search?q=%E5%BC%A0%E4%B8%89", weibo.normalize_reference("张三")[:search_url]

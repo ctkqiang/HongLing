@@ -23,7 +23,7 @@ module HongLing
         },
         {
           "uri" => "hongling://sites/cn", "name" => "sites-cn", "title" => "China platform handlers",
-          "description" => "Enabled China/custom platform handlers from platforms.yaml (10 built-in handlers plus user-added entries) with handle normalisation notes and private/gated behaviour.",
+          "description" => "Enabled China/custom platform handlers from platforms.yaml (16 built-in handlers plus user-added entries) with handle normalisation notes and private/gated behaviour.",
           "mimeType" => "application/json"
         },
         {
@@ -159,7 +159,7 @@ module HongLing
             2. Start small: call `hongling_scan`, preferably with a `sites` filter (e.g. `["GitHub","GitLab"]`) and a focused `categories` subset, before running all 482 global platform rules.
             3. Interpret results:
                - `FOUND`: positive evidence from a public API or public page; cite `evidence` and `url`. Phone results (`phone_metadata`) are offline E.164 metadata only; social profiles may include up to 5 `recent_posts` to summarise with dates and links. Company `employee_lead` results are public leads (a small LinkedIn guest-page sample, opt-in GitHub public members, Wikidata executives/directors, website team pages), not a complete employee roster.
-               - `GATED_MANUAL`: blocked by a login wall, CAPTCHA/anti-bot gate, or a link-only platform (WeChat, email format, keyless HIBP/OTX, Juejin nicknames). It is **not a confirmed finding**: give the user the `url` and `dorks` for manual browser verification and never describe it as a confirmed account.
+               - `GATED_MANUAL`: blocked by a login wall, CAPTCHA/anti-bot gate, or a link-only platform (WeChat, email format, keyless HIBP/OTX, Juejin/Ximalaya/Kuaishou/Toutiao nicknames). It is **not a confirmed finding**: give the user the `url` and `dorks` for manual browser verification and never describe it as a confirmed account.
                - `NOT_FOUND` / `ERROR`: negative checks versus upstream errors/rate limits; never present an error as “does not exist”.
             4. Read more: use `hongling_history` with `action=show` (`offset` / `max_findings`) or `hongling_graph` for full correlations.
             5. Compare changes: after re-running the same seeds, use `hongling_history` `action=diff` to explain new findings, `GATED_MANUAL → FOUND` upgrades, downgrades and disappearances.

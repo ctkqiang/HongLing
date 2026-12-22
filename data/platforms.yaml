@@ -487,6 +487,251 @@ platforms:
   - engine: google
     label: Google
     query: site:gitee.com "{username}"
+- id: v2ex
+  name: v2ex
+  group: cn_social
+  handler: v2ex
+  platform: v2ex
+  enabled: true
+  display_name: V2EX
+  strategy: public JSON API
+  handle_note: V2EX username
+  description_en: V2EX public member API profile lookup; 404 becomes NOT_FOUND and 403/429 rate limits become GATED_MANUAL
+  description_zh: V2EX 公开会员 API 资料查询；404 为未找到，403/429 配额受限时降级为人工核验
+  urls:
+    profile: https://www.v2ex.com/member/{handle_path}
+    api: https://www.v2ex.com/api/members/show.json?username={handle_enc}
+    search: https://www.v2ex.com/search?q={query}
+  markers:
+    not_found:
+    - Object Not Found
+    - 用户不存在
+  dorks:
+  - engine: v2ex_search
+    label: V2EX 搜索
+    url: "{search_url}"
+  - engine: baidu
+    label: 百度
+    query: 'site:v2ex.com "{username}"'
+  - engine: bing
+    label: Bing
+    query: 'site:v2ex.com "{username}"'
+  - engine: sogou
+    label: 搜狗
+    query: 'site:v2ex.com "{username}"'
+  - engine: google
+    label: Google
+    query: 'site:v2ex.com "{username}"'
+- id: cnblogs
+  name: cnblogs
+  group: cn_social
+  handler: cnblogs
+  platform: cnblogs
+  enabled: true
+  display_name: CNBlogs 博客园
+  strategy: public web probe
+  handle_note: CNBlogs username (blog slug)
+  description_en: CNBlogs public blog profile probe; 404 or missing-page markers become NOT_FOUND and verification gates become GATED_MANUAL
+  description_zh: 博客园公开博客主页探测；404 或不存在标记判为未找到，验证门禁降级为人工核验
+  urls:
+    profile: https://www.cnblogs.com/{handle_path}/
+    search: https://zzk.cnblogs.com/s?w={query}
+  markers:
+    not_found:
+    - 页面不存在
+    - 用户不存在
+    - 该用户不存在
+    - 404 页面不存在
+    gate:
+    - 安全验证
+    - 请输入验证码
+    - 访问受限
+    profile:
+    - '- 博客园'
+    - cnblogs.com
+  dorks:
+  - engine: cnblogs_search
+    label: 博客园搜索
+    url: "{search_url}"
+  - engine: baidu
+    label: 百度
+    query: 'site:cnblogs.com "{username}"'
+  - engine: bing
+    label: Bing
+    query: 'site:cnblogs.com "{username}"'
+  - engine: sogou
+    label: 搜狗
+    query: 'site:cnblogs.com "{username}"'
+  - engine: google
+    label: Google
+    query: 'site:cnblogs.com "{username}"'
+- id: douban
+  name: douban
+  group: cn_social
+  handler: douban
+  platform: douban
+  enabled: true
+  display_name: Douban 豆瓣
+  strategy: public web probe with rate-limit gating
+  handle_note: Douban people slug
+  description_en: Douban public people profile probe; 403/418/429 or gate pages become GATED_MANUAL
+  description_zh: 豆瓣公开个人主页探测；遇到 403/418/429 或拦截页时降级为人工核验
+  urls:
+    profile: https://www.douban.com/people/{handle_path}/
+    search: https://www.douban.com/search?q={query}
+  markers:
+    not_found:
+    - 页面不存在
+    - 账号不存在
+    - 用户不存在
+    - 该用户不存在
+    gate:
+    - 检测到有异常请求
+    - sec.douban.com
+    - 禁止访问
+    - 访问受限
+    profile:
+    - douban.com/people/
+    - 个人主页
+  dorks:
+  - engine: douban_search
+    label: 豆瓣搜索
+    url: "{search_url}"
+  - engine: baidu
+    label: 百度
+    query: 'site:douban.com/people "{username}"'
+  - engine: bing
+    label: Bing
+    query: 'site:douban.com/people "{username}"'
+  - engine: sogou
+    label: 搜狗
+    query: 'site:douban.com/people "{username}"'
+  - engine: google
+    label: Google
+    query: 'site:douban.com/people "{username}"'
+- id: ximalaya
+  name: ximalaya
+  group: cn_social
+  handler: ximalaya
+  platform: ximalaya
+  enabled: true
+  display_name: Ximalaya 喜马拉雅
+  strategy: public JSON API for numeric UID; nickname manual search
+  handle_note: numeric anchor UID or Ximalaya profile URL
+  description_en: Ximalaya public anchor API profile lookup by numeric UID; nicknames require manual search
+  description_zh: 喜马拉雅公开主播 API 按数字 UID 查询资料；昵称直接给出人工搜索链接
+  urls:
+    profile: https://www.ximalaya.com/zhubo/{uid}/
+    api: https://www.ximalaya.com/revision/user/basic?uid={uid}
+    search: https://www.ximalaya.com/search?keyword={query}
+  markers:
+    not_found:
+    - 该用户不存在
+    - 用户不存在
+  dorks:
+  - engine: ximalaya_search
+    label: 喜马拉雅搜索
+    url: "{search_url}"
+  - engine: baidu
+    label: 百度
+    query: 'site:ximalaya.com/zhubo "{username}"'
+  - engine: bing
+    label: Bing
+    query: 'site:ximalaya.com/zhubo "{username}"'
+  - engine: sogou
+    label: 搜狗
+    query: 'site:ximalaya.com/zhubo "{username}"'
+  - engine: google
+    label: Google
+    query: 'site:ximalaya.com/zhubo "{username}"'
+- id: kuaishou
+  name: kuaishou
+  group: cn_social
+  handler: kuaishou
+  platform: kuaishou
+  enabled: true
+  display_name: Kuaishou 快手
+  strategy: opaque ID profile probe with login-shell gating
+  handle_note: Kuaishou profile URL / opaque user ID
+  description_en: Kuaishou public profile probe for opaque IDs with login/verification gating; nicknames require manual search
+  description_zh: 快手按不透明用户 ID 探测公开主页，登录/验证壳降级为人工核验；昵称直接给出人工搜索链接
+  urls:
+    profile: https://www.kuaishou.com/profile/{user_id}
+    search: https://www.kuaishou.com/search/video?searchKey={query}
+  markers:
+    not_found:
+    - 用户不存在
+    - 该用户不存在
+    - 页面不存在
+    gate:
+    - 验证码
+    - 安全验证
+    - 请登录
+    - 登录后查看
+    profile:
+    - '"userName":"'
+    - '"user_name":"'
+    - '"kwaiId":"'
+  dorks:
+  - engine: kuaishou_search
+    label: 快手搜索
+    url: "{search_url}"
+  - engine: baidu
+    label: 百度
+    query: 'site:kuaishou.com/profile "{username}"'
+  - engine: bing
+    label: Bing
+    query: 'site:kuaishou.com/profile "{username}"'
+  - engine: sogou
+    label: 搜狗
+    query: 'site:kuaishou.com/profile "{username}"'
+  - engine: google
+    label: Google
+    query: 'site:kuaishou.com/profile "{username}"'
+- id: toutiao
+  name: toutiao
+  group: cn_social
+  handler: toutiao
+  platform: toutiao
+  enabled: true
+  display_name: Toutiao 今日头条
+  strategy: opaque token/UID profile probe with client-shell gating
+  handle_note: Toutiao token, numeric UID or profile URL
+  description_en: Toutiao public profile probe for tokens/numeric UIDs with client-render gating; nicknames require manual search
+  description_zh: 今日头条按 token/数字 UID 探测公开主页，前端渲染壳降级为人工核验；昵称直接给出人工搜索链接
+  urls:
+    profile: https://www.toutiao.com/c/user/token/{user_id}/
+    profile_uid: https://www.toutiao.com/c/user/{user_id}/
+    search: https://so.toutiao.com/search?keyword={query}
+  markers:
+    not_found:
+    - 用户不存在
+    - 该用户不存在
+    - 页面不存在
+    gate:
+    - 验证码
+    - 安全验证
+    - 请登录
+    profile:
+    - '"user_name":"'
+    - '"screen_name":"'
+    - '"media_name":"'
+  dorks:
+  - engine: toutiao_search
+    label: 头条搜索
+    url: "{search_url}"
+  - engine: baidu
+    label: 百度
+    query: 'site:toutiao.com/c/user "{username}"'
+  - engine: bing
+    label: Bing
+    query: 'site:toutiao.com/c/user "{username}"'
+  - engine: sogou
+    label: 搜狗
+    query: 'site:toutiao.com/c/user "{username}"'
+  - engine: google
+    label: Google
+    query: 'site:toutiao.com/c/user "{username}"'
 - id: 1337x
   name: 1337x
   group: global

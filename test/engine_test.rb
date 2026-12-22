@@ -64,10 +64,10 @@ class EngineTest < Minitest::Test
         outcome = engine.run(seed: HongLing::Models::Seed.new(username: "blue"), categories: ["username"],
                              progress: ->(type, _payload) { events << type })
         counts = outcome.counts
-        assert_equal 12, counts["total"]
+        assert_equal 18, counts["total"]
         assert_equal 6, counts["found"]
-        assert_equal 6, counts["gated_manual"]
-        assert_equal 0, counts["not_found"]
+        assert_equal 9, counts["gated_manual"]
+        assert_equal 3, counts["not_found"]
         assert_equal 0, counts["error"]
         assert_equal 0, counts["skipped"]
         assert_equal 0, counts["new_findings"]
@@ -75,7 +75,7 @@ class EngineTest < Minitest::Test
         assert_nil outcome.previous_run
         assert_empty events.select { |type| type == :finished }.empty? ? [] : []
         %i[run_started phase job_done result finished].each { |type| assert_includes events, type }
-        assert_equal 12, events.count(:result)
+        assert_equal 18, events.count(:result)
         run_id = outcome.run.id
 
         github = outcome.results.find { |r| r.platform == "GitHub" }
@@ -99,7 +99,7 @@ class EngineTest < Minitest::Test
         refute wechat.raw_meta["probe_performed"]
 
         assert_equal %w[bilibili csdn gitee github gitlab zhihu], outcome.correlations["identity_clusters"].first["profiles"].map { |p| p["platform"] }.sort
-        assert_equal 12, ws.results.for_run(run_id).size
+        assert_equal 18, ws.results.for_run(run_id).size
         stored_graph = ws.graphs.load(run_id)
         assert stored_graph.node("username:blue")
         assert_equal 6, stored_graph.outgoing("username:blue", type: "HAS_PROFILE").size
@@ -115,8 +115,8 @@ class EngineTest < Minitest::Test
         assert_equal outcome.run.id, outcome2.previous_run.id
         assert_equal outcome.run.id, outcome2.run.previous_run_id
         assert_equal 6, counts2["found"]
-        assert_equal 5, counts2["gated_manual"]
-        assert_equal 1, counts2["not_found"]
+        assert_equal 8, counts2["gated_manual"]
+        assert_equal 4, counts2["not_found"]
         assert_equal 1, counts2["new_findings"]
         assert_equal 1, outcome2.diff.new_count
 

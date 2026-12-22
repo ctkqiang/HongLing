@@ -808,7 +808,7 @@ class TuiRendererTest < Minitest::Test
       assert_frame_geometry(compact_frame, 50, 40)
       compact_plain = strip_ansi(compact_frame)
       assert_includes compact_plain, "范围与工作区"
-      assert_includes compact_plain, "中国平台处理器: 10"
+      assert_includes compact_plain, "中国平台处理器: 16"
       assert_includes compact_plain, "OSINT Framework 工具: 1167"
       assert_includes compact_plain, "仅查询公开来源"
       hint_lines = compact_plain.split(/\r?\n/).select { |line| line.include?("编辑文本或切换选项") }

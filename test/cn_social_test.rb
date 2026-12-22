@@ -3,9 +3,9 @@
 require "test_helper"
 
 class CnSocialRegistryTest < Minitest::Test
-  def test_ten_platforms_registered_with_metadata_and_dorks_ready
+  def test_sixteen_platforms_registered_with_metadata_and_dorks_ready
     platforms = HongLing::Collectors::CnSocial.platforms
-    assert_equal %w[weibo wechat xiaohongshu douyin bilibili zhihu tieba juejin csdn gitee], platforms.map(&:key)
+    assert_equal %w[weibo wechat xiaohongshu douyin bilibili zhihu tieba juejin csdn gitee v2ex cnblogs douban ximalaya kuaishou toutiao], platforms.map(&:key)
     platforms.each do |platform|
       assert_equal "username", platform.category
       assert_equal "platform", platform.subcategory

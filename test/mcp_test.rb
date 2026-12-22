@@ -148,7 +148,7 @@ class McpServerTest < Minitest::Test
       config_resource = JSON.parse(responses[8].dig("result", "text"))
       assert_equal env["HONGLING_CONFIG"], config_resource["path"]
       cn_resource = JSON.parse(responses[9].dig("result", "text"))
-      assert_equal 10, cn_resource["platform_handlers"].length
+      assert_equal 16, cn_resource["platform_handlers"].length
       catalog_resource = JSON.parse(responses[10].dig("result", "text"))
       assert_equal 33, catalog_resource["categories"].length
     end
@@ -189,7 +189,7 @@ class McpServerTest < Minitest::Test
       assert_includes search["tools"].map { |tool| tool["name"] }, "Shodan"
 
       cn = tool_payload(responses[3])
-      assert_equal 10, cn["platform_handlers"].length
+      assert_equal 16, cn["platform_handlers"].length
       assert_includes cn["platform_handlers"].map { |platform| platform["platform"] }, "weibo"
       refute cn.key?("global")
 
@@ -199,9 +199,9 @@ class McpServerTest < Minitest::Test
       assert_operator global.dig("stats", "total"), :==, 482
 
       collectors = tool_payload(responses[5])
-      assert_equal 46, collectors["count"]
+      assert_equal 52, collectors["count"]
       assert_equal 482, collectors["social_sites"]
-      assert_equal 10, collectors["platform_handlers_count"]
+      assert_equal 16, collectors["platform_handlers_count"]
       domain = tool_payload(responses[6])
       assert_equal 4, domain["count"]
       assert domain["collectors"].all? { |collector| collector["category"] == "domain_dns" }
